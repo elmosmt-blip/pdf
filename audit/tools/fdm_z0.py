@@ -41,6 +41,11 @@ def build(geom, N, epsr, air):
     j0 = int(round(y0 / dx)); j1 = int(round(y1 / dx))
     i1 = int(round((W / 2) / dx))
     Vfix[j0:j1 + 1, 0:i1 + 1] = 1.0
+    if geom.get('cpw'):
+        g = geom['S'] * 1e-3
+        ig0 = int(round((W / 2 + g) / dx))
+        ig1 = int(round((W / 2 + g + geom.get('Gw', 4.0) * H) / dx))
+        Vfix[j0:j1 + 1, ig0:ig1 + 1] = 0.0        # coplanar ground strips
     return eps, Vfix, dx, nx, ny
 
 def solve_case(geom, N, epsr, air=False):
