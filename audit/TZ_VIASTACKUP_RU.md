@@ -1,6 +1,6 @@
 # Техническое задание: калькулятор переходных отверстий и импеданса
 
-Шифр: TZ-VIA-IMP-01. Редакция 1.0 от 2026-12-18.
+Шифр: TZ-VIA-IMP-01. Редакция 1.1 от 2026-12-18.
 
 Заменяет `audit/LLM_AGENT_VIASTACKUP_BRIEF_RU.md` (черновик, 305 строк, редакции 1–16). Основание: аудит и полная проверка инструмента (`ViaStackup_audit_RU.md`, `ViaStackup_verification_RU.md`), протокол проверки (`VERIFICATION_PROTOCOL_RU.md`), задание на исправление (`ViaStackup_fix_request_RU.md`), реестр доступности источников (`Standards_access_RU.md`).
 
