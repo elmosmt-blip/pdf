@@ -41,6 +41,9 @@ def build(geom, N, epsr, air):
     j0 = int(round(y0 / dx)); j1 = int(round(y1 / dx))
     i1 = int(round((W / 2) / dx))
     Vfix[j0:j1 + 1, 0:i1 + 1] = 1.0
+    if geom.get('diff'):
+        iw = int(round((W / 2 + geom['diff'] * 1e-3 / 2) / dx))
+        Vfix[:, iw] = 0.0          # odd-mode symmetry plane (grounded) at gap/2
     if geom.get('cpw'):
         g = geom['S'] * 1e-3
         ig0 = int(round((W / 2 + g) / dx))
@@ -107,3 +110,23 @@ if __name__ == '__main__':
             zs.append(z)
             print(f"{name} N={N}: Z0={z:.2f}  eps_eff={Cd/Ca:.3f}  Ca={Ca*1e12:.3f} pF/m", flush=True)
         print(f"{name}: EXTRAPOLATED Z0 = {extrap(zs):.2f} ohm\n", flush=True)
+
+# ---------------------------------------------------------------- ampacity
+def imax_barrel(drill_mm, plate_mm, dT=10.0, layer='external'):
+    """IPC-2221 chart fit I = k*dT^0.44*A^0.725, A in mil^2.
+    Barrel cross-section A = pi*t*(d+t), d = finished hole, t = plating.
+    k = 0.048 external / 0.024 internal."""
+    d, t = drill_mm - 2 * plate_mm, plate_mm          # finished hole = drill - 2t
+    if d <= 0:
+        return 0.0, 0.0
+    A_mm2 = math.pi * t * (d + t)
+    A_mil2 = A_mm2 / 0.0254 ** 2
+    k = 0.048 if layer == 'external' else 0.024
+    return k * dT ** 0.44 * A_mil2 ** 0.725, A_mil2
+
+
+def ring_min_mm(ipc_class=2, inner=False):
+    """Absolute minimum annular ring, mm (IPC-6012 family, class 1/2/3).
+    Values must be reconciled with the standard table before use."""
+    table = {1: (0.025, 0.025), 2: (0.050, 0.025), 3: (0.050, 0.025)}
+    return table[ipc_class][1 if inner else 0]
