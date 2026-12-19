@@ -1,0 +1,100 @@
+"""Independent 2D finite-difference solver for microstrip / stripline Z0.
+Solves div(eps*grad V) = 0 on the cross-section (symmetric half-domain),
+then Z0 = 1/(c0*sqrt(C_air*C_dielectric)).  Geometry only, no empirical fit.
+Lengths handled in metres.
+"""
+import numpy as np, math, sys
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
+
+C0 = 299792458.0
+EPS0 = 8.8541878128e-12
+
+def build(geom, N, epsr, air):
+    H = geom['H'] * 1e-3          # metres
+    W = geom['W'] * 1e-3
+    T = geom['T'] * 1e-3
+    dx = H / N
+    Xmax = geom.get('Xmax', 20) * H
+    if geom['type'] == 'microstrip':
+        Ymax = 10 * H
+    else:
+        Ymax = 2 * H
+    nx = int(round(Xmax / dx)) + 1
+    ny = int(round(Ymax / dx)) + 1
+    eps = np.ones((ny, nx))
+    if not air:
+        kd = int(round((H if geom['type'] == 'microstrip' else 2 * H) / dx))
+        eps[:kd + 1, :] = epsr
+    Vfix = -np.ones((ny, nx))
+    Vfix[0, :] = 0.0
+    Vfix[:, -1] = 0.0
+    if geom['type'] == 'stripline':
+        Vfix[-1, :] = 0.0          # top ground plane at y = 2H
+        y0, y1 = H - T / 2, H + T / 2
+    else:
+        y0, y1 = H, H + T
+    j0 = int(round(y0 / dx)); j1 = int(round(y1 / dx))
+    i1 = int(round((W / 2) / dx))
+    Vfix[j0:j1 + 1, 0:i1 + 1] = 1.0
+    return eps, Vfix, dx, nx, ny
+
+def solve_case(geom, N, epsr, air=False):
+    eps, Vfix, dx, nx, ny = build(geom, N, epsr, air)
+    idx = -np.ones((ny, nx), dtype=np.int64)
+    free = Vfix < 0
+    idx[free] = np.arange(int(free.sum()))
+    n = int(free.sum())
+    rows, cols, vals = [], [], []
+    b = np.zeros(n)
+    diag = np.zeros(n)
+    for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        i1 = slice(max(0, di), ny + min(0, di)); j1 = slice(max(0, dj), nx + min(0, dj))
+        i2 = slice(max(0, -di), ny + min(0, -di)); j2 = slice(max(0, -dj), nx + min(0, -dj))
+        m = free[i1, j1]
+        w = 0.5 * (eps[i1, j1] + eps[i2, j2])[m]
+        r = idx[i1, j1][m]; c = idx[i2, j2][m]
+        ok = c >= 0
+        rows.append(r[ok]); cols.append(c[ok]); vals.append(-w[ok])
+        bad = ~ok
+        b[r[bad]] += w[bad] * Vfix[i2, j2][m][bad]
+        diag[idx[i1, j1][m]] += w
+    rows.append(idx[free]); cols.append(idx[free]); vals.append(diag)
+    A = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+                   shape=(n, n)).tocsr()
+    V = Vfix.copy()
+    V[free] = spsolve(A, b)
+    return V, eps, dx
+
+def capacitance(geom, N, epsr, air=False):
+    V, eps, dx = solve_case(geom, N, epsr, air)
+    ex2 = (V[1:, 1:-1] - V[:-1, 1:-1]) ** 2          # (dV)^2, cells are square
+    ey2 = (V[1:-1, 1:] - V[1:-1, :-1]) ** 2
+    epsx = 0.5 * (eps[1:, 1:-1] + eps[:-1, 1:-1])
+    epsy = 0.5 * (eps[1:-1, 1:] + eps[1:-1, :-1])
+    W_e = 0.5 * EPS0 * (np.sum(epsx * ex2) + np.sum(epsy * ey2))
+    return 2 * 2 * W_e       # x2 for the mirrored half-domain                                    # C, F/m   (V = 1 V)
+
+def z0(geom, N, epsr):
+    Ca = capacitance(geom, N, epsr, air=True)
+    Cd = capacitance(geom, N, epsr, air=False)
+    return 1.0 / (C0 * math.sqrt(Ca * Cd)), Ca, Cd
+
+def extrap(zs, p=1.6):
+    v1, v2 = zs[-2], zs[-1]
+    return v2 + (v2 - v1) / (2 ** p - 1)
+
+if __name__ == '__main__':
+    tests = [
+        ('air microstrip W/H=1 (expect ~126 ohm)', dict(type='microstrip', W=1.0, H=1.0, T=0.0), 1.0),
+        ('microstrip W/H=1 epsr=4.4 (expect ~71 ohm)', dict(type='microstrip', W=1.0, H=1.0, T=0.0175), 4.4),
+        ('TARGET microstrip W=.32 H=.20 T=.035 epsr=3.9', dict(type='microstrip', W=0.32, H=0.20, T=0.035), 3.9),
+        ('TARGET stripline W=.32 b=2H=.40 T=.035 epsr=3.9', dict(type='stripline', W=0.32, H=0.20, T=0.035), 3.9),
+    ]
+    for name, g, er in tests:
+        zs = []
+        for N in (16, 32, 64):
+            z, Ca, Cd = z0(g, N, er)
+            zs.append(z)
+            print(f"{name} N={N}: Z0={z:.2f}  eps_eff={Cd/Ca:.3f}  Ca={Ca*1e12:.3f} pF/m", flush=True)
+        print(f"{name}: EXTRAPOLATED Z0 = {extrap(zs):.2f} ohm\n", flush=True)
