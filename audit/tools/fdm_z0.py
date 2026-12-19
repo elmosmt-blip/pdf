@@ -26,6 +26,10 @@ def build(geom, N, epsr, air):
     if not air:
         kd = int(round((H if geom['type'] == 'microstrip' else 2 * H) / dx))
         eps[:kd + 1, :] = epsr
+        msk = geom.get('mask')            # (thickness_mm, eps_r) of solder mask
+        if msk:
+            km = int(round((H + T + msk[0] * 1e-3) / dx))
+            eps[kd + 1:km + 1, :] = msk[1]
     Vfix = -np.ones((ny, nx))
     Vfix[0, :] = 0.0
     Vfix[:, -1] = 0.0
