@@ -1,3 +1,5 @@
+> **Статус:** черновик (редакции 1–16), заменён на `audit/TZ_VIASTACKUP_RU.md` (TZ-VIA-IMP-01, ред. 1.0 от 2026-12-18). Оставлен как история правок; действующие требования — в ТЗ.
+
 # ТЗ для LLM-агента: исправление SMTInsider Via & Impedance Stack-up Calculator
 
 Версия: 1 (2026-12-18). Источник требований: `audit/ViaStackup_audit_RU.md`.

@@ -1,6 +1,6 @@
 # SMTInsider Via & Impedance Stack-up Calculator: задание на исправление
 
-Дата: 2026-12-18. Основание: `audit/ViaStackup_verification_RU.md` (полная проверка, 27 прогонов) и `audit/VERIFICATION_PROTOCOL_RU.md`. Требования сведены в `audit/LLM_AGENT_VIASTACKUP_BRIEF_RU.md` (§5.3, §7, §8.4, §10.6, TC5, TC8, TC26–TC28).
+Дата: 2026-12-18. Основание: `audit/ViaStackup_verification_RU.md` (полная проверка, 27 прогонов) и `audit/VERIFICATION_PROTOCOL_RU.md`. Требования сведены в ТЗ `audit/TZ_VIASTACKUP_RU.md` (TZ-VIA-IMP-01, ред. 1.0): §6.8–6.10, §10, §12 (TC8, TC25–TC27), §14. Черновик `LLM_AGENT_VIASTACKUP_BRIEF_RU.md` — история правок.
 
 Исходного кода инструмента в репозитории нет, поэтому исправления оформлены как задание: для каждого дефекта указано текущее поведение, требуемое поведение, опора (формула или независимый расчёт) и приёмочный тест с числами. Все опорные числа получены здесь: 2D FDM-решатель `audit/tools/fdm_z0.py` (проверен на трёх классических случаях) и формула IPC-2221 в виде `I = k·ΔT^0.44·A^0.725`.
 
