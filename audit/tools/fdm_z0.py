@@ -1,4 +1,9 @@
 """Independent 2D finite-difference solver for microstrip / stripline Z0.
+
+WARNING: the differential branch (geom['diff']) is NOT VALIDATED and is known to be
+wrong: against the published odd-mode ratios it gives Zodd/Z0 = 0.778 and 0.642 where the
+reference (Hammerstad-Jensen, cross-checked against a MoM-fitted model) gives 0.863 and
+0.769. Do not use diff= for reference numbers; see audit/Rftools_survey_RU.md sec. 3.
 Solves div(eps*grad V) = 0 on the cross-section (symmetric half-domain),
 then Z0 = 1/(c0*sqrt(C_air*C_dielectric)).  Geometry only, no empirical fit.
 Lengths handled in metres.
@@ -42,6 +47,9 @@ def build(geom, N, epsr, air):
     i1 = int(round((W / 2) / dx))
     Vfix[j0:j1 + 1, 0:i1 + 1] = 1.0
     if geom.get('diff'):
+        import warnings
+        warnings.warn('fdm_z0: diff mode is not validated (see audit/Rftools_survey_RU.md)',
+                      RuntimeWarning)
         iw = int(round((W / 2 + geom['diff'] * 1e-3 / 2) / dx))
         Vfix[:, iw] = 0.0          # odd-mode symmetry plane (grounded) at gap/2
     if geom.get('cpw'):
