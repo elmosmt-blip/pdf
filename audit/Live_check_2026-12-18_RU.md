@@ -1,62 +1,36 @@
-# Проверка живых инструментов, 2026-12-18
+# Проверка живых инструментов, 2026-12-18 (повторная)
 
-Проверено по опубликованным страницам. Reflow и Via принимают параметры в URL, поэтому прогонялись разными наборами; Paste — нет, там состояние только в браузере, поэтому проверено то, что видно в отдаче страницы.
+Reflow и Via принимают параметры в URL. Paste — нет, состояние только в браузере.
 
-## Via & Impedance Stack-up — изменения прошли
+## Reflow — переработан, изменился с прошлой проверки
 
-| Пункт задания | Прогон | Результат |
+| Проверка | Прогон | Результат |
 |---|---|---|
-| ток перехода | `current 6`, `count 1`, `drill 0,25` | `HOLD`, FAIL «Max 1.46 A per via; need at least 5 vias», консервативно 0,73 А |
-| баррель без ложной ссылки | тот же | «Barrel capacity 1.46 A — approximation of chart 6-4» |
-| кольцо абсолютное | `pad 0,30`, `drill 0,25` | `BLOCKED`, внешнее 10,0 мкм (номинал 50), внутреннее −15,0 мкм (номинал 25) |
-| кольцо по классу | `pad 0,36`, класс 3, внутренний слой | FAIL «Class 3 annular ring below minimum: external 50 µm; internal 25 µm» |
-| допуск отверстия | все прогоны | номинал и худший случай печатаются рядом, `tol_hole 0,08` |
-| дифф-режим | `model=diff_pair` | `UNKNOWN`, «differential pair is not available in this tool», таблица пустая, прочерки вместо чисел |
-| microvia | `viaType=microvia`, `depth 1,6` | `BLOCKED`, «not a microvia by definition», плюс FAIL по AR 6,4:1 > 1:1 |
-| `count 0` | `count=0` | `UNKNOWN`, «count must be an integer ≥ 1», без подстановки |
-| `Dk(f)` | `freq 2` → `freq 10` | `Dk` 4,040 → 3,920, импеданс 52,62 → 53,34 Ом (+1,37 %) |
-| stripline вне окна | `W 0,35`, `H 0,2`, `T 0,035` | WARN «ESTIMATE ONLY, outside model validity, requires W/(2H − T) ≤ 0.35» |
-| матрица what-if | stripline | неприменимые ячейки «—», упора в 5 Ом нет |
-| antipad | `drill 0,25`, `antipad 0,75` | Z 32,77 Ом, C 0,9848 пФ; при `pad 0,30` C 0,2387 пФ |
-| `Single-ended Z` | все прогоны | заполнено, `undefined` нет |
+| ликвидус по умолчанию | `?preset=sac305` | `solidus 217`, `liquidus 219`, TAL **30,33 с** |
+| TAL от ликвидуса | `liquidus=217` | TAL **32,67 с** — сходится с формулой |
+| плато | `peakHold=30` | TAL **62,67 с**, итог **312,50 с**, конвейер **61,44 см/мин**, узел «Peak hold» на графике |
+| без плато | `peakHold=0` | итог **282,50 с**, конвейер **67,96 см/мин**, скрытого времени нет |
+| цель TAL | `targetTal=60`, TAL 32,67 | `AT_LIMIT` «TAL target not reached» |
+| блок A | все прогоны | J-STD-020F Table 2 / Table 5 · 12/2022: пик ≤ 260, `t_p` 0/30 с, подъём 3 °C/с, спуск 6 °C/с, 25 °C → пик ≤ 480 с |
+| блок B | `tds=aim_ws483` + окна | PASS / AT_LIMIT / OUT по окну AIM WS483 Rev. 4 · 05/2015, источник и редакция в каждой строке |
+| статусы | — | `UNKNOWN` без TDS, `OUT` при выходе из окна: «Outside the window: Soak end temperature = 180.00 °C; limit 150.00–175.00 °C» |
+| подписи | — | «J-STD-020F t_p is time within 5 °C of Tc, not an assembly TAL specification», «IPC-7530B … does not prescribe numerical TAL windows» |
+| `trueTal`, LTD | — | печатаются как «not measured» |
+| `PRODUCTION WINDOW` | — | отсутствует |
 
-Итог: все десять пунктов задания отражены в живом инструменте.
+Остались две ошибки:
 
-## Solder Paste — прошла часть
+1. **Время выдержки сверяется с температурным окном.** Строка «Soak time = 90.00 s; limit 150.00–175.00 s» — 150–175 °C подставлены как пределы времени. Должно быть окно времени из TDS (для AIM в задании времени выдержки нет; для Indium 30–90 с) либо `UNKNOWN`.
+2. **В строке блока B про TAL причина не та.** «Time above liquidus = 32.67 s; TAL target not reached» — 32,67 с внутри окна 30–60 с, `AT_LIMIT` вызван целью 60 с, а не окном пасты. Причину писать по окну, цель — отдельной строкой.
 
-Видно в отдаче страницы (значения по умолчанию 0,55 × 0,50, `T 0,10`):
+## Solder Paste — без изменений с прошлой проверки
 
-- блок называется «Geometry screen / Within guidance», оговорка про «aperture geometry only» на месте;
-- «Geometric thickness limit ≤ 0.198 mm» и «Geometry range: 0 < T ≤ 0.198 mm» вместо «Recommended stencil T»;
-- в таблице толщин колонка `Margin` и «Borderline» при 1,10× на 0,18 мм — правило запаса работает;
-- порог подписан «AR threshold 0.66 · IPC-7525/7525B»;
-- доля металла считается: `m = 0,02338 · 0,5098 · 7,4 = 0,0882 мг` — при старой константе 0,5 было бы 0,0865 мг.
+Сделано: «Geometry screen», предел толщины 0,198 мм, колонка `Margin` («Borderline» 1,10×), подпись порога «IPC-7525/7525B», доля металла (0,0882 мг вместо 0,0865).
 
-Не изменилось:
+Не сделано: 5-ball заявлен в шапке, в выводе его нет; подписи «After TE assumption» и «Solder metal mass» на месте; `aspect = N/A` для круга не проверить — страница не принимает параметры (`?shape=circle&padL=0.3…` игнорируется).
 
-- подпись «After TE assumption» и «Solder metal mass» остались;
-- в шапке заявлены «Core checks: Area ratio, aspect ratio, 5-ball», но в выводе ни 5-ball, ни powder ratio нет.
+## Via & Impedance — без изменений, всё проходит
 
-Не проверено (нет параметров в URL, нужен ручной ввод): `aspect = N/A` для круга и квадрата, матрица порогов 0,66/0,60/0,55/0,50, три режима TE, блокировка при reduction 100 %, режим QFN, построчная валидация CSV.
+Ток (`current 6` → `HOLD`, «Max 1.46 A per via; need at least 5 vias»), кольцо (`pad 0,30` → `BLOCKED`, 10,0 / −15,0 мкм), класс 3, дифф-режим (`UNKNOWN`), microvia, `count 0`, `Dk(f)` 52,62 → 53,34 Ом на 10 ГГц, stripline `ESTIMATE ONLY`, копланар `S/H < 0,25`, матрица без упора в 5 Ом, antipad.
 
-## Reflow Profile Builder — изменения не прошли
-
-Прогон с параметрами из задания (`liquidus 217`, `peak 245`, `targetTal 60`):
-
-| Проверка | Ожидалось | Фактически |
-|---|---|---|
-| статус | `AT_LIMIT` или `OUT` | «PRODUCTION WINDOW / Primary profile window is acceptable» |
-| цель TAL | TAL 59,17 < 60 → не PASS | строка «Time above liquidus 59 s — PASS» |
-| скрытое плато | поле `peakHold` | поля нет; на графике узел «Peak hold · 243 °C», итог 309 с сходится только при плато ≈ 26,5 с |
-| ликвидус | отдельные `solidus`/`liquidus` | одно поле; при `liquidus 219` TAL остаётся **59 с**, хотя должен упасть до 56,8 с (итог при этом меняется 309 → 312 с) |
-| окно пасты из TDS | поля `TAL_min`/`TAL_max` | полей нет, окно не проверяется |
-| `trueTal`, `ltd`, `superheat` | выводятся рядом | отсутствуют |
-| статусы | `PASS/AT_LIMIT/OUT/UNKNOWN` | `PASS`, `WARN`, `PRODUCTION WINDOW`, «BUILD WITH CONTROLS» |
-
-Что сделано: появился статус «BUILD WITH CONTROLS» и WARN по наклону (при `liquidus 219` наклон вышел за 3 °C/с). Но словарь остался смешанным, `PRODUCTION WINDOW` не убран, TAL не пересчитывается от ликвидуса.
-
-## Вывод
-
-- Via — задание выполнено, ни одного расхождения с ожидаемыми числами.
-- Paste — выполнена геометрическая часть; 5-ball, TE-режимы и валидация в отдаче не видны.
-- Reflow — не тронут: все три обязательных пункта (плато, TAL от ликвидуса, цель TAL) на месте, `PRODUCTION WINDOW` остался.
+Осталась одна правка: `model=coplanar` отвергается сообщением «Model must be microstrip, stripline or coplanar», работает `model=cpw`.
