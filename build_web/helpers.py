@@ -20,23 +20,23 @@ def tc_row(items):
     return '<div class="tc-row">' + "".join(tc(s, l) for s, l in items) + "</div>"
 
 def intuition(title, body):
-    return (f'<div class="note intuition"><div class="note-title">💡 Интуиция: {title}</div>'
+    return (f'<div class="note intuition"><div class="note-title">Интуиция: {title}</div>'
             f'<div class="note-body">{body}</div></div>')
 
 def calcbox(title, body):
-    return (f'<div class="note calcbox"><div class="note-title">🧮 Расчёт с числами: {title}</div>'
+    return (f'<div class="note calcbox"><div class="note-title">Расчёт с числами: {title}</div>'
             f'<div class="note-body">{body}</div></div>')
 
 def srcbox(title, body):
-    return (f'<div class="note srcbox"><div class="note-title">🔍 Проверка источника: {title}</div>'
+    return (f'<div class="note srcbox"><div class="note-title">Проверка источника: {title}</div>'
             f'<div class="note-body">{body}</div></div>')
 
 def dsbox(title, body):
-    return (f'<div class="note dsbox"><div class="note-title">📄 Что проверить в даташите и на осциллографе: {title}</div>'
+    return (f'<div class="note dsbox"><div class="note-title">Что проверить в даташите и на осциллографе: {title}</div>'
             f'<div class="note-body">{body}</div></div>')
 
 def warnbox(title, body):
-    return (f'<div class="note warnbox"><div class="note-title">⚠️ Типовая ошибка: {title}</div>'
+    return (f'<div class="note warnbox"><div class="note-title">Типовая ошибка: {title}</div>'
             f'<div class="note-body">{body}</div></div>')
 
 def mathbox(formula, note=""):

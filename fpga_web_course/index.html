@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FPGA Power Supply &amp; Layout — интерактивный курс по лекции</title>
+  <meta name="description" content="Офлайн-курс по лекции FPGA Power Supply: 10 глав, 27 кадров JPG с разбором, 94 вопроса квиза, 77 терминов, 8 живых калькуляторов и 1754 строки транскрипта.">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    [hidden]{display:none!important}
+    .chap-view{margin-bottom:30px}
+    .quiz-holder .chapter-quiz{margin-top:30px;border-top:3px solid var(--accent);padding-top:18px}
+    #quiz-board .chapter-quiz{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 26px;margin-bottom:24px;box-shadow:var(--shadow)}
+    @media (max-width: 700px){
+      .topbar{flex-wrap:wrap;gap:8px}
+      .topbar-crumbs{order:1;flex:1;min-width:0}
+      .topbar-actions{order:2;flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start}
+      .topbar-actions .btn{font-size:12px;padding:5px 9px}
+    }
+    @media (max-width:520px){
+      #quiz-board .chapter-quiz{padding:15px 12px}
+      .transcript-list{max-height:420px}
+      .hero-chips .hero-chip{font-size:11.5px}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile sidebar backdrop -->
+  <div class="sb-scrim" id="sb-scrim"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar" aria-label="Навигация по курсу">
+    <div class="sb-brand">
+      <span class="brand-badge">FPGA · Power · Layout</span>
+      <h1>FPGA Power Supply<br>Интерактивный курс</h1>
+      <p>Урок лекции вечернего класса: питание FPGA, LDO, DC-DC, последовательность включения, клоки и расчёты переходов в Saturn.</p>
+    </div>
+    <div class="sb-progress">
+      <div id="prog-label">Прочитано глав: 0 из 10</div>
+      <div class="prog-line"><i id="prog-bar"></i></div>
+    </div>
+    <nav class="sb-nav" aria-label="Разделы и главы курса">
+      <div class="sb-sec">Разделы</div>
+      <a class="sb-link" href="#/home" data-nav="home"><span class="sb-num">⌂</span><span>Главная — обзор курса</span></a>
+      <a class="sb-link" href="#/slides" data-nav="slides"><span class="sb-num">27</span><span>Слайды (27 JPG с разбором)</span></a>
+      <a class="sb-link" href="#/quizzes" data-nav="quizzes"><span class="sb-num">94</span><span>Квизы (94 вопроса)</span></a>
+      <a class="sb-link" href="#/glossary" data-nav="glossary"><span class="sb-num">77</span><span>Глоссарий (77 терминов)</span></a>
+      <a class="sb-link" href="#/practice" data-nav="practice"><span class="sb-num">✎</span><span>Практика и домашка</span></a>
+      <a class="sb-link" href="#/video" data-nav="video"><span class="sb-num">▶</span><span>Видео и транскрипт</span></a>
+
+      <div class="sb-sec">10 глав курса</div>
+      <a class="sb-link" href="#/ch/1" data-nav="ch" data-ch="1"><span class="sb-num">1</span><span>Механика, DXF и стек слоёв</span></a>
+      <a class="sb-link" href="#/ch/2" data-nav="ch" data-ch="2"><span class="sb-num">2</span><span>Питание FPGA и банки VCCO</span></a>
+      <a class="sb-link" href="#/ch/3" data-nav="ch" data-ch="3"><span class="sb-num">3</span><span>Бюджет мощности и токов</span></a>
+      <a class="sb-link" href="#/ch/4" data-nav="ch" data-ch="4"><span class="sb-num">4</span><span>LDO и импульсные Buck/DC-DC</span></a>
+      <a class="sb-link" href="#/ch/5" data-nav="ch" data-ch="5"><span class="sb-num">5</span><span>Point of Load, дерево питания и PSRR</span></a>
+      <a class="sb-link" href="#/ch/6" data-nav="ch" data-ch="6"><span class="sb-num">6</span><span>Расчёт Buck CCM и TPS75003</span></a>
+      <a class="sb-link" href="#/ch/7" data-nav="ch" data-ch="7"><span class="sb-num">7</span><span>PSRR и ферритовые бусины</span></a>
+      <a class="sb-link" href="#/ch/8" data-nav="ch" data-ch="8"><span class="sb-num">8</span><span>Power Sequencing и MIC68200</span></a>
+      <a class="sb-link" href="#/ch/9" data-nav="ch" data-ch="9"><span class="sb-num">9</span><span>Тактирование, окно 6,5 нс и Skew</span></a>
+      <a class="sb-link" href="#/ch/10" data-nav="ch" data-ch="10"><span class="sb-num">10</span><span>Via, переходы и Saturn V8.45</span></a>
+    </nav>
+    <div class="sb-foot">Работает офлайн и по <span class="mono">file://</span>, локальные шрифты и JPG. Покрытие русских субтитров: <b>00:29:00–02:55:55</b>.</div>
+  </aside>
+
+  <!-- Main shell -->
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn menu-toggle" id="menu-toggle" aria-label="Открыть меню">☰ Меню</button>
+      <div class="topbar-crumbs" id="topbar-crumbs">Главная · Обзор курса</div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-sm btn-ghost" data-nav="video">Транскрипт (1754)</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-nav="slides">Слайды</button>
+        <button type="button" class="btn btn-sm" id="theme-toggle">Тёмная тема</button>
+      </div>
+    </header>
+
+    <main class="wrap" id="main-wrap">
+
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view main-view" aria-label="Главная страница курса">
+        <div class="hero">
+          <div class="hero-kicker">Пересобранный веб-курс по лекции и исходным кадрам</div>
+          <h2>FPGA Power Supply, Layout и тактирование — интерактивно, честно по слайдам</h2>
+          <p>Каждая глава опирается на реальные JPG кадры лекции и дословные строки субтитров. Мы строго разделяем то, что <b>напечатано на слайде</b>, то, что лектор <b>сказал в речи</b>, и ошибки машинного распознавания (ASR) — чтобы вы никогда не запомнили чужую опечатку как факт.</p>
+          <div class="hero-chips">
+            <span class="hero-chip">10 подробных глав</span>
+            <span class="hero-chip">27 сверенных JPG</span>
+            <span class="hero-chip">94 вопроса квиза</span>
+            <span class="hero-chip">77 терминов глоссария</span>
+            <span class="hero-chip">8 живых калькуляторов</span>
+            <span class="hero-chip">33 векторные схемы</span>
+            <span class="hero-chip">1754 строки SRT</span>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-white" data-goto-ch="1">Начать с Главы 1 →</button>
+            <button type="button" class="btn btn-glass" data-nav="slides">Открыть 27 слайдов</button>
+            <button type="button" class="btn btn-glass" data-nav="quizzes">Пройти квизы</button>
+            <button type="button" class="btn btn-glass" data-nav="video">Видео и транскрипт</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat"><b>10</b><span>глав курса с расчётами и виджетами</span></div>
+          <div class="stat"><b>27</b><span>исходных JPG кадров с проверенным разбором</span></div>
+          <div class="stat"><b>94</b><span>вопроса квиза с перемешиванием вариантов</span></div>
+          <div class="stat"><b>77</b><span>терминов глоссария в 7 категориях</span></div>
+        </div>
+
+        <div class="note srcbox">
+          <div class="note-title">О честном использовании источников в этом курсе</div>
+          <div class="note-body">
+            <p style="margin-bottom:6px">Покрытие нашего русского файла субтитров составляет ровно <b>00:29:00–02:55:55</b>: все <b>1754</b> блока исходного SRT (ASR + машинный перевод) вошли в транскрипт дословно, без склеек. Первых ~29 минут видео русских субтитров в исходном файле нет. Поэтому все кнопки времени в тексте глав ведут строго на <b>точные старты реальных строк SRT</b>.</p>
+            <p style="margin:0">Например: Power Manager II на слайде 20 — от фирмы <b>LATTICE SEMICONDUCTOR</b>, хотя титры написали «Multisim»; корпус феррита «0805» — ловушка кода 0805 против «0,805 А» в титрах; «3,5 В → 3,3 В» не хватает запаса Dropout; файл 27 — окно программы <b>Saturn PCB Toolkit V8.45</b>, а не демонстрация VersaClock, и домашка по ней рассказана лектором только в голос.</p>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Все 10 глав курса</h2>
+          <span class="small muted" id="home-progress-text">Вы отметили как прочитанные 0 из 10 глав.</span>
+        </div>
+        <div class="cards-grid" id="home-mod-grid"></div>
+
+        <div class="section-head"><h2>Быстрый переход к инструментам и базе</h2></div>
+        <div class="cards-grid">
+          <button type="button" class="mod-card" style="text-align:left;cursor:pointer" data-nav="slides">
+            <div class="mod-top"><span class="mod-tag">Кадры</span></div>
+            <h3>27 оригинальных JPG с лайтбоксом</h3>
+            <p>Крупный просмотр, переключение в исходный размер 100% для чтения мелкого шрифта и списки «что напечатано на кадре».</p>
+          </button>
+          <button type="button" class="mod-card" style="text-align:left;cursor:pointer" data-nav="practice">
+            <div class="mod-top"><span class="mod-tag">Практика</span></div>
+            <h3>Задача MIC68200 и стол калькуляторов</h3>
+            <p>Разобранная задача «5 В → 3,3 → 2,5 → 1,8 В через EN», расчёты PSRR и ферритов и домашка из речи лектора.</p>
+          </button>
+          <button type="button" class="mod-card" style="text-align:left;cursor:pointer" data-nav="glossary">
+            <div class="mod-top"><span class="mod-tag">Справочник</span></div>
+            <h3>Глоссарий: 77 терминов</h3>
+            <p>7 категорий по 11 терминов — от Layout и шин FPGA до PSRR, sequencing и тактирования.</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- CHAPTERS SHELL (10 chapter articles rendered by app.js from data.js) -->
+      <div id="chapters-shell" class="main-view" hidden>
+        <div id="chapters-root"></div>
+      </div>
+
+      <!-- SLIDES GALLERY -->
+      <section id="view-slides" class="view main-view" hidden aria-label="Галерея 27 слайдов">
+        <div class="ch-hero">
+          <div class="ch-kicker">Исходные кадры курса</div>
+          <h1>Галерея 27 слайдов (JPG) с проверенным разбором</h1>
+          <p class="ch-lead">Все 27 исходных JPG файлов в той нумерации, в какой они даны нам. Нажмите на любой кадр, чтобы открыть его крупно (с возможностью переключить масштаб 100% для чтения мелких надписей), увидеть дословный список надписей на слайде, разбор речи и моменты SRT.</p>
+        </div>
+        <div class="toolbar">
+          <input type="search" class="search-in" id="slides-search" placeholder="Поиск по тексту слайда, названию файла или номеру…" aria-label="Поиск по слайдам">
+          <span class="small muted" id="slides-count">Показано 27 из 27 JPG</span>
+        </div>
+        <div class="pills" id="slides-pills" style="margin-bottom:16px"></div>
+        <div class="gal-grid" id="slides-grid"></div>
+      </section>
+
+      <!-- QUIZZES BOARD -->
+      <section id="view-quizzes" class="view main-view" hidden aria-label="Квизы курса">
+        <div class="ch-hero">
+          <div class="ch-kicker">Проверка знаний</div>
+          <h1>Квизы курса — все 94 вопроса по главам</h1>
+          <p class="ch-lead">Здесь собраны те же блоки квизов, которые стоят в конце каждой из 10 глав (в главе N — вопросы с номером категории <code>q['ch'] = N</code>). Варианты ответов перемешиваются каждый раз при открытии главы и по кнопке «Перемешать и пройти заново» внутри квиза. После выбора варианта сразу подсвечиваются правильный и выбранный ответы и раскрывается подробное объяснение.</p>
+          <div class="toolbar" style="margin-bottom:0">
+            <div class="pills" id="quiz-filter-pills"></div>
+          </div>
+        </div>
+        <div id="quiz-board"></div>
+      </section>
+
+      <!-- GLOSSARY -->
+      <section id="view-glossary" class="view main-view" hidden aria-label="Глоссарий терминов">
+        <div class="ch-hero">
+          <div class="ch-kicker">Справочник терминов</div>
+          <h1>Глоссарий — 77 терминов по 7 категориям</h1>
+          <p class="ch-lead">По 11 терминов в каждой из семи категорий. Ищите по ключевым словам (например «dropout», «VREF», «PSRR», «феррит», «tCO», «антипад») или фильтруйте кнопками категорий.</p>
+        </div>
+        <div class="toolbar">
+          <input type="search" class="search-in" id="gloss-search" placeholder="Поиск по термину или его описанию…" aria-label="Поиск по глоссарию">
+          <span class="small muted" id="gloss-count">Показано 77 из 77 терминов</span>
+        </div>
+        <div class="pills" id="gloss-pills" style="margin-bottom:18px"></div>
+        <div class="gloss-grid" id="gloss-grid"></div>
+      </section>
+
+      <!-- PRACTICE -->
+      <section id="view-practice" class="view main-view" hidden aria-label="Практические задания">
+        <div class="ch-hero">
+          <div class="ch-kicker">Расчёты, классные задачи и домашняя практика</div>
+          <h1>Практика и домашнее задание</h1>
+          <p class="ch-lead">Пошаговые расчёты по мотивам лекции, полное решение классной задачи JPG 22 про порядок включения трёх MIC68200, разбор PSRR и ферритов и домашка про Saturn PCB Toolkit — строго как пересказ устной речи лектора. Нужные калькуляторы можно вызывать прямо сюда одной кнопкой.</p>
+        </div>
+        <div id="practice-root"></div>
+      </section>
+
+      <!-- VIDEO & TRANSCRIPT -->
+      <section id="view-video" class="view main-view" hidden aria-label="Видео лекции и транскрипт">
+        <div class="ch-hero">
+          <div class="ch-kicker">Плеер и дословный транскрипт</div>
+          <h1>Видео лекции и транскрипт — 1754 строки SRT</h1>
+          <p class="ch-lead">Все 1754 блока исходного файла субтитров (ASR + машинный перевод) перенесены сюда дословно, без склеек. Покрытие файла — строго <b>00:29:00–02:55:55</b> (первых ~29 минут видео в русском файле субтитров нет). Нажимайте на любые синие кнопки времени во всех главах — они мгновенно открывают эту страницу и подсвечивают точную строку субтитров.</p>
+          <div class="note srcbox" style="margin-bottom:0">
+            <div class="note-title">Как подключить видео (по клику или со своего компьютера)</div>
+            <div class="note-body">
+              <p style="margin-bottom:5px">Файлы субтитров лежат локально внутри курса (<code>assets/subs/lecture_ru.vtt</code> и <code>assets/subs/lecture_12.20_ru.srt</code>). Окно встроенного видео Google Drive встраивается <b>только по вашему клику</b> на кнопку ниже — до этого ни один внешний запрос за видео не выполняется. У вас есть скачанный файл лекции на компьютере? Нажмите «Открыть свой локальный видеофайл…» — браузер откроет его напрямую с вашего диска и субтитры синхронизируются с ним!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="video-frame-wrap" id="video-wrap">
+          <div id="video-stage-box" style="position:absolute;inset:0;background:#000">
+            <div id="video-placeholder" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#e2e8f0;padding:22px;gap:12px;line-height:1.5;background:linear-gradient(150deg,#111c33,#0b1220)">
+              <div style="font-size:15px;letter-spacing:.06em;color:#93c5fd;font-weight:700">ВИДЕО ЛЕКЦИИ · ОНЛАЙН С DRIVE ИЛИ ЛОКАЛЬНО</div>
+              <b style="font-size:19px;color:#fff;line-height:1.35">Онлайн-плеер Google Drive не загружается автоматически</b>
+              <p style="max-width:620px;margin:0;font-size:13.5px;color:#cbd5e1">Встроенный iframe на Google Drive появится только после вашего клика на кнопку ниже. А работа с субтитрами, временными кнопками и списком из 1754 строк уже полностью доступна офлайн!</p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+                <button type="button" class="btn btn-primary" id="load-drive-btn">▶ Загрузить видео с Google Drive</button>
+                <label class="btn" for="local-video-file" style="cursor:pointer">Открыть свой локальный видеофайл…</label>
+                <input type="file" id="local-video-file" accept="video/*" style="display:none">
+              </div>
+            </div>
+          </div>
+          <div class="sub-overlay" id="sub-overlay" style="z-index:5"><span id="sub-overlay-text">Добр</span></div>
+        </div>
+
+        <div class="p-controls" aria-label="Управление положением в субтитрах">
+          <button type="button" class="btn btn-primary btn-sm" id="study-play">▶ Пуск маркера субтитров</button>
+          <button type="button" class="btn btn-sm" data-seek-delta="-10">−10 с</button>
+          <button type="button" class="btn btn-sm" data-seek-delta="10">+10 с</button>
+          <span class="mono" id="cur-time-display" style="font-weight:700;color:var(--accent-ink)">00:29:00</span>
+          <input type="range" id="study-slider" min="1740" max="10555.22" step="0.5" value="1740" aria-label="Ползунок положения в транскрипте" style="flex:1;min-width:150px;accent-color:var(--accent)">
+          <span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <input type="text" class="search-in" id="jump-time-input" placeholder="HH:MM:SS или сек" value="01:08:50" style="max-width:135px;padding:6px 10px;font-size:13px" aria-label="Время для перехода в формате HH:MM:SS или секундах">
+            <button type="button" class="btn btn-sm" id="jump-time-btn">Перейти к строке SRT</button>
+          </span>
+          <button type="button" class="btn btn-sm" id="sub-toggle">Субтитры на экране: вкл</button>
+        </div>
+
+        <div class="loop-bar">
+          <button type="button" class="btn btn-sm" id="loop-btn">Повтор фрагмента ±10 с: выкл</button>
+          <span style="font-size:12.5px">Кнопки «Пуск маркера субтитров» и слайдер двигают учебный маркер чтения по субтитрам (и синхронизируют локальное видео, если вы его открыли со своего компьютера). Плеер Google Drive управляется своими кнопками в окне.</span>
+        </div>
+
+        <h3 style="margin:16px 0 6px;font-size:15px">Цветная карта тем лекции во времени (клик по сегменту → точная строка SRT)</h3>
+        <div class="timeline-bar" id="timeline-bar"></div>
+
+        <div class="toolbar" style="margin-top:14px;margin-bottom:10px">
+          <input type="search" class="search-in" id="tr-search" placeholder="Поиск по тексту всех 1754 строк субтитров или по времени (например 02:43)…" aria-label="Поиск по транскрипту">
+          <button type="button" class="btn btn-sm" id="tr-clear">Сбросить поиск</button>
+          <span class="small muted" id="tr-count">Показаны все строки (1754)</span>
+        </div>
+        <p class="small muted" id="tr-total-info">Всего строк субтитров в базе: 1754</p>
+        <div class="transcript-list" id="tr-list" aria-label="Список из 1754 строк транскрипта"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Lightbox for slides and diagrams -->
+  <div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Увеличенный слайд или схема">
+    <div class="lb-top">
+      <div class="lb-title" id="lb-title" style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Слайд</div>
+      <div class="lb-nav" style="flex-wrap:wrap;justify-content:flex-end">
+        <button type="button" class="btn btn-sm" id="lb-prev">← Пред.</button>
+        <button type="button" class="btn btn-sm" id="lb-fit">Масштаб 100%</button>
+        <button type="button" class="btn btn-sm" id="lb-next">След. →</button>
+        <button type="button" class="btn btn-sm btn-primary" id="lb-close">Закрыть ✕</button>
+      </div>
+    </div>
+    <div class="lb-body">
+      <div class="lb-stage" id="lb-stage"></div>
+      <div class="lb-panel" id="lb-panel"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Local scripts only, exact dependency order. No external requests on load. -->
+  <script src="transcript.js"></script>
+  <script src="data_slides.js"></script>
+  <script src="data_quiz.js"></script>
+  <script src="diagrams.js"></script>
+  <script src="data.js"></script>
+  <script src="widgets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
