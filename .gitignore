@@ -5,3 +5,4 @@ build_web/__pycache__/
 fpga_course_src/
 ref/
 google_drive/
+.test_tools/
