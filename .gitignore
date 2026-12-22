@@ -1,0 +1,4 @@
+fpga_course_safety_pack_*.zip
+*.zip
+__pycache__/
+build_web/__pycache__/
