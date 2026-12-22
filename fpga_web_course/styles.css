@@ -306,3 +306,27 @@ details.sol summary{cursor:pointer; font-weight:700; color:var(--accent-ink); fo
   .main{margin-left:0}
   .chapter-body,.ch-hero{box-shadow:none; border:none}
 }
+
+
+/* ---- Additions for full offline SPA ---- */
+mark.hl, .hl{background:#fde047; color:#1e293b; border-radius:3px; padding:0 2px}
+html[data-theme="dark"] mark.hl, html[data-theme="dark"] .hl{background:#a16207; color:#fffbeb}
+.lb .lb-body{width:min(1220px,96vw); max-height:86vh; overflow-y:auto; overflow-x:hidden; margin-top:46px; border-radius:16px}
+.lb .lb-body .lb-stage{max-height:60vh; margin:0 auto; background:rgba(255,255,255,.03); width:100%}
+.lb .lb-panel{max-height:none; width:100%; margin-top:10px; box-shadow:var(--shadow-lg)}
+.lb .lb-body .lb-svg-wrap{padding:14px}
+.lb-svg-holder{width:100%; overflow:auto; background:#f8fafc; border-radius:10px}
+.lb-svg-holder svg{width:100%; height:auto; display:block}
+.sfig-cap{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:var(--card); font-size:13px}
+.sub-overlay span{display:inline-block; background:rgba(0,0,0,.78); color:#fff; padding:6px 14px; border-radius:8px; font-size:clamp(14px,2.2vw,24px); line-height:1.35; pointer-events:auto; cursor:pointer; max-width:100%}
+.chapter-quiz{scroll-margin-top:80px}
+.diag-inline{width:100%; overflow-x:auto; margin:14px 0; background:#f8fafc; border:1px solid var(--line); border-radius:12px}
+.diag-inline svg{display:block; width:100%; min-width:640px; height:auto}
+@media (max-width:600px){
+  .lb{padding:8px}
+  .lb-top{flex-wrap:wrap; gap:6px; font-size:12px}
+  .lb .lb-body{max-height:80vh}
+  .lb-panel{padding:10px}
+  .mathbox{padding:12px; overflow-x:auto}
+  .math-main{white-space:normal; word-break:break-word}
+}
