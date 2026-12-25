@@ -1,0 +1,454 @@
+import {
+  C_LIGHT,
+  CU_ALPHA,
+  CU_DENSITY_G_CM3,
+  CU_K_THERMAL,
+  CU_RHO_PLATED_20,
+  FR4_DENSITY_G_CM3,
+  IN_TO_MM,
+  MIL_TO_M,
+  MIL_TO_MM,
+  clampPos,
+  getCopperOption,
+  getPi,
+  getPlatingOption,
+} from '../units.js';
+
+// ============================================================================
+// 7. Via Properties (IPC-2152 with Modifiers, LC Resonance, Thermal Array)
+// ============================================================================
+export function calcViaProperties(inputs, globalOpts, programOpts) {
+  const pi = getPi(programOpts);
+  const d = clampPos(inputs.holeDiamMils ?? 10, 1);
+  const D1 = clampPos(inputs.padDiamMils ?? 20, d + 1);
+  const D2 = Math.max(D1 + 2, clampPos(inputs.antipadDiamMils ?? 40, D1 + 2));
+  const h = clampPos(inputs.viaHeightMils ?? 62, 2);
+  const t = clampPos(inputs.platingThicknessMils ?? 1, 0.1);
+  const viaCount = Math.max(1, Math.round(Number(inputs.viaCount ?? 10) || 1));
+  const stubLengthMils = Math.min(h, Math.max(0, Number(inputs.stubLengthMils ?? 20) || 0));
+
+  const er = clampPos(globalOpts?.er ?? 4.6, 1.0);
+  const dT = clampPos(globalOpts?.tempRiseC ?? 20, 0.5);
+  const Ta = Number(globalOpts?.ambientTempC ?? 22);
+  const Tg = Number(globalOpts?.tg ?? 130);
+  const layerSet = globalOpts?.viaLayerSet || 'Multi Layer';
+  const propertyMode = globalOpts?.viaPropertySelection || 'Via Properties';
+
+  // Via Capacitance (Howard Johnson / Saturn V8.48): C = 1.41 * Er * T * D1 / (D2 - D1) [pF, dims in inches]
+  const viaCapacitancePf = (1.41 * er * (h / 1000) * (D1 / 1000)) / ((D2 - D1) / 1000);
+
+  // Via Inductance (Goldfarb & Pucel): L = 5.08 * h * (ln(4*h/d) + 1) [nH, h in inches]
+  // Guarded against negative log term for ultra-low-profile microvias where d >> 4*h
+  const indLogTerm = Math.max(0.05, Math.log((4.0 * h) / d) + 1.0);
+  const viaInductanceNh = 5.08 * (h / 1000) * indLogTerm;
+
+  // Via Characteristic Impedance: Z0 = sqrt(L / C)
+  const viaImpedanceOhms = Math.sqrt((viaInductanceNh * 1e-9) / (viaCapacitancePf * 1e-12));
+
+  // Resonant Frequency: f_res = 1 / (2 * pi * sqrt(L * C))
+  const sqrtLC = Math.sqrt(viaInductanceNh * 1e-9 * (viaCapacitancePf * 1e-12));
+  const resonantFreqMHz = 1.0 / (2.0 * pi * sqrtLC) / 1e6;
+
+  // Step Response (10-90% LC risetime): 1.1 * sqrt(L * C)
+  const stepResponsePs = 1.1 * sqrtLC * 1e12;
+
+  // Barrel Conductor Cross-Section: pi * t * (d + t) [Sq.mils]
+  const crossSectionSqMils = Math.PI * t * (d + t);
+  const crossSectionMm2 = crossSectionSqMils * MIL_TO_MM * MIL_TO_MM;
+
+  // Electroplated Via Copper DC Resistance at Via Temperature (Ta + dT)
+  const viaTempC = Ta + dT;
+  const rhoPlated = CU_RHO_PLATED_20 * (1.0 + CU_ALPHA * (viaTempC - 20.0));
+  const viaDcResistanceOhms = (rhoPlated * h) / (crossSectionSqMils * MIL_TO_M);
+
+  // IPC-2152 with Modifiers Via Current Capacity
+  // Multi Layer calibrated to Saturn PCB V8.48 exact benchmark (1.9785 A at A=34.56 sq.mils, dT=20°C, h=62 mils)
+  const layerModifier =
+    layerSet === '2 Layer' ? 0.875 : layerSet === 'Microvia' ? 0.82 : 1.0;
+  const thicknessModifier = (h / 62.0) ** 0.06;
+  const viaCurrentAmps =
+    0.0405919 * layerModifier * thicknessModifier * dT ** 0.44 * crossSectionSqMils ** 0.725;
+
+  // Power Dissipation, dBm, Voltage Drop
+  const powerDissipationW = viaCurrentAmps * viaCurrentAmps * viaDcResistanceOhms;
+  const powerDissipationDbm = 10.0 * Math.log10(Math.max(powerDissipationW * 1000.0, 1e-12));
+  const voltageDropMv = viaCurrentAmps * viaDcResistanceOhms * 1000.0;
+
+  // Mechanical & Thermal Info
+  const aspectRatio = h / d;
+  const currentDensityAMil2 = viaCurrentAmps / crossSectionSqMils;
+  const thermalResistanceCW =
+    (h * MIL_TO_M) / (CU_K_THERMAL * (crossSectionSqMils * MIL_TO_M * MIL_TO_M));
+  const thermalResistancePerArrayCW = thermalResistanceCW / viaCount;
+
+  // Via Stub Length Resonance: f_stub = c / (4 * L_stub * sqrt(Er))
+  const stubResonanceGHz =
+    stubLengthMils > 0.1
+      ? C_LIGHT / (4.0 * (stubLengthMils * MIL_TO_M) * Math.sqrt(er)) / 1e9
+      : 999;
+
+  let status = 'ok';
+  let statusText = `AR ${aspectRatio.toFixed(2)}:1 | Z0=${viaImpedanceOhms.toFixed(1)}Ω`;
+  if (aspectRatio > 10 || viaTempC > Tg * 0.9) {
+    status = 'critical';
+    statusText =
+      aspectRatio > 10
+        ? `High Aspect Ratio (${aspectRatio.toFixed(1)}:1 > 10:1)`
+        : `Overheat Risk (${viaTempC.toFixed(1)}°C near Tg)`;
+  } else if (
+    aspectRatio > 8 ||
+    (propertyMode === 'Via Stub Length' && stubResonanceGHz < 12) ||
+    Math.abs(viaImpedanceOhms - 50) > 15
+  ) {
+    status = 'warn';
+    statusText =
+      propertyMode === 'Via Stub Length' && stubResonanceGHz < 12
+        ? `Stub Resonance @ ${stubResonanceGHz.toFixed(2)} GHz — Backdrill!`
+        : `Check Via Impedance / Aspect Ratio`;
+  }
+
+  return {
+    holeDiamMils: d,
+    padDiamMils: D1,
+    antipadDiamMils: D2,
+    viaHeightMils: h,
+    platingThicknessMils: t,
+    viaCount,
+    stubLengthMils,
+    stubResonanceGHz,
+    propertyMode,
+    layerSet,
+    viaCapacitancePf,
+    viaInductanceNh,
+    viaImpedanceOhms,
+    viaDcResistanceOhms,
+    resonantFreqMHz,
+    stepResponsePs,
+    powerDissipationW,
+    powerDissipationDbm,
+    crossSectionSqMils,
+    crossSectionMm2,
+    viaCurrentAmps,
+    aspectRatio,
+    currentDensityAMil2,
+    viaTempC,
+    thermalResistanceCW,
+    thermalResistancePerArrayCW,
+    voltageDropMv,
+    status,
+    statusText,
+  };
+}
+
+// ============================================================================
+// 8. Padstack Calculator (IPC-2221 / IPC-2222 PTH, NPTH, Thermal Relief)
+// ============================================================================
+export function calcPadstack(inputs, globalOpts) {
+  const leadDiamMils = clampPos(inputs.leadDiamMils ?? 28, 2);
+  const densityLevel = inputs.densityLevel || 'Level B (Nominal)';
+  const holeType = inputs.holeType || 'PTH';
+  const boardThicknessMils = clampPos(inputs.boardThicknessMils ?? 62, 10);
+  const solderMaskExpMils = Math.max(0, Number(inputs.solderMaskExpMils ?? 3) || 0);
+  const thermalSpokes = Math.max(0, Math.min(4, Math.round(Number(inputs.thermalSpokes ?? 4))));
+  const spokeWidthMils = clampPos(inputs.spokeWidthMils ?? 10, 3);
+  const thermalClearanceMils = clampPos(inputs.thermalClearanceMils ?? 12, 4);
+  const planeCuMils = globalOpts?.planeThicknessId === '2oz' ? 2.8 : 1.4;
+
+  // IPC-2222 hole clearance & IPC-2221 min annular ring & fab allowance by Density Level
+  const specMap = {
+    'Level A (Most)': { holeAdd: 10, minRing: 6, fabAllow: 16, antipadAdd: 24 },
+    'Level B (Nominal)': { holeAdd: 8, minRing: 4, fabAllow: 12, antipadAdd: 20 },
+    'Level C (Least)': { holeAdd: 6, minRing: 2, fabAllow: 8, antipadAdd: 16 },
+  };
+  const spec = specMap[densityLevel] || specMap['Level B (Nominal)'];
+
+  const finishedHoleMils =
+    holeType === 'Via' ? leadDiamMils : leadDiamMils + spec.holeAdd;
+  const platingAllowanceMils = holeType === 'NPTH' ? 0 : 4.0; // ~2 mils/side drill oversize for PTH
+  const drillSizeMils = finishedHoleMils + platingAllowanceMils;
+
+  const padDiamMils =
+    holeType === 'NPTH'
+      ? drillSizeMils + 10
+      : finishedHoleMils + 2 * spec.minRing + spec.fabAllow;
+
+  const actualAnnularRingMils = (padDiamMils - drillSizeMils) / 2;
+  const solderMaskOpeningMils = padDiamMils + 2 * solderMaskExpMils;
+  const antipadDiamMils = padDiamMils + spec.antipadAdd;
+
+  // Thermal relief geometry on internal plane (NPTH has no plated barrel -> 0 A thermal connection)
+  const thermalIdMils = padDiamMils;
+  const thermalOdMils = thermalIdMils + 2 * thermalClearanceMils;
+  const effSpokes = holeType === 'NPTH' ? 0 : thermalSpokes;
+  const spokeTotalAreaSqMils = effSpokes * spokeWidthMils * planeCuMils;
+  const spokeCurrentCapAmps =
+    effSpokes > 0
+      ? 0.032 * clampPos(globalOpts?.tempRiseC ?? 20, 1) ** 0.44 * spokeTotalAreaSqMils ** 0.725
+      : 0;
+  const aspectRatio = boardThicknessMils / drillSizeMils;
+
+  let status = 'ok';
+  let statusText = `Ring ${actualAnnularRingMils.toFixed(1)} mils | AR ${aspectRatio.toFixed(1)}:1`;
+  if (actualAnnularRingMils < 3 && holeType !== 'NPTH') {
+    status = 'critical';
+    statusText = `Annular Ring Breakout Risk (< 3 mils)`;
+  } else if (aspectRatio > 10 || (thermalSpokes > 0 && spokeWidthMils < 6)) {
+    status = 'warn';
+    statusText = `High AR (${aspectRatio.toFixed(1)}:1) or Narrow Spokes`;
+  }
+
+  return {
+    leadDiamMils,
+    densityLevel,
+    holeType,
+    finishedHoleMils,
+    drillSizeMils,
+    padDiamMils,
+    actualAnnularRingMils,
+    minAnnularRingSpecMils: spec.minRing,
+    solderMaskOpeningMils,
+    solderMaskExpMils,
+    antipadDiamMils,
+    thermalSpokes,
+    spokeWidthMils,
+    thermalClearanceMils,
+    thermalIdMils,
+    thermalOdMils,
+    spokeTotalAreaSqMils,
+    spokeCurrentCapAmps,
+    aspectRatio,
+    boardThicknessMils,
+    status,
+    statusText,
+  };
+}
+
+// ============================================================================
+// 9. Mechanical Information (Stackup, Aspect Ratio, Tolerances, Mass, Area)
+// ============================================================================
+export function calcMechanical(inputs, globalOpts) {
+  const boardLenIn = clampPos(inputs.boardLengthIn ?? 4.0, 0.2);
+  const boardWidIn = clampPos(inputs.boardWidthIn ?? 3.0, 0.2);
+  const layerCount = Math.max(2, Math.min(16, Math.round(Number(inputs.layerCount ?? 4) / 2) * 2));
+  const coreThickMils = clampPos(inputs.coreThicknessMils ?? 28, 2);
+  const prepregThickMils = clampPos(inputs.prepregThicknessMils ?? 8, 2);
+  const solderMaskThickMils = clampPos(inputs.solderMaskMils ?? 0.8, 0.2);
+  const minDrillMils = clampPos(inputs.minDrillMils ?? 8, 2);
+  const copperCoveragePct = Math.min(100, Math.max(5, Number(inputs.copperCoveragePct ?? 65)));
+  const outerCuMils =
+    getCopperOption(globalOpts?.baseCopperId ?? '0.5oz').mils +
+    getPlatingOption(globalOpts?.platingId ?? '1oz').mils;
+  const innerCuMils = getCopperOption(inputs.innerCopperId ?? '0.5oz').mils;
+
+  const numCores = Math.max(1, layerCount / 2);
+  const numPrepregs = layerCount === 2 ? 0 : numCores - 1;
+  // Standard symmetrical core-laminated buildup: N/2 cores + (N/2 - 1) prepreg bonding layers
+  const dielectricMils =
+    layerCount === 2
+      ? coreThickMils
+      : numCores * coreThickMils + numPrepregs * prepregThickMils;
+  const totalCopperMils = 2 * outerCuMils + Math.max(0, layerCount - 2) * innerCuMils;
+  const totalThicknessMils = dielectricMils + totalCopperMils + 2 * solderMaskThickMils;
+  const totalThicknessMm = totalThicknessMils * MIL_TO_MM;
+
+  const thicknessTolPct = totalThicknessMils >= 39 ? 10 : 12; // IPC-6012 ±10%
+  const thicknessTolMils = (totalThicknessMils * thicknessTolPct) / 100;
+  const drillTolPthMils = 3.0; // IPC-6012 ±3 mils PTH finished hole
+  const drillTolNpthMils = 2.0; // ±2 mils NPTH
+  const aspectRatio = totalThicknessMils / minDrillMils;
+
+  const areaSqIn = boardLenIn * boardWidIn;
+  const areaCm2 = areaSqIn * 6.4516;
+  const diagonalIn = Math.hypot(boardLenIn, boardWidIn);
+  const maxBowTwistMils = diagonalIn * 1000 * 0.0075; // IPC-6012 Class 2/3 SMT 0.75%
+
+  // Mass calculation
+  const dielectricVolCm3 = areaCm2 * (dielectricMils * MIL_TO_MM * 0.1);
+  const copperVolCm3 = areaCm2 * (totalCopperMils * MIL_TO_MM * 0.1) * (copperCoveragePct / 100);
+  const fr4MassG = dielectricVolCm3 * FR4_DENSITY_G_CM3;
+  const copperMassG = copperVolCm3 * CU_DENSITY_G_CM3;
+  const totalMassG = fr4MassG + copperMassG;
+  const totalMassOz = totalMassG / 28.3495;
+
+  // Build explicit layer stackup list for table & 3D exploded view
+  const stackupLayers = [];
+  stackupLayers.push({ name: 'Top Solder Mask', type: 'mask', thicknessMils: solderMaskThickMils });
+  stackupLayers.push({ name: 'L1 (Top Signal)', type: 'copper', thicknessMils: outerCuMils });
+  for (let i = 1; i < layerCount; i++) {
+    const isCore = i % 2 === 1;
+    stackupLayers.push({
+      name: isCore ? `Core ${Math.ceil(i / 2)}` : `Prepreg ${Math.floor(i / 2)}`,
+      type: isCore ? 'core' : 'prepreg',
+      thicknessMils: isCore ? coreThickMils : prepregThickMils,
+    });
+    const layerIdx = i + 1;
+    const isBottom = layerIdx === layerCount;
+    const role = isBottom
+      ? `L${layerIdx} (Bottom Signal)`
+      : layerIdx === 2
+      ? `L${layerIdx} (GND Plane)`
+      : layerIdx === layerCount - 1
+      ? `L${layerIdx} (PWR Plane)`
+      : `L${layerIdx} (Inner Signal)`;
+    stackupLayers.push({
+      name: role,
+      type: isBottom ? 'copper' : layerIdx === 2 || layerIdx === layerCount - 1 ? 'plane' : 'copper',
+      thicknessMils: isBottom ? outerCuMils : innerCuMils,
+    });
+  }
+  stackupLayers.push({ name: 'Bottom Solder Mask', type: 'mask', thicknessMils: solderMaskThickMils });
+
+  let status = 'ok';
+  let statusText = `${totalThicknessMm.toFixed(2)} mm | AR ${aspectRatio.toFixed(1)}:1`;
+  if (aspectRatio > 10) {
+    status = 'critical';
+    statusText = `Aspect Ratio ${aspectRatio.toFixed(1)}:1 Exceeds Std 10:1`;
+  } else if (aspectRatio > 8) {
+    status = 'warn';
+    statusText = `Tight Fab Aspect Ratio (${aspectRatio.toFixed(1)}:1)`;
+  }
+
+  return {
+    boardLenIn,
+    boardWidIn,
+    boardLenMm: boardLenIn * IN_TO_MM,
+    boardWidMm: boardWidIn * IN_TO_MM,
+    layerCount,
+    totalThicknessMils,
+    totalThicknessMm,
+    dielectricMils,
+    totalCopperMils,
+    thicknessTolPct,
+    thicknessTolMils,
+    drillTolPthMils,
+    drillTolNpthMils,
+    minDrillMils,
+    aspectRatio,
+    areaSqIn,
+    areaCm2,
+    maxBowTwistMils,
+    fr4MassG,
+    copperMassG,
+    totalMassG,
+    totalMassOz,
+    stackupLayers,
+    status,
+    statusText,
+  };
+}
+
+// ============================================================================
+// 10. Min Conductor Spacing (IPC-2221B Table 6-1 & IPC-9592B)
+// ============================================================================
+// IPC-2221B Table 6-1 base clearances in mm for voltage brackets
+const IPC2221_TABLE_MM = [
+  // [maxV, B1,    B2,    B3,    B4,    A5,    A6,    A7]
+  [15,   0.05,  0.10,  0.10,  0.05,  0.13,  0.13,  0.13],
+  [30,   0.05,  0.10,  0.10,  0.05,  0.13,  0.25,  0.13],
+  [50,   0.10,  0.60,  0.60,  0.13,  0.13,  0.40,  0.13],
+  [100,  0.10,  0.60,  1.50,  0.13,  0.13,  0.50,  0.13],
+  [150,  0.20,  0.60,  3.20,  0.40,  0.40,  0.80,  0.40],
+  [170,  0.20,  1.25,  3.20,  0.40,  0.40,  0.80,  0.40],
+  [250,  0.20,  1.25,  6.40,  0.40,  0.40,  0.80,  0.40],
+  [300,  0.20,  1.25,  12.50, 0.40,  0.40,  0.80,  0.40],
+  [500,  0.25,  2.50,  12.50, 0.80,  0.80,  1.50,  0.80],
+];
+// Above 500V: mm per additional volt per column
+const IPC2221_PER_V_MM = {
+  B1: 0.0025,
+  B2: 0.005,
+  B3: 0.025,
+  B4: 0.00305,
+  A5: 0.00305,
+  A6: 0.005,
+  A7: 0.00305,
+};
+const COL_INDEX = { B1: 1, B2: 2, B3: 3, B4: 4, A5: 5, A6: 6, A7: 7 };
+
+export const SPACING_CATEGORIES = [
+  { id: 'B1', label: 'B1 — Internal Conductors' },
+  { id: 'B2', label: 'B2 — External Uncoated (≤ 3050 m)' },
+  { id: 'B3', label: 'B3 — External Uncoated (> 3050 m)' },
+  { id: 'B4', label: 'B4 — External Permanent Polymer / Solder Mask' },
+  { id: 'A5', label: 'A5 — External Conformal Coating (Over Assembly)' },
+  { id: 'A6', label: 'A6 — External Component Leads Uncoated' },
+  { id: 'A7', label: 'A7 — External Component Leads w/ Conformal Coat' },
+];
+
+export function calcMinSpacing(inputs) {
+  const voltage = Math.max(0, Number(inputs.voltagePeak ?? 120));
+  const standard = inputs.standard || 'IPC-2221B';
+  const category = inputs.category || 'B4';
+  const altitudeM = Math.max(0, Number(inputs.altitudeM ?? 2000));
+  const actualSpacingMils = clampPos(inputs.actualSpacingMils ?? 20, 0.5);
+
+  let minMm = 0.05;
+  let effectiveCategory = category;
+  if (standard === 'IPC-9592B') {
+    // IPC-9592B Power Conversion Equipment spacing formula
+    if (category === 'B1') {
+      minMm = Math.max(0.1, 0.25 + voltage * 0.0025);
+    } else if (category === 'B4' || category === 'A5' || category === 'A7') {
+      minMm = Math.max(0.13, 0.6 + voltage * 0.005);
+    } else {
+      minMm = Math.max(0.25, 1.5 + voltage * 0.005);
+    }
+    if (altitudeM > 3050) {
+      // Paschen altitude multiplier above 3050m
+      const altMult = 1.0 + ((altitudeM - 3050) / 1000) * 0.14;
+      minMm *= altMult;
+    }
+  } else {
+    // Exact IPC-2221B Table 6-1 lookup
+    effectiveCategory = category === 'B2' && altitudeM > 3050 ? 'B3' : category;
+    const idx = COL_INDEX[effectiveCategory] || 4;
+    if (voltage <= 500) {
+      const row = IPC2221_TABLE_MM.find((r) => voltage <= r[0]) || IPC2221_TABLE_MM[IPC2221_TABLE_MM.length - 1];
+      minMm = row[idx];
+    } else {
+      const base500 = IPC2221_TABLE_MM[IPC2221_TABLE_MM.length - 1][idx];
+      minMm = base500 + (voltage - 500) * (IPC2221_PER_V_MM[effectiveCategory] || 0.00305);
+    }
+    if (altitudeM > 3050 && effectiveCategory !== 'B3' && effectiveCategory !== 'B1') {
+      const altMult = 1.0 + ((altitudeM - 3050) / 1000) * 0.12;
+      minMm *= altMult;
+    }
+  }
+
+  const minMils = minMm / MIL_TO_MM;
+  const recommendedMils = minMils * 1.25;
+  const recommendedMm = minMm * 1.25;
+  const eFieldVPerMil = voltage / Math.max(actualSpacingMils, 0.1);
+  const eFieldKvPerMm = voltage / Math.max(actualSpacingMils * MIL_TO_MM, 0.001) / 1000;
+  const marginPct = ((actualSpacingMils - minMils) / Math.max(minMils, 0.01)) * 100;
+
+  const altNote = effectiveCategory !== category ? ` [${category}→${effectiveCategory} >3050m]` : '';
+  let status = 'ok';
+  let statusText = `Compliant (+${marginPct.toFixed(0)}% Margin)${altNote}`;
+  if (actualSpacingMils < minMils) {
+    status = 'critical';
+    statusText = `Breakdown Risk! Need ≥ ${minMils.toFixed(1)} mils${altNote}`;
+  } else if (actualSpacingMils < recommendedMils) {
+    status = 'warn';
+    statusText = `Tight Safety Margin (< 25%)${altNote}`;
+  }
+
+  return {
+    voltage,
+    standard,
+    category,
+    effectiveCategory,
+    altitudeM,
+    actualSpacingMils,
+    actualSpacingMm: actualSpacingMils * MIL_TO_MM,
+    minMils,
+    minMm,
+    recommendedMils,
+    recommendedMm,
+    eFieldVPerMil,
+    eFieldKvPerMm,
+    marginPct,
+    status,
+    statusText,
+  };
+}
