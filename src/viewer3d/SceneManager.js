@@ -69,6 +69,495 @@ function createCoreTexture() {
   return tex;
 }
 
+function createResistorFilmTexture(variant = 'ptf') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const isNicr = variant === 'nicr';
+  ctx.fillStyle = isNicr ? '#6d7684' : '#2d3139';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Deterministic micro-grain (carbon polymer speckle for PTF vs fine brushed metal for NiP/NiCr)
+  let seed = isNicr ? 4219 : 7331;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  if (isNicr) {
+    for (let y = 0; y < 256; y++) {
+      const v = Math.round(104 + (rand() - 0.5) * 18);
+      ctx.fillStyle = `rgb(${v},${v + 5},${v + 12})`;
+      ctx.fillRect(0, y, 256, 1);
+    }
+  } else {
+    for (let i = 0; i < 2400; i++) {
+      const x = Math.floor(rand() * 256);
+      const y = Math.floor(rand() * 256);
+      const v = Math.round(34 + rand() * 34);
+      ctx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.55)`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createGraniteTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1b1d21';
+  ctx.fillRect(0, 0, 256, 256);
+
+  let seed = 9187;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 3600; i++) {
+    const x = Math.floor(rand() * 256);
+    const y = Math.floor(rand() * 256);
+    const sz = rand() > 0.85 ? 2 : 1;
+    const v = rand() > 0.9 ? Math.round(75 + rand() * 55) : Math.round(22 + rand() * 34);
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.55)`;
+    ctx.fillRect(x, y, sz, sz);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBrushedSteelTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#c8d0d8';
+  ctx.fillRect(0, 0, 256, 256);
+
+  let seed = 5101;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let y = 0; y < 256; y++) {
+    const v = Math.round(188 + (rand() - 0.5) * 26);
+    ctx.fillStyle = `rgb(${v},${v + 4},${v + 8})`;
+    ctx.fillRect(0, y, 256, 1);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCaliperScaleTexture(showEncoder = false) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1536;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+
+  // Satin brushed stainless background
+  const grad = ctx.createLinearGradient(0, 0, 0, 192);
+  grad.addColorStop(0, '#cfd6de');
+  grad.addColorStop(0.5, '#dde3ea');
+  grad.addColorStop(1, '#bcc4ce');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1536, 192);
+
+  // Subtle horizontal brushed lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 1;
+  for (let y = 4; y < 192; y += 5) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(1536, y);
+    ctx.stroke();
+  }
+
+  // Central capacitive scale strip (reveals copper stator comb when cutaway=true)
+  ctx.fillStyle = showEncoder ? '#26302a' : '#252a31';
+  ctx.fillRect(60, 74, 1440, 44);
+  if (showEncoder) {
+    ctx.fillStyle = '#d97b38';
+    for (let x = 72; x < 1490; x += 12) {
+      ctx.fillRect(x, 79, 5, 34);
+    }
+  } else {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 18px "JetBrains Mono", Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ABSOLUTE  AOS  ·  HARDENED STAINLESS', 96, 97);
+    ctx.textAlign = 'right';
+    ctx.fillText('0.01 mm / 0.0005 in', 1465, 97);
+  }
+
+  // Bottom Metric Scale (0 .. 150 mm)
+  const xStart = 110;
+  const xEnd = 1460;
+  const pxPerMm = (xEnd - xStart) / 150;
+  ctx.strokeStyle = '#181c21';
+  ctx.fillStyle = '#181c21';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.font = '700 18px "JetBrains Mono", Consolas, monospace';
+  for (let mm = 0; mm <= 150; mm++) {
+    const x = xStart + mm * pxPerMm;
+    const isTen = mm % 10 === 0;
+    const isFive = mm % 5 === 0;
+    const len = isTen ? 36 : isFive ? 25 : 15;
+    ctx.lineWidth = isTen ? 2.6 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 192);
+    ctx.lineTo(x, 192 - len);
+    ctx.stroke();
+    if (isTen && mm <= 140) {
+      ctx.fillText(String(mm), x, 152);
+    }
+  }
+  ctx.font = '700 16px "JetBrains Mono", Consolas, monospace';
+  ctx.fillText('mm', 1492, 165);
+
+  // Top Imperial Scale (0 .. 6 in, 0.05 in ticks)
+  const pxPerIn = pxPerMm * 25.4;
+  ctx.textBaseline = 'top';
+  ctx.font = '700 18px "JetBrains Mono", Consolas, monospace';
+  for (let step = 0; step <= 116; step++) {
+    const inches = step * 0.05;
+    const x = xStart + inches * pxPerIn;
+    if (x > xEnd + 8) break;
+    const isWhole = step % 20 === 0;
+    const isHalf = step % 10 === 0;
+    const isTenth = step % 2 === 0;
+    const len = isWhole ? 34 : isHalf ? 26 : isTenth ? 20 : 12;
+    ctx.lineWidth = isWhole ? 2.6 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, len);
+    ctx.stroke();
+    if (isWhole) {
+      ctx.fillText(String(step / 20), x, 37);
+    }
+  }
+  ctx.font = '700 16px "JetBrains Mono", Consolas, monospace';
+  ctx.fillText('in', 1492, 24);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCaliperLcdTexture(primaryText, primaryUnit, secondaryText, modeTag = 'ABS') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+
+  // Authentic reflective grey-sage Digimatic LCD panel with soft bezel shadow
+  const bg = ctx.createLinearGradient(0, 0, 0, 192);
+  bg.addColorStop(0, '#a8bbb0');
+  bg.addColorStop(0.18, '#bccdc2');
+  bg.addColorStop(1, '#a9bcb1');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 192);
+
+  // Subtle recessed inner shadow border
+  ctx.strokeStyle = 'rgba(20, 32, 26, 0.35)';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, 504, 184);
+
+  // Top-left ABS / INC badge
+  ctx.fillStyle = '#18241e';
+  ctx.fillRect(18, 18, 58, 24);
+  ctx.fillStyle = '#bccdc2';
+  ctx.font = '700 15px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(modeTag, 47, 30);
+
+  // Faint ghost segments for authentic LCD depth
+  ctx.fillStyle = 'rgba(20, 34, 28, 0.08)';
+  ctx.font = '700 76px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('888.88', 418, 86);
+
+  // Crisp main digital readout
+  ctx.fillStyle = '#101915';
+  ctx.font = '700 72px "JetBrains Mono", Consolas, monospace';
+  ctx.fillText(primaryText, 418, 86, 330);
+
+  // Unit on right
+  ctx.font = '700 28px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(primaryUnit, 426, 98, 74);
+
+  // Divider hairline + secondary conversion readout
+  ctx.strokeStyle = 'rgba(16, 25, 21, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(18, 136);
+  ctx.lineTo(494, 136);
+  ctx.stroke();
+
+  ctx.fillStyle = '#1a2822';
+  ctx.font = '600 22px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(secondaryText, 256, 164, 476);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createGaugeBlockTexture(header, mainLine, subLine, variant = 'carbide') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const isCopper = variant === 'copper';
+  const grad = ctx.createLinearGradient(0, 0, 512, 256);
+  if (isCopper) {
+    grad.addColorStop(0, '#c66d34');
+    grad.addColorStop(0.5, '#dd884c');
+    grad.addColorStop(1, '#a95826');
+  } else {
+    grad.addColorStop(0, '#464d57');
+    grad.addColorStop(0.45, '#646e7c');
+    grad.addColorStop(1, '#3b414a');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Subtle machined border frame
+  ctx.strokeStyle = isCopper ? 'rgba(40,18,6,0.38)' : 'rgba(220,230,242,0.28)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, 484, 228);
+
+  // Laser-etched metrology text
+  ctx.fillStyle = isCopper ? 'rgba(36, 16, 6, 0.86)' : 'rgba(232, 238, 246, 0.9)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 22px "JetBrains Mono", Consolas, monospace';
+  ctx.fillText(header, 256, 56, 450);
+
+  ctx.font = '700 56px "JetBrains Mono", Consolas, monospace';
+  ctx.fillText(mainLine, 256, 132, 450);
+
+  ctx.font = '600 26px "JetBrains Mono", Consolas, monospace';
+  ctx.fillStyle = isCopper ? 'rgba(48, 22, 8, 0.78)' : 'rgba(186, 200, 216, 0.86)';
+  ctx.fillText(subLine, 256, 198, 450);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createInstrumentScreenTexture({
+  title,
+  primary,
+  secondary,
+  barFrac = 0.5,
+  barColor = '#34d399',
+  ticks = [],
+  accent = '#38bdf8',
+}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+
+  // Deep instrument OLED panel
+  ctx.fillStyle = '#0d1218';
+  ctx.fillRect(0, 0, 640, 360);
+  ctx.strokeStyle = '#253140';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 634, 354);
+
+  // Header strip
+  ctx.fillStyle = '#151e29';
+  ctx.fillRect(10, 10, 620, 44);
+  ctx.fillStyle = accent;
+  ctx.font = '700 20px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, 26, 33);
+
+  // Primary measurement
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = '700 84px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(primary, 320, 138, 590);
+
+  // Secondary equivalents
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 25px "JetBrains Mono", Consolas, monospace';
+  ctx.fillText(secondary, 320, 212, 600);
+
+  // Scale Bar-Graph
+  const bx = 36;
+  const by = 262;
+  const bw = 568;
+  const bh = 28;
+  ctx.fillStyle = '#182230';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx, by, bw, bh);
+
+  const clamped = Math.max(0.02, Math.min(1, barFrac));
+  ctx.fillStyle = barColor;
+  ctx.fillRect(bx + 2, by + 2, (bw - 4) * clamped, bh - 4);
+
+  // Reference ticks below bar
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 17px "JetBrains Mono", Consolas, monospace';
+  ctx.textAlign = 'center';
+  for (const tk of ticks) {
+    const tx = bx + tk.frac * bw;
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(tx, by + bh);
+    ctx.lineTo(tx, by + bh + 9);
+    ctx.stroke();
+    ctx.fillText(tk.label, tx, by + bh + 26);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCadDimensionLabel(text, color = '#cfd7e3') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 360;
+  canvas.height = 68;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = '600 26px "JetBrains Mono", Consolas, monospace';
+  const tw = Math.min(330, Math.ceil(ctx.measureText(text).width) + 24);
+  const x0 = Math.floor((canvas.width - tw) / 2);
+  ctx.fillStyle = 'rgba(20, 22, 26, 0.84)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x0, 10, tw, 48, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, 35, tw - 12);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(1.25, 0.235, 1);
+  sp.renderOrder = 15;
+  return sp;
+}
+
+function createEmbeddedResistorFieldMaterial({
+  isAnnular = false,
+  isSubtractive = false,
+  heatLevel = 0.45,
+  rInNorm = 0.35,
+  rOutNorm = 1.0,
+} = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uIsAnnular: { value: isAnnular ? 1.0 : 0.0 },
+      uIsSubtractive: { value: isSubtractive ? 1.0 : 0.0 },
+      uHeat: { value: heatLevel },
+      uRIn: { value: rInNorm },
+      uROut: { value: rOutNorm },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vLocal;
+      void main() {
+        vUv = uv;
+        vLocal = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uIsAnnular;
+      uniform float uIsSubtractive;
+      uniform float uHeat;
+      uniform float uRIn;
+      uniform float uROut;
+      varying vec2 vUv;
+      varying vec3 vLocal;
+
+      void main() {
+        float flow = 0.0;
+        float thermal = 0.0;
+
+        if (uIsAnnular > 0.5) {
+          float r = length(vLocal.xz);
+          float rFrac = clamp((r - uRIn) / max(uROut - uRIn, 0.05), 0.0, 1.0);
+          // True coaxial current density J(r) ~ 1/r: higher density near inner via
+          float jCrowding = 1.0 - smoothstep(0.0, 0.85, rFrac);
+          float wave = 0.5 + 0.5 * sin(rFrac * 22.0 - uTime * 3.0);
+          flow = pow(wave, 5.0) * (0.35 + 0.65 * jCrowding);
+          thermal = (0.35 + 0.65 * jCrowding) * uHeat;
+        } else {
+          // Uniform longitudinal current flow + parabolic Joule heating peaking at center
+          float xNorm = vUv.x;
+          float centerHeat = 1.0 - pow((xNorm - 0.5) * 2.0, 2.0);
+          float edgeMask = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+          float streamLanes = 0.65 + 0.35 * cos((vUv.y - 0.5) * 6.28318 * 4.0);
+          float pulse = pow(0.5 + 0.5 * sin(xNorm * 24.0 - uTime * 3.2), 5.0);
+          flow = pulse * streamLanes * edgeMask;
+          thermal = centerHeat * uHeat * (0.55 + 0.45 * edgeMask);
+        }
+
+        vec3 coolCol = uIsSubtractive > 0.5 ? vec3(0.32, 0.68, 0.82) : vec3(0.26, 0.72, 0.64);
+        vec3 warmCol = vec3(0.92, 0.52, 0.18);
+        vec3 hotCol = vec3(0.96, 0.30, 0.18);
+
+        vec3 baseHeat = mix(coolCol, warmCol, clamp(thermal * 1.15, 0.0, 1.0));
+        if (thermal > 0.75) {
+          baseHeat = mix(baseHeat, hotCol, (thermal - 0.75) / 0.25);
+        }
+
+        vec3 flowTint = mix(baseHeat, vec3(0.98, 0.88, 0.62), flow * 0.65);
+        float alpha = clamp(0.18 + thermal * 0.34 + flow * 0.42, 0.0, 0.78);
+        gl_FragColor = vec4(flowTint, alpha);
+      }
+    `,
+  });
+}
+
 function createHeatmapTexture(intensity = 0.65) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -257,11 +746,11 @@ export class SceneManager {
     keyLight.shadow.bias = -0.0005;
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#5ec8ff', 0.85);
+    const rimLight = new THREE.DirectionalLight('#b8cde0', 0.58);
     rimLight.position.set(-7, 5, -6);
     this.scene.add(rimLight);
 
-    const copperFill = new THREE.DirectionalLight('#ffaa66', 0.45);
+    const copperFill = new THREE.DirectionalLight('#f2c098', 0.38);
     copperFill.position.set(3, -3, -5);
     this.scene.add(copperFill);
 
@@ -281,6 +770,10 @@ export class SceneManager {
     // Shared PBR textures & reusable materials
     this.fr4Tex = createFr4Texture();
     this.coreTex = createCoreTexture();
+    this.ptfTex = createResistorFilmTexture('ptf');
+    this.nicrTex = createResistorFilmTexture('nicr');
+    this.graniteTex = createGraniteTexture();
+    this.brushedSteelTex = createBrushedSteelTexture();
     this.mats = this._createSharedMaterials();
 
     // Dynamic active scene root group
@@ -299,24 +792,24 @@ export class SceneManager {
     return {
       fr4Mask: new THREE.MeshPhysicalMaterial({
         map: this.fr4Tex,
-        color: '#207543',
-        roughness: 0.38,
-        metalness: 0.05,
-        clearcoat: 0.45,
-        clearcoatRoughness: 0.25,
+        color: '#1b5c37',
+        roughness: 0.58,
+        metalness: 0.03,
+        clearcoat: 0.12,
+        clearcoatRoughness: 0.52,
       }),
       fr4Core: new THREE.MeshStandardMaterial({
         map: this.coreTex,
         color: '#7c8c4c',
-        roughness: 0.65,
+        roughness: 0.72,
         metalness: 0.02,
       }),
       prepreg: new THREE.MeshStandardMaterial({
-        color: '#a8b068',
-        roughness: 0.55,
+        color: '#9aa464',
+        roughness: 0.62,
         metalness: 0.02,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.62,
       }),
       copper: new THREE.MeshStandardMaterial({
         color: '#d97b38',
@@ -343,6 +836,30 @@ export class SceneManager {
         roughness: 0.28,
         metalness: 0.88,
       }),
+      brushedSteel: new THREE.MeshStandardMaterial({
+        map: this.brushedSteelTex,
+        color: '#d4dce4',
+        roughness: 0.24,
+        metalness: 0.88,
+      }),
+      granite: new THREE.MeshPhysicalMaterial({
+        map: this.graniteTex,
+        color: '#25282e',
+        roughness: 0.22,
+        metalness: 0.06,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.2,
+      }),
+      darkPolymer: new THREE.MeshStandardMaterial({
+        color: '#20242a',
+        roughness: 0.52,
+        metalness: 0.12,
+      }),
+      brass: new THREE.MeshStandardMaterial({
+        color: '#d6ae55',
+        roughness: 0.26,
+        metalness: 0.9,
+      }),
       ceramic: new THREE.MeshStandardMaterial({
         color: '#a47549',
         roughness: 0.42,
@@ -354,19 +871,26 @@ export class SceneManager {
         metalness: 0.08,
       }),
       ptfBlue: new THREE.MeshStandardMaterial({
-        color: '#1e66e5',
-        roughness: 0.3,
-        metalness: 0.6,
+        color: '#d97b38',
+        roughness: 0.28,
+        metalness: 0.86,
       }),
       ptfOverlap: new THREE.MeshStandardMaterial({
-        color: '#b87042',
-        roughness: 0.4,
-        metalness: 0.55,
+        color: '#6e4f3c',
+        roughness: 0.62,
+        metalness: 0.26,
       }),
       ptfResistor: new THREE.MeshStandardMaterial({
-        color: '#b6bcc4',
-        roughness: 0.65,
-        metalness: 0.15,
+        map: this.ptfTex,
+        color: '#343942',
+        roughness: 0.82,
+        metalness: 0.08,
+      }),
+      nicrResistor: new THREE.MeshStandardMaterial({
+        map: this.nicrTex,
+        color: '#7a8391',
+        roughness: 0.36,
+        metalness: 0.72,
       }),
       aluminum: new THREE.MeshStandardMaterial({
         color: '#c8d2dc',
@@ -527,7 +1051,17 @@ export class SceneManager {
           const arr = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const m of arr) {
             if (!sharedSet.has(m)) {
-              if (m.map && m.map !== this.fr4Tex && m.map !== this.coreTex) m.map.dispose();
+              if (
+                m.map &&
+                m.map !== this.fr4Tex &&
+                m.map !== this.coreTex &&
+                m.map !== this.ptfTex &&
+                m.map !== this.nicrTex &&
+                m.map !== this.graniteTex &&
+                m.map !== this.brushedSteelTex
+              ) {
+                m.map.dispose();
+              }
               m.dispose();
             }
           }
@@ -587,7 +1121,7 @@ export class SceneManager {
       pdn: () => this._buildPdn(inputs, result),
       'fusing-current': () => this._buildFusingCurrent(inputs, result),
       thermal: () => this._buildThermal(inputs, result),
-      'embedded-resistors': () => this._buildEmbeddedResistors(inputs, result),
+      'embedded-resistors': () => this._buildEmbeddedResistors(inputs, result, globalOpts),
       'planar-inductors': () => this._buildPlanarInductors(inputs, result),
       'ppm-xtal': () => this._buildPpmXtal(inputs, result),
       'xl-xc': () => this._buildXlXc(inputs, result),
@@ -1607,77 +2141,515 @@ export class SceneManager {
   }
 
   // ==========================================================================
-  // 14. Embedded Resistors — IPC-2316 Rectangular & Annular Ring Geometry
+  // 14. Embedded Resistors — Realistic 4-Layer IPC-2316 Buried CAD Assembly
+  //     Differentiates Additive PTF (paste over Cu) vs Subtractive NiP/NiCr
+  //     (Cu etched window over continuous resistive foil) vs Coaxial Annular
   // ==========================================================================
-  _buildEmbeddedResistors(inputs, res) {
-    // PCB FR-4 Carrier
-    this._addMesh(new THREE.BoxGeometry(6.8, 0.42, 4.2), this.mats.fr4Mask, [0, -0.22, 0]);
+  _buildEmbeddedResistors(inputs, res, globalOpts) {
+    const isMetric = globalOpts?.units === 'Metric';
+    const fmtLen = (mils) =>
+      isMetric ? `${(mils * 0.0254).toFixed(2)} mm` : `${Number(mils).toFixed(1)} mils`;
 
-    const currentDots = [];
-    const dotMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
+    const isAnnular = res.processType === 'Embedded Annular Resistor';
+    const isSubtractive = res.processType === 'Subtractive copper nickel';
 
-    if (res.processType === 'Embedded Annular Resistor') {
-      const rOut = Math.min(1.85, Math.max(0.7, (res.outerDiamMils || 100) * 0.017));
-      const rIn = Math.max(0.25, Math.min(rOut - 0.35, (res.innerDiamMils || 40) * 0.017));
-      const mkRing = (ri, ro, h, mat, y) => {
+    // Board proportions adapt cleanly to resistor dimensions
+    const lVis = isAnnular ? 3.2 : Math.min(3.9, Math.max(1.15, (res.lengthMils || 100) * 0.028));
+    const wVis = isAnnular ? 3.2 : Math.min(2.35, Math.max(0.58, (res.widthMils || 50) * 0.03));
+    const padLen = 0.66;
+    const overlap = Math.min(0.32, lVis * 0.24);
+    const viaOffsetX = isAnnular ? 0 : lVis / 2 + padLen + 0.52;
+
+    const boardL = isAnnular ? 7.0 : Math.max(6.8, viaOffsetX * 2 + 1.85);
+    const boardW = isAnnular ? 5.6 : Math.max(4.6, wVis + 2.4);
+
+    const coreH = 0.46;
+    const gndH = 0.065;
+    const botMaskH = 0.035;
+    const prepregH = 0.36;
+    const topMaskH = 0.032;
+
+    // ------------------------------------------------------------------------
+    // 1. Lower Multilayer PCB Base (Bottom Mask -> L4 GND Plane -> FR-4 Core)
+    // ------------------------------------------------------------------------
+    this._addMesh(
+      new THREE.BoxGeometry(boardL, botMaskH, boardW),
+      this.mats.fr4Mask,
+      [0, -coreH - gndH - botMaskH / 2, 0]
+    );
+    this._addMesh(
+      new THREE.BoxGeometry(boardL + 0.01, gndH, boardW + 0.01),
+      this.mats.copperDark,
+      [0, -coreH - gndH / 2, 0]
+    );
+    this._addMesh(
+      new THREE.BoxGeometry(boardL, coreH, boardW),
+      this.mats.fr4Core,
+      [0, -coreH / 2, 0]
+    );
+
+    // Subtle helper to add crisp CAD lines & hairline dimensions
+    const addLineSegs = (pts, colorHex = '#9aa5b4', opacity = 0.72) => {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+      const ls = new THREE.LineSegments(geo, mat);
+      this.activeGroup.add(ls);
+      return ls;
+    };
+
+    const addCadDim = (p1Arr, p2Arr, label, labelOffset = [0, 0.16, 0]) => {
+      const p1 = new THREE.Vector3(...p1Arr);
+      const p2 = new THREE.Vector3(...p2Arr);
+      const dir = p2.clone().sub(p1);
+      if (dir.lengthSq() < 1e-5) return;
+      dir.normalize();
+      const perp = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(0.11);
+      const tick = dir.clone().multiplyScalar(0.06).add(perp.clone().multiplyScalar(0.6));
+      addLineSegs(
+        [
+          p1, p2,
+          p1.clone().sub(perp), p1.clone().add(perp),
+          p2.clone().sub(perp), p2.clone().add(perp),
+          p1.clone().sub(tick), p1.clone().add(tick),
+          p2.clone().sub(tick), p2.clone().add(tick),
+        ],
+        '#94a3b8',
+        0.78
+      );
+      const sp = createCadDimensionLabel(label);
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      sp.position.set(mid.x + labelOffset[0], mid.y + labelOffset[1], mid.z + labelOffset[2]);
+      this.activeGroup.add(sp);
+    };
+
+    const addBlindMicrovia = (vx, vz, baseY, topY, traceDirX) => {
+      // Laser-drilled tapered microvia barrel connecting Top Layer 1 ENIG pad to Buried Layer 2 Cu
+      const h = topY - baseY;
+      this._addMesh(
+        new THREE.CylinderGeometry(0.135, 0.088, h, 20),
+        this.mats.copper,
+        [vx, baseY + h / 2, vz]
+      );
+      // Inner drilled cavity accent on top ENIG land
+      this._addMesh(
+        new THREE.CylinderGeometry(0.26, 0.26, 0.042, 24),
+        this.mats.gold,
+        [vx, topY + 0.021, vz]
+      );
+      this._addMesh(
+        new THREE.CylinderGeometry(0.095, 0.095, 0.048, 16),
+        this.mats.icEpoxy,
+        [vx, topY + 0.022, vz]
+      );
+      // Short Layer 1 50-ohm exit trace to board edge
+      const exitLen = Math.max(0.45, boardL / 2 - Math.abs(vx) - 0.14);
+      if (exitLen > 0.15 && traceDirX !== 0) {
+        this._addMesh(
+          new THREE.BoxGeometry(exitLen, 0.036, 0.2),
+          this.mats.copper,
+          [vx + traceDirX * (exitLen / 2 + 0.12), topY + 0.018, vz]
+        );
+      }
+      // Capture pad on Buried Layer 2
+      this._addMesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.068, 22),
+        this.mats.copper,
+        [vx, baseY + 0.034, vz]
+      );
+    };
+
+    // ------------------------------------------------------------------------
+    // 2. Embedded Layer 2 Geometry — Distinct Physical Construction per Process
+    // ------------------------------------------------------------------------
+    const heatNorm = Math.min(1.0, Math.max(0.22, (res.maxPowerW || 0.075) * 4.0 + (res.status === 'warn' ? 0.35 : 0)));
+    let fieldShader = null;
+    const topL1Y = prepregH + topMaskH;
+
+    if (isAnnular) {
+      const rOut = Math.min(1.62, Math.max(0.75, (res.outerDiamMils || 100) * 0.0145));
+      const rIn = Math.max(0.26, Math.min(rOut - 0.32, (res.innerDiamMils || 40) * 0.0145));
+      const mkRingGeo = (ri, ro, h, segs = 48) => {
         const sh = new THREE.Shape();
         sh.absarc(0, 0, ro, 0, Math.PI * 2, false);
         const hp = new THREE.Path();
         hp.absarc(0, 0, ri, 0, Math.PI * 2, true);
         sh.holes.push(hp);
-        const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 40 });
+        const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: segs });
         g.rotateX(-Math.PI / 2);
-        g.translate(0, y, 0);
-        return this._addMesh(g, mat, [0, 0, 0]);
+        return g;
       };
-      // Outer blue copper contact ring, overlap ring, grey annular resistor, inner overlap, inner contact
-      mkRing(rOut + 0.12, rOut + 0.45, 0.12, this.mats.ptfBlue, 0);
-      mkRing(rOut - 0.08, rOut + 0.14, 0.14, this.mats.ptfOverlap, 0);
-      mkRing(rIn + 0.08, rOut - 0.08, 0.11, this.mats.ptfResistor, 0);
-      mkRing(rIn - 0.08, rIn + 0.1, 0.14, this.mats.ptfOverlap, 0);
-      mkRing(0.08, rIn - 0.06, 0.12, this.mats.ptfBlue, 0);
 
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
-        const d = this._addMesh(new THREE.SphereGeometry(0.055, 8, 8), dotMat, [0, 0.16, 0], [0, 0, 0], false);
-        currentDots.push({ mesh: d, ang, rIn, rOut, annular: true, phase: (i % 3) / 3 });
-      }
-    } else {
-      // Additive screened or Subtractive NiCr rectangular geometry (matching Screenshot 6!)
-      const lVis = Math.min(4.2, Math.max(1.2, (res.lengthMils || 100) * 0.032));
-      const wVis = Math.min(2.6, Math.max(0.6, (res.widthMils || 50) * 0.034));
-      const overlap = 0.34;
-      const contactW = 0.55;
+      // Center Cu capture disc + Inner Overlap + Resistive Annular Ring + Outer Overlap + Outer Cu Ring
+      const cuH = 0.062;
+      const filmH = 0.048;
+      this._addMesh(new THREE.CylinderGeometry(rIn + 0.06, rIn + 0.06, cuH, 32), this.mats.copper, [0, cuH / 2, 0]);
+      this._addMesh(mkRingGeo(rOut - 0.06, rOut + 0.36, cuH), this.mats.copper, [0, 0, 0]);
 
-      // Grey resistive body
-      this._addMesh(new THREE.BoxGeometry(lVis, 0.11, wVis), this.mats.ptfResistor, [0, 0.055, 0]);
-      // Copper-brown overlap strips at both ends
-      this._addMesh(new THREE.BoxGeometry(overlap, 0.14, wVis + 0.02), this.mats.ptfOverlap, [-lVis / 2 + overlap / 2, 0.07, 0]);
-      this._addMesh(new THREE.BoxGeometry(overlap, 0.14, wVis + 0.02), this.mats.ptfOverlap, [lVis / 2 - overlap / 2, 0.07, 0]);
-      // Blue copper contact areas
-      this._addMesh(new THREE.BoxGeometry(contactW, 0.13, wVis + 0.55), this.mats.ptfBlue, [-lVis / 2 - contactW / 2 + 0.02, 0.065, 0]);
-      this._addMesh(new THREE.BoxGeometry(contactW, 0.13, wVis + 0.55), this.mats.ptfBlue, [lVis / 2 + contactW / 2 - 0.02, 0.065, 0]);
+      // Resistive film body between rIn and rOut
+      this._addMesh(mkRingGeo(rIn, rOut, filmH), this.mats.ptfResistor, [0, 0.002, 0]);
+      // Stepped PTF termination overlap rings rising over inner & outer Cu pads
+      this._addMesh(mkRingGeo(Math.max(0.14, rIn - 0.08), rIn + 0.07, 0.038), this.mats.ptfOverlap, [0, cuH, 0]);
+      this._addMesh(mkRingGeo(rOut - 0.07, rOut + 0.09, 0.038), this.mats.ptfOverlap, [0, cuH, 0]);
 
-      for (let i = 0; i < 15; i++) {
-        const lane = ((i % 3) - 1) * (wVis * 0.3);
-        const d = this._addMesh(new THREE.SphereGeometry(0.055, 8, 8), dotMat, [0, 0.16, lane], [0, 0, 0], false);
-        currentDots.push({ mesh: d, lVis, lane, annular: false, phase: Math.floor(i / 3) / 5 });
-      }
-    }
+      // Outer Cu runner trace extending right to external blind microvia on the laminated ledge
+      const annularSideW = 1.15;
+      const outerViaX = boardL / 2 - annularSideW * 0.55;
+      const runnerLen = Math.max(0.3, outerViaX - (rOut + 0.22));
+      this._addMesh(
+        new THREE.BoxGeometry(runnerLen, cuH, 0.24),
+        this.mats.copper,
+        [rOut + 0.22 + runnerLen / 2, cuH / 2, 0]
+      );
 
-    this.animators.push((t) => {
-      for (const c of currentDots) {
-        const u = (t * 0.55 + c.phase) % 1.0;
-        if (c.annular) {
-          const r = c.rIn + u * (c.rOut - c.rIn);
-          c.mesh.position.set(Math.cos(c.ang) * r, 0.16, Math.sin(c.ang) * r);
-        } else {
-          c.mesh.position.set(-c.lVis / 2 + u * c.lVis, 0.16, c.lane);
+      // Center Plated Through-Via passing DOWN through the FR-4 core (zero floating geometry!)
+      const viaBarrelH = this.cutaway ? coreH + gndH + cuH + 0.04 : coreH + gndH + topL1Y + 0.04;
+      const viaCenterY = this.cutaway ? (-coreH - gndH + cuH) / 2 : (-coreH - gndH + topL1Y) / 2;
+      this._addMesh(
+        new THREE.CylinderGeometry(0.145, 0.145, viaBarrelH, 24),
+        this.mats.copper,
+        [0, viaCenterY, 0]
+      );
+      // Drill bore dark center + ENIG annular ring at exposed top of center via
+      const topViaY = this.cutaway ? cuH : topL1Y;
+      this._addMesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.036, 24),
+        this.mats.gold,
+        [0, topViaY + 0.018, 0]
+      );
+      this._addMesh(
+        new THREE.CylinderGeometry(0.095, 0.095, viaBarrelH + 0.045, 18),
+        this.mats.icEpoxy,
+        [0, viaCenterY, 0]
+      );
+
+      // Subtle concentric equipotential guide rings on the resistive annulus
+      const guidePts = [];
+      for (const frac of [0.33, 0.66]) {
+        const rg = rIn + (rOut - rIn) * frac;
+        const segs = 36;
+        for (let k = 0; k < segs; k++) {
+          const a0 = (k / segs) * Math.PI * 2;
+          const a1 = ((k + 1) / segs) * Math.PI * 2;
+          guidePts.push(
+            new THREE.Vector3(Math.cos(a0) * rg, filmH + 0.008, Math.sin(a0) * rg),
+            new THREE.Vector3(Math.cos(a1) * rg, filmH + 0.008, Math.sin(a1) * rg)
+          );
         }
       }
-    });
+      addLineSegs(guidePts, '#cbd5e1', 0.34);
 
-    return { pos: [3.2, 4.4, 4.8], target: [0, 0.1, 0] };
+      // Radial Current Density Field J(r) ~ 1/r Shader Overlay
+      if (this.showFields) {
+        fieldShader = createEmbeddedResistorFieldMaterial({
+          isAnnular: true,
+          isSubtractive: false,
+          heatLevel: heatNorm,
+          rInNorm: rIn,
+          rOutNorm: rOut,
+        });
+        const ringField = new THREE.RingGeometry(rIn + 0.01, rOut - 0.01, 48, 1);
+        ringField.rotateX(-Math.PI / 2);
+        this._addMesh(ringField, fieldShader, [0, filmH + 0.01, 0], [0, 0, 0], false, false);
+      }
+
+      // Outer blind microvia seated solidly on right laminated ledge
+      addBlindMicrovia(outerViaX, 0, 0, topL1Y, 1);
+
+      // Hairline CAD diameter callouts
+      addCadDim([-rOut, 0.08, rOut + 0.42], [rOut, 0.08, rOut + 0.42], `D_out = ${fmtLen(res.outerDiamMils)}`, [0, 0.16, 0.08]);
+      addCadDim([-rIn, 0.18, -rOut - 0.24], [rIn, 0.18, -rOut - 0.24], `D_in = ${fmtLen(res.innerDiamMils)}`, [0, 0.16, -0.06]);
+    } else if (isSubtractive) {
+      // ======================================================================
+      // SUBTRACTIVE COPPER-NICKEL (OhmegaPly NiP / Ticer NiCr):
+      // Continuous thin NiP resistive foil ON BOTTOM; thick Cu foil ON TOP
+      // with chemically etched window exposing exact length L!
+      // ======================================================================
+      const filmH = 0.03;
+      const cuH = 0.072;
+      const padW = wVis + 0.28;
+      const totalFoilL = lVis + padLen * 2;
+
+      // 1. Continuous buried NiP/NiCr resistive foil directly on FR-4 Core (extends UNDER copper!)
+      this._addMesh(
+        new THREE.BoxGeometry(totalFoilL, filmH, wVis),
+        this.mats.nicrResistor,
+        [0, filmH / 2, 0]
+      );
+
+      // 2. Chemically etched Copper electrodes ON TOP of NiP foil with realistic trapezoidal etch bevels
+      const mkEtchedElectrode = (sign) => {
+        const bevel = 0.065;
+        const innerX = sign * (lVis / 2);
+        const outerX = sign * (lVis / 2 + padLen);
+        const shape = new THREE.Shape();
+        if (sign < 0) {
+          shape.moveTo(outerX, 0);
+          shape.lineTo(innerX, 0);
+          shape.lineTo(innerX - bevel, cuH);
+          shape.lineTo(outerX, cuH);
+        } else {
+          shape.moveTo(innerX, 0);
+          shape.lineTo(outerX, 0);
+          shape.lineTo(outerX, cuH);
+          shape.lineTo(innerX + bevel, cuH);
+        }
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: padW, bevelEnabled: false });
+        geo.translate(0, filmH, -padW / 2);
+        geo.computeVertexNormals();
+        this._addMesh(geo, this.mats.copper, [0, 0, 0]);
+
+        // Inner buried copper trace connecting electrode to blind microvia
+        const traceLen = Math.max(0.2, viaOffsetX - (lVis / 2 + padLen));
+        this._addMesh(
+          new THREE.BoxGeometry(traceLen + 0.1, cuH, 0.24),
+          this.mats.copper,
+          [sign * (lVis / 2 + padLen + traceLen / 2), filmH + cuH / 2, 0]
+        );
+      };
+      mkEtchedElectrode(-1);
+      mkEtchedElectrode(1);
+
+      // Subtle square-count dividers (N_sq = L / W) etched on the exposed NiP window
+      const sqCount = Math.max(0.25, res.squares || 1);
+      const sqPts = [];
+      if (sqCount >= 1.25 && sqCount <= 14) {
+        const stepX = lVis / sqCount;
+        for (let k = 1; k < sqCount - 0.05; k++) {
+          const x = -lVis / 2 + k * stepX;
+          sqPts.push(
+            new THREE.Vector3(x, filmH + 0.006, -wVis / 2),
+            new THREE.Vector3(x, filmH + 0.006, wVis / 2)
+          );
+        }
+      }
+      if (sqPts.length > 0) addLineSegs(sqPts, '#e2e8f0', 0.42);
+
+      // Current Density / Thermal Field Shader on exposed NiP window
+      if (this.showFields) {
+        fieldShader = createEmbeddedResistorFieldMaterial({
+          isAnnular: false,
+          isSubtractive: true,
+          heatLevel: heatNorm,
+        });
+        const fGeo = new THREE.PlaneGeometry(lVis - 0.02, wVis - 0.02, 24, 8);
+        fGeo.rotateX(-Math.PI / 2);
+        this._addMesh(fGeo, fieldShader, [0, filmH + 0.008, 0], [0, 0, 0], false, false);
+      }
+
+      addBlindMicrovia(-viaOffsetX, 0, 0, topL1Y, -1);
+      addBlindMicrovia(viaOffsetX, 0, 0, topL1Y, 1);
+
+      addCadDim([-lVis / 2, 0.08, wVis / 2 + 0.42], [lVis / 2, 0.08, wVis / 2 + 0.42], `L = ${fmtLen(res.lengthMils)} (${res.squares.toFixed(2)} sq)`, [0, 0.16, 0.1]);
+      addCadDim([lVis / 2 + padLen * 0.55, 0.16, -wVis / 2], [lVis / 2 + padLen * 0.55, 0.16, wVis / 2], `W = ${fmtLen(res.widthMils)}`, [0.35, 0.22, 0]);
+    } else {
+      // ======================================================================
+      // ADDITIVE SCREENED PROCESS (PTF — Polymer Thick Film Carbon Paste):
+      // Copper contact pads ON BOTTOM; screen-printed carbon paste rises UP
+      // and OVER both copper terminations with true stepped overlap meniscus!
+      // ======================================================================
+      const cuH = 0.064;
+      const pasteH = 0.052;
+      const padW = wVis + 0.32;
+      const ramp = 0.085;
+
+      // 1. Left & Right Copper Contact Pads + inner buried routing traces to microvias
+      for (const sign of [-1, 1]) {
+        const padCenterX = sign * (lVis / 2 + padLen / 2);
+        this._addMesh(
+          new THREE.BoxGeometry(padLen, cuH, padW),
+          this.mats.copper,
+          [padCenterX, cuH / 2, 0]
+        );
+        const traceLen = Math.max(0.2, viaOffsetX - (lVis / 2 + padLen));
+        this._addMesh(
+          new THREE.BoxGeometry(traceLen + 0.1, cuH, 0.24),
+          this.mats.copper,
+          [sign * (lVis / 2 + padLen + traceLen / 2), cuH / 2, 0]
+        );
+      }
+
+      // 2. True Stepped Profile of Screen-Printed PTF Paste (climbs over Cu pads at both overlap ends!)
+      const halfL = lVis / 2;
+      const ptfShape = new THREE.Shape();
+      ptfShape.moveTo(-halfL - overlap, cuH);
+      ptfShape.lineTo(-halfL, cuH);
+      ptfShape.lineTo(-halfL, 0.002);
+      ptfShape.lineTo(halfL, 0.002);
+      ptfShape.lineTo(halfL, cuH);
+      ptfShape.lineTo(halfL + overlap, cuH);
+      ptfShape.lineTo(halfL + overlap - 0.025, cuH + pasteH);
+      ptfShape.lineTo(halfL - 0.01, cuH + pasteH);
+      ptfShape.lineTo(halfL - ramp, pasteH);
+      ptfShape.lineTo(-halfL + ramp, pasteH);
+      ptfShape.lineTo(-halfL + 0.01, cuH + pasteH);
+      ptfShape.lineTo(-halfL - overlap + 0.025, cuH + pasteH);
+      ptfShape.closePath();
+
+      const ptfGeo = new THREE.ExtrudeGeometry(ptfShape, { depth: wVis, bevelEnabled: false });
+      ptfGeo.translate(0, 0, -wVis / 2);
+      ptfGeo.computeVertexNormals();
+      this._addMesh(ptfGeo, this.mats.ptfResistor, [0, 0, 0]);
+
+      // Subtle distinct termination overlap cap tint on the elevated overlap strips
+      for (const sign of [-1, 1]) {
+        this._addMesh(
+          new THREE.BoxGeometry(overlap - 0.03, 0.008, wVis + 0.006),
+          this.mats.ptfOverlap,
+          [sign * (halfL + overlap / 2), cuH + pasteH + 0.003, 0]
+        );
+      }
+
+      // Engineering Square-Count Grid (Number of Squares = L / W) on active body L
+      const sqCount = Math.max(0.25, res.squares || 1);
+      const sqPts = [];
+      if (sqCount >= 1.25 && sqCount <= 14) {
+        const stepX = lVis / sqCount;
+        for (let k = 1; k < sqCount - 0.05; k++) {
+          const x = -halfL + k * stepX;
+          sqPts.push(
+            new THREE.Vector3(x, pasteH + 0.007, -wVis / 2),
+            new THREE.Vector3(x, pasteH + 0.007, wVis / 2)
+          );
+        }
+      }
+      if (sqPts.length > 0) addLineSegs(sqPts, '#cbd5e1', 0.45);
+
+      // Physical Current Density & Joule Heating Shader directly on the active PTF surface
+      if (this.showFields) {
+        fieldShader = createEmbeddedResistorFieldMaterial({
+          isAnnular: false,
+          isSubtractive: false,
+          heatLevel: heatNorm,
+        });
+        const fGeo = new THREE.PlaneGeometry(Math.max(0.2, lVis - ramp * 2), wVis - 0.03, 24, 8);
+        fGeo.rotateX(-Math.PI / 2);
+        this._addMesh(fGeo, fieldShader, [0, pasteH + 0.009, 0], [0, 0, 0], false, false);
+      }
+
+      addBlindMicrovia(-viaOffsetX, 0, 0, topL1Y, -1);
+      addBlindMicrovia(viaOffsetX, 0, 0, topL1Y, 1);
+
+      addCadDim([-halfL, 0.08, wVis / 2 + 0.42], [halfL, 0.08, wVis / 2 + 0.42], `L = ${fmtLen(res.lengthMils)} (${res.squares.toFixed(2)} sq)`, [0, 0.16, 0.1]);
+      addCadDim([halfL + padLen * 0.55, 0.17, -wVis / 2], [halfL + padLen * 0.55, 0.17, wVis / 2], `W = ${fmtLen(res.widthMils)}`, [0.35, 0.22, 0]);
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. Upper Buried Prepreg + Top Soldermask (Cutaway Inspection Window vs Full Lamination)
+    // ------------------------------------------------------------------------
+    const prepregGlass = new THREE.MeshPhysicalMaterial({
+      color: '#9aa464',
+      roughness: 0.52,
+      metalness: 0.02,
+      transparent: true,
+      opacity: this.cutaway ? 0.56 : 0.42,
+      depthWrite: false,
+    });
+    const topMaskLayerMat = this.cutaway
+      ? this.mats.fr4Mask
+      : new THREE.MeshPhysicalMaterial({
+          map: this.fr4Tex,
+          color: '#1b5c37',
+          roughness: 0.58,
+          transparent: true,
+          opacity: 0.58,
+          depthWrite: false,
+        });
+
+    if (this.cutaway) {
+      // U-shaped cutaway upper laminate: exposes buried resistor cleanly from front & top
+      // while preserving full 4-layer thickness along back (-Z) and microvia ledges (left/right)!
+      const backDepth = Math.max(0.68, (boardW - wVis) * 0.34);
+      const sideWidth = isAnnular ? 1.15 : Math.max(1.05, boardL / 2 - (lVis / 2 + padLen + 0.08));
+      const frontSpanZ = boardW - backDepth;
+
+      // Back laminated rim (-Z edge)
+      this._addMesh(
+        new THREE.BoxGeometry(boardL, prepregH, backDepth),
+        prepregGlass,
+        [0, prepregH / 2, -boardW / 2 + backDepth / 2],
+        [0, 0, 0],
+        false
+      );
+      this._addMesh(
+        new THREE.BoxGeometry(boardL, topMaskH, backDepth),
+        topMaskLayerMat,
+        [0, prepregH + topMaskH / 2, -boardW / 2 + backDepth / 2]
+      );
+
+      // Left & Right laminated via-ledges (support Layer 1 ENIG pads & blind microvias)
+      for (const sign of [-1, 1]) {
+        const ledgeX = sign * (boardL / 2 - sideWidth / 2);
+        const ledgeZ = backDepth / 2;
+        this._addMesh(
+          new THREE.BoxGeometry(sideWidth, prepregH, frontSpanZ),
+          prepregGlass,
+          [ledgeX, prepregH / 2, ledgeZ],
+          [0, 0, 0],
+          false
+        );
+        this._addMesh(
+          new THREE.BoxGeometry(sideWidth, topMaskH, frontSpanZ),
+          topMaskLayerMat,
+          [ledgeX, prepregH + topMaskH / 2, ledgeZ]
+        );
+      }
+
+      // Crisp hairline outline tracing the machined cutaway opening on top soldermask
+      const winHalfX = boardL / 2 - sideWidth;
+      const winBackZ = -boardW / 2 + backDepth;
+      const winFrontZ = boardW / 2;
+      const yRim = prepregH + topMaskH + 0.006;
+      addLineSegs(
+        [
+          new THREE.Vector3(-winHalfX, yRim, winFrontZ),
+          new THREE.Vector3(-winHalfX, yRim, winBackZ),
+          new THREE.Vector3(-winHalfX, yRim, winBackZ),
+          new THREE.Vector3(winHalfX, yRim, winBackZ),
+          new THREE.Vector3(winHalfX, yRim, winBackZ),
+          new THREE.Vector3(winHalfX, yRim, winFrontZ),
+        ],
+        '#d1d5db',
+        0.5
+      );
+    } else {
+      // Full laminated 4-layer board with translucent buried preview + silkscreen reference outline
+      this._addMesh(
+        new THREE.BoxGeometry(boardL, prepregH, boardW),
+        prepregGlass,
+        [0, prepregH / 2, 0],
+        [0, 0, 0],
+        false
+      );
+      this._addMesh(
+        new THREE.BoxGeometry(boardL, topMaskH, boardW),
+        topMaskLayerMat,
+        [0, prepregH + topMaskH / 2, 0],
+        [0, 0, 0],
+        false
+      );
+      const ySilk = prepregH + topMaskH + 0.008;
+      const sx = (isAnnular ? 1.7 : lVis / 2 + overlap) + 0.16;
+      const sz = (isAnnular ? 1.7 : wVis / 2) + 0.16;
+      addLineSegs(
+        [
+          new THREE.Vector3(-sx, ySilk, -sz), new THREE.Vector3(sx, ySilk, -sz),
+          new THREE.Vector3(sx, ySilk, -sz), new THREE.Vector3(sx, ySilk, sz),
+          new THREE.Vector3(sx, ySilk, sz), new THREE.Vector3(-sx, ySilk, sz),
+          new THREE.Vector3(-sx, ySilk, sz), new THREE.Vector3(-sx, ySilk, -sz),
+        ],
+        '#e5e7eb',
+        0.72
+      );
+    }
+
+    if (fieldShader) {
+      this.animators.push((t) => {
+        fieldShader.uniforms.uTime.value = t;
+      });
+    }
+
+    return { pos: [3.6, 4.1, 5.4], target: [0, 0.05, 0] };
   }
 
   // ==========================================================================
@@ -2003,84 +2975,686 @@ export class SceneManager {
   }
 
   // ==========================================================================
-  // 19. Conversion Calculator — Interactive 3D Vernier Caliper & Reference Cube
+  // 19. Conversion Calculator — Precision Metrology Bench (Grade 00 Granite Plate)
+  //     • Length / Copper / AWG / Area: Mitutoyo-style Digimatic Digital Caliper
+  //       with dual mm/in engraved beam, knife-edge OD & ID jaws, thumb roller,
+  //       locking screw, depth rod, live LCD readout, capacitive encoder cutaway,
+  //       and category-specific calibrated specimens seated on the surface plate.
+  //     • Temperature: Precision Dry-Well Calibrator + Pt100 RTD Probe & OLED.
+  //     • RF Power: Benchtop 50 Ω RF Power Meter + SMA Coaxial Sensor & RF Wave.
   // ==========================================================================
   _buildConversion(inputs, res) {
     const cat = res.category || 'length';
-    // Caliper fixed main scale beam
-    this._addMesh(new THREE.BoxGeometry(7.2, 0.38, 0.16), this.mats.steel, [0.4, 0.5, -0.35]);
-    // Fixed left jaw
-    this._addMesh(new THREE.BoxGeometry(0.32, 1.85, 0.2), this.mats.steel, [-3.04, -0.22, -0.35]);
 
-    // Scale tick marks along caliper beam
-    for (let i = 0; i <= 24; i++) {
-      const x = -2.8 + (i / 24) * 6.4;
+    // ------------------------------------------------------------------------
+    // Shared Base: DIN 876 Grade 00 Black Granite Metrology Surface Plate
+    // ------------------------------------------------------------------------
+    const plateW = 9.8;
+    const plateH = 0.28;
+    const plateD = 4.2;
+    const plateTopY = -1.24;
+    const plateCenterY = plateTopY - plateH / 2;
+
+    this._addMesh(new THREE.BoxGeometry(plateW, plateH, plateD), this.mats.granite, [0, plateCenterY, 0]);
+    // Chamfered dark trim lip along granite base
+    this._addMesh(new THREE.BoxGeometry(plateW + 0.06, 0.04, plateD + 0.06), this.mats.darkPolymer, [0, plateTopY - plateH + 0.02, 0]);
+    // 4 rubber anti-vibration leveling feet resting solidly on floor (-1.64)
+    for (const fx of [-4.2, 4.2]) {
+      for (const fz of [-1.6, 1.6]) {
+        this._addMesh(new THREE.CylinderGeometry(0.24, 0.28, 0.14, 18), this.mats.darkPolymer, [fx, -1.57, fz]);
+        this._addMesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12), this.mats.brass, [fx, -1.49, fz]);
+      }
+    }
+    // Engraved brass Grade 00 calibration nameplate on front-right corner
+    this._addMesh(new THREE.BoxGeometry(0.95, 0.016, 0.34), this.mats.brass, [4.02, plateTopY + 0.008, 1.72]);
+
+    const addLineSegs = (pts, colorHex = '#34d399', opacity = 0.78) => {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+      const ls = new THREE.LineSegments(geo, mat);
+      this.activeGroup.add(ls);
+      return ls;
+    };
+
+    // ========================================================================
+    // MODE B: TEMPERATURE — Dry-Well Calibrator + Pt100 RTD Probe & OLED
+    // ========================================================================
+    if (cat === 'temperature') {
+      const tempC = res.temperature.C;
+      const tNorm = Math.max(0, Math.min(1, (tempC + 40) / 300));
+      const thermalColor = new THREE.Color().setHSL(0.62 - tNorm * 0.62, 0.85, 0.52);
+
+      // Left: Cylindrical Finned Dry-Well Calibrator Block
+      const wellX = -2.25;
+      const blockH = 2.05;
+      const outerR = 1.12;
+      this._addMesh(new THREE.CylinderGeometry(outerR + 0.08, outerR + 0.14, 0.22, 32), this.mats.darkPolymer, [wellX, plateTopY + 0.11, 0]);
+
+      const shellMat = this.cutaway
+        ? new THREE.MeshPhysicalMaterial({
+            color: '#4b5563',
+            roughness: 0.35,
+            metalness: 0.72,
+            transparent: true,
+            opacity: 0.26,
+            depthWrite: false,
+          })
+        : this.mats.darkPolymer;
+      this._addMesh(new THREE.CylinderGeometry(outerR, outerR, blockH, 32), shellMat, [wellX, plateTopY + 0.22 + blockH / 2, 0], [0, 0, 0], !this.cutaway);
+
+      // 6 precision machined aluminum cooling fins around cylinder
+      for (let i = 0; i < 6; i++) {
+        const fy = plateTopY + 0.44 + i * 0.29;
+        this._addMesh(new THREE.CylinderGeometry(outerR + 0.12, outerR + 0.12, 0.06, 36), this.mats.aluminum, [wellX, fy, 0]);
+      }
+
+      // Top stainless calibration collar + inner brass thermal equalization sleeve
+      const topWellY = plateTopY + 0.22 + blockH;
+      this._addMesh(new THREE.CylinderGeometry(0.62, 0.68, 0.14, 28), this.mats.brushedSteel, [wellX, topWellY + 0.07, 0]);
+      this._addMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 24), this.mats.brass, [wellX, topWellY + 0.08, 0]);
+
+      // Internal glowing ceramic heater core + Pt100 sensing element (visible cleanly in Cutaway!)
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: thermalColor,
+        emissive: thermalColor,
+        emissiveIntensity: 0.35 + tNorm * 0.95,
+        roughness: 0.32,
+      });
+      this._addMesh(new THREE.CylinderGeometry(0.46, 0.46, blockH - 0.35, 24), coreMat, [wellX, plateTopY + 0.22 + blockH / 2, 0], [0, 0, 0], false);
+      // Helical heater coil wrapped around thermal core
+      const coilPts = [];
+      for (let k = 0; k <= 48; k++) {
+        const u = k / 48;
+        const a = u * Math.PI * 10;
+        coilPts.push(new THREE.Vector3(wellX + Math.cos(a) * 0.56, plateTopY + 0.48 + u * (blockH - 0.52), Math.sin(a) * 0.56));
+      }
+      const coilGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilPts), 72, 0.035, 8, false);
+      this._addMesh(coilGeo, this.mats.copper, [0, 0, 0], [0, 0, 0], false);
+
+      // Stainless Steel Pt100 RTD Sensor Probe inserted into calibration well
+      this._addMesh(new THREE.CylinderGeometry(0.065, 0.065, 2.35, 18), this.mats.brushedSteel, [wellX, plateTopY + 1.68, 0]);
+      // Knurled probe handle + strain relief boot
+      this._addMesh(new THREE.CylinderGeometry(0.145, 0.145, 0.62, 20), this.mats.darkPolymer, [wellX, topWellY + 0.72, 0]);
+      this._addMesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 20), this.mats.brass, [wellX, topWellY + 0.44, 0]);
+      // Armored RTD lead curving cleanly into the benchtop digital controller
+      const cableCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(wellX, topWellY + 1.03, 0),
+        new THREE.Vector3(wellX + 0.55, topWellY + 1.38, -0.15),
+        new THREE.Vector3(-0.4, topWellY + 0.65, -0.2),
+        new THREE.Vector3(0.32, plateTopY + 0.92, 0.1),
+      ]);
+      this._addMesh(new THREE.TubeGeometry(cableCurve, 32, 0.045, 10, false), this.mats.darkPolymer, [0, 0, 0]);
+
+      // Right: Benchtop Digital Temperature Controller with angled OLED face
+      const ctrlX = 1.65;
+      const ctrlW = 3.55;
+      const ctrlH = 1.95;
+      const ctrlD = 2.05;
+      this._addMesh(new THREE.BoxGeometry(ctrlW, ctrlH, ctrlD), this.mats.darkPolymer, [ctrlX, plateTopY + ctrlH / 2, -0.05]);
+      // Brushed aluminum front bezel + protective side bumpers
+      this._addMesh(new THREE.BoxGeometry(ctrlW - 0.18, ctrlH - 0.18, 0.08), this.mats.brushedSteel, [ctrlX, plateTopY + ctrlH / 2, ctrlD / 2 - 0.03]);
+      this._addMesh(new THREE.BoxGeometry(0.18, ctrlH + 0.06, ctrlD + 0.06), this.mats.icEpoxy, [ctrlX - ctrlW / 2, plateTopY + ctrlH / 2, -0.05]);
+      this._addMesh(new THREE.BoxGeometry(0.18, ctrlH + 0.06, ctrlD + 0.06), this.mats.icEpoxy, [ctrlX + ctrlW / 2, plateTopY + ctrlH / 2, -0.05]);
+
+      // Live OLED Controller Display
+      const hexBar = `#${thermalColor.getHexString()}`;
+      const oledTex = createInstrumentScreenTexture({
+        title: 'DRY-WELL CALIBRATOR · PT100 RTD',
+        primary: `${res.temperature.C.toFixed(2)} °C`,
+        secondary: `${res.temperature.F.toFixed(2)} °F   |   ${res.temperature.K.toFixed(2)} K`,
+        barFrac: tNorm,
+        barColor: hexBar,
+        accent: '#38bdf8',
+        ticks: [
+          { frac: 0.0, label: '-40°' },
+          { frac: 0.133, label: '0°C' },
+          { frac: 0.217, label: '25°' },
+          { frac: 0.567, label: 'Tg 130°' },
+          { frac: 0.857, label: 'SAC 217°' },
+          { frac: 1.0, label: '260°' },
+        ],
+      });
+      const oledMat = new THREE.MeshBasicMaterial({ map: oledTex });
+      this._addMesh(new THREE.PlaneGeometry(3.05, 1.56), oledMat, [ctrlX, plateTopY + ctrlH / 2 + 0.02, ctrlD / 2 + 0.018], [0, 0, 0], false);
+
+      // Animated thermal convection rings when Fields ON
+      const convRings = [];
+      if (this.showFields) {
+        for (let i = 0; i < 4; i++) {
+          const rMat = new THREE.MeshBasicMaterial({
+            color: thermalColor,
+            transparent: true,
+            opacity: 0.45,
+          });
+          const ring = this._addMesh(
+            new THREE.TorusGeometry(outerR + 0.26, 0.024, 10, 42),
+            rMat,
+            [wellX, plateTopY + 0.6 + i * 0.45, 0],
+            [Math.PI / 2, 0, 0],
+            false
+          );
+          convRings.push({ mesh: ring, phase: i / 4 });
+        }
+      }
+      if (convRings.length > 0) {
+        this.animators.push((t) => {
+          const dir = tempC >= 20 ? 1 : -1;
+          for (const r of convRings) {
+            const u = (t * 0.35 + r.phase) % 1.0;
+            const yFrac = dir > 0 ? u : 1 - u;
+            r.mesh.position.y = plateTopY + 0.38 + yFrac * 2.15;
+            r.mesh.scale.setScalar(0.95 + yFrac * 0.26);
+            r.mesh.material.opacity = Math.sin(u * Math.PI) * 0.58;
+          }
+        });
+      }
+
+      return { pos: [1.6, 2.2, 7.6], target: [-0.2, -0.05, 0] };
+    }
+
+    // ========================================================================
+    // MODE C: RF POWER — Benchtop 50 Ω RF Power Meter + SMA Coaxial Sensor
+    // ========================================================================
+    if (cat === 'rfPower') {
+      const dbm = res.rfPower.dBm;
+      const barFrac = Math.max(0.02, Math.min(1, (dbm + 40) / 80));
+      const barHex = dbm > 20 ? '#ef4444' : dbm > 0 ? '#f59e0b' : '#34d399';
+
+      // Left-Center: Benchtop RF Power Meter Chassis
+      const mX = -1.25;
+      const mW = 4.6;
+      const mH = 2.08;
+      const mD = 2.2;
+      this._addMesh(new THREE.BoxGeometry(mW, mH, mD), this.mats.darkPolymer, [mX, plateTopY + mH / 2, -0.35]);
+      // Side protective rubber bumpers + brushed metal front frame
+      this._addMesh(new THREE.BoxGeometry(0.22, mH + 0.08, mD + 0.08), this.mats.icEpoxy, [mX - mW / 2, plateTopY + mH / 2, -0.35]);
+      this._addMesh(new THREE.BoxGeometry(0.22, mH + 0.08, mD + 0.08), this.mats.icEpoxy, [mX + mW / 2, plateTopY + mH / 2, -0.35]);
+      this._addMesh(new THREE.BoxGeometry(mW - 0.24, mH - 0.18, 0.08), this.mats.brushedSteel, [mX, plateTopY + mH / 2, -0.35 + mD / 2 - 0.02]);
+
+      // Live RF Power Meter Display (dBm, mW/W, Vrms, Vpp, Z0)
+      const fmtPwr = res.rfPower.W >= 1 ? `${res.rfPower.W.toFixed(3)} W` : `${res.rfPower.mW.toFixed(3)} mW`;
+      const rfTex = createInstrumentScreenTexture({
+        title: `RF POWER METER  ·  Z0 = ${res.rfPower.z0.toFixed(0)} Ω`,
+        primary: `${dbm.toFixed(2)} dBm`,
+        secondary: `${fmtPwr}  |  ${res.rfPower.Vrms.toFixed(4)} Vrms  |  ${res.rfPower.Vpp.toFixed(4)} Vpp`,
+        barFrac,
+        barColor: barHex,
+        accent: '#34d399',
+        ticks: [
+          { frac: 0.0, label: '-40' },
+          { frac: 0.25, label: '-20' },
+          { frac: 0.5, label: '0 dBm' },
+          { frac: 0.75, label: '+20' },
+          { frac: 1.0, label: '+40' },
+        ],
+      });
       this._addMesh(
-        new THREE.BoxGeometry(0.02, i % 5 === 0 ? 0.18 : 0.1, 0.02),
-        this.mats.icEpoxy,
-        [x, 0.42, -0.26],
+        new THREE.PlaneGeometry(3.25, 1.68),
+        new THREE.MeshBasicMaterial({ map: rfTex }),
+        [mX - 0.42, plateTopY + mH / 2, -0.35 + mD / 2 + 0.026],
+        [0, 0, 0],
+        false
+      );
+
+      // Right side of front panel: rotary encoder knob + N-type gold coaxial RF input port
+      const portX = mX + 1.62;
+      const portZ = -0.35 + mD / 2 + 0.02;
+      this._addMesh(new THREE.CylinderGeometry(0.24, 0.26, 0.22, 24), this.mats.darkPolymer, [portX, plateTopY + 1.48, portZ + 0.1], [Math.PI / 2, 0, 0]);
+      this._addMesh(new THREE.CylinderGeometry(0.18, 0.18, 0.24, 24), this.mats.brushedSteel, [portX, plateTopY + 1.48, portZ + 0.11], [Math.PI / 2, 0, 0]);
+      // Coaxial RF IN Connector
+      this._addMesh(new THREE.CylinderGeometry(0.19, 0.19, 0.26, 20), this.mats.brass, [portX, plateTopY + 0.66, portZ + 0.13], [Math.PI / 2, 0, 0]);
+      this._addMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.3, 14), this.mats.gold, [portX, plateTopY + 0.66, portZ + 0.14], [Math.PI / 2, 0, 0]);
+
+      // Right-Front: 50 Ω Coaxial SMA Power Sensor Head on Granite Cradle
+      const sX = 2.68;
+      const sY = plateTopY + 0.46;
+      const sZ = 0.55;
+      // Precision aluminum cradle stand
+      this._addMesh(new THREE.BoxGeometry(1.45, 0.26, 0.92), this.mats.darkPolymer, [sX, plateTopY + 0.13, sZ]);
+      // Cylindrical Coaxial Sensor Barrel (semi-transparent outer shield in Cutaway!)
+      const shieldMat = this.cutaway
+        ? new THREE.MeshPhysicalMaterial({
+            color: '#9aa4b0',
+            roughness: 0.22,
+            metalness: 0.85,
+            transparent: true,
+            opacity: 0.28,
+            depthWrite: false,
+          })
+        : this.mats.brushedSteel;
+      this._addMesh(new THREE.CylinderGeometry(0.34, 0.34, 2.25, 28), shieldMat, [sX, sY, sZ], [0, 0, Math.PI / 2], !this.cutaway);
+      // PTFE White Dielectric + Gold Center Conductor + 50-ohm Thin-Film Termination Load inside!
+      const ptfeMat = new THREE.MeshStandardMaterial({
+        color: '#e5e7eb',
+        roughness: 0.55,
+        transparent: true,
+        opacity: this.cutaway ? 0.55 : 0.9,
+      });
+      this._addMesh(new THREE.CylinderGeometry(0.24, 0.24, 1.9, 24), ptfeMat, [sX - 0.08, sY, sZ], [0, 0, Math.PI / 2], false);
+      this._addMesh(new THREE.CylinderGeometry(0.068, 0.068, 2.15, 18), this.mats.gold, [sX - 0.05, sY, sZ], [0, 0, Math.PI / 2]);
+      // 50-ohm resistive termination puck at right end
+      this._addMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.24, 20), this.mats.ptfResistor, [sX + 0.92, sY, sZ], [0, 0, Math.PI / 2]);
+      // Hexagonal Brass SMA input nut on left end of sensor
+      this._addMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.28, 6), this.mats.brass, [sX - 1.24, sY, sZ], [0, 0, Math.PI / 2]);
+
+      // Semi-rigid Copper Coaxial Cable joining Meter RF IN -> Sensor SMA input
+      const coaxCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(portX, plateTopY + 0.66, portZ + 0.24),
+        new THREE.Vector3(portX + 0.45, plateTopY + 0.64, portZ + 0.55),
+        new THREE.Vector3(sX - 1.65, sY, sZ),
+        new THREE.Vector3(sX - 1.32, sY, sZ),
+      ]);
+      this._addMesh(new THREE.TubeGeometry(coaxCurve, 36, 0.062, 12, false), this.mats.copper, [0, 0, 0]);
+
+      // Live 3D RF Voltage Sine Wave V(t) scaled by dBm/Vpp when Fields ON
+      if (this.showFields) {
+        const ampVis = 0.12 + barFrac * 0.48;
+        const segs = 72;
+        const waveGeo = new THREE.BufferGeometry();
+        const wavePos = new Float32Array((segs + 1) * 3);
+        waveGeo.setAttribute('position', new THREE.BufferAttribute(wavePos, 3));
+        const waveLine = new THREE.Line(waveGeo, new THREE.LineBasicMaterial({ color: barHex }));
+        this.activeGroup.add(waveLine);
+
+        // ±Vrms dashed guide lines above the sensor barrel
+        const rmsY = ampVis / Math.SQRT2;
+        const wY0 = sY + 0.92;
+        addLineSegs(
+          [
+            new THREE.Vector3(sX - 1.15, wY0 + rmsY, sZ),
+            new THREE.Vector3(sX + 1.15, wY0 + rmsY, sZ),
+            new THREE.Vector3(sX - 1.15, wY0 - rmsY, sZ),
+            new THREE.Vector3(sX + 1.15, wY0 - rmsY, sZ),
+          ],
+          '#94a3b8',
+          0.45
+        );
+
+        this.animators.push((t) => {
+          const attr = waveGeo.attributes.position;
+          for (let i = 0; i <= segs; i++) {
+            const u = i / segs;
+            const x = sX - 1.12 + u * 2.24;
+            const y = wY0 + Math.sin(u * Math.PI * 6 - t * 6.0) * ampVis;
+            attr.setXYZ(i, x, y, sZ);
+          }
+          attr.needsUpdate = true;
+        });
+      }
+
+      return { pos: [1.5, 2.3, 7.8], target: [0.3, -0.05, 0] };
+    }
+
+    // ========================================================================
+    // MODE A: PRECISION MITUTOYO-STYLE DIGIMATIC CALIPER (Length / Copper / AWG / Area)
+    // ========================================================================
+    // Compute realistic jaw opening & live LCD strings per category
+    let openDist = 1.95;
+    let lcdPrimary = '2.540';
+    let lcdUnit = 'mm';
+    let lcdSecondary = '100.0 mils · 2540 µm';
+    let dimCaption = '';
+
+    if (cat === 'length') {
+      openDist = Math.min(3.55, Math.max(0.65, Math.log10(Math.max(res.length.mils, 1) + 1) * 1.18));
+      lcdPrimary = res.length.mm >= 100 ? res.length.mm.toFixed(1) : res.length.mm.toFixed(3);
+      lcdUnit = 'mm';
+      lcdSecondary = `${res.length.mils.toFixed(1)} mils  |  ${res.length.um.toFixed(0)} µm`;
+      dimCaption = `${res.length.mm.toFixed(3)} mm (${res.length.mils.toFixed(1)} mils)`;
+    } else if (cat === 'copper') {
+      openDist = Math.min(3.35, Math.max(0.62, 0.72 + Math.log10(Math.max(res.copper.oz, 0.1) * 10 + 1) * 1.32));
+      lcdPrimary = res.copper.um.toFixed(2);
+      lcdUnit = 'µm';
+      lcdSecondary = `${res.copper.oz.toFixed(2)} oz/ft²  |  ${res.copper.mils.toFixed(2)} mils`;
+      dimCaption = `${res.copper.oz.toFixed(2)} oz = ${res.copper.um.toFixed(1)} µm`;
+    } else if (cat === 'awg') {
+      openDist = Math.min(1.42, Math.max(0.42, 0.32 + Math.log10(Math.max(res.awg.diamMm, 0.05) * 10 + 1) * 0.62));
+      lcdPrimary = res.awg.diamMm.toFixed(3);
+      lcdUnit = 'mm';
+      lcdSecondary = `AWG ${res.awg.awgNum}  |  ${res.awg.diamMils.toFixed(1)} mils  |  ${res.awg.maxChassisAmps.toFixed(1)} A`;
+      dimCaption = `AWG ${res.awg.awgNum} Ø ${res.awg.diamMm.toFixed(3)} mm`;
+    } else {
+      openDist = Math.min(2.65, Math.max(0.75, Math.log10(Math.max(res.area.sqMils, 1) + 1) * 0.72));
+      lcdPrimary = res.area.mm2 >= 100 ? res.area.mm2.toFixed(1) : res.area.mm2.toFixed(3);
+      lcdUnit = 'mm²';
+      lcdSecondary = `${res.area.sqMils.toFixed(0)} sq.mil  |  ${res.area.cmil.toFixed(0)} cmil`;
+      dimCaption = `${res.area.sqMils.toFixed(0)} sq.mils = ${res.area.cmil.toFixed(0)} cmil`;
+    }
+
+    const x0 = -2.85; // Fixed jaw inner measuring datum plane (exact 0.000)
+    const x1 = x0 + openDist; // Sliding jaw inner measuring plane
+    const beamY0 = 0.24;
+    const beamH = 0.56;
+    const beamY1 = beamY0 + beamH;
+    const beamD = 0.14;
+    const beamXStart = -3.48;
+    const beamLen = 7.95;
+
+    // 1. Main Hardened Stainless Scale Beam + Dual Engraved mm/in Scale Faceplate
+    this._addMesh(
+      new THREE.BoxGeometry(beamLen, beamH, beamD),
+      this.mats.brushedSteel,
+      [beamXStart + beamLen / 2, beamY0 + beamH / 2, 0]
+    );
+    const scaleTex = createCaliperScaleTexture(this.cutaway);
+    this._addMesh(
+      new THREE.PlaneGeometry(beamLen - 0.04, beamH - 0.02),
+      new THREE.MeshStandardMaterial({ map: scaleTex, roughness: 0.28, metalness: 0.55 }),
+      [beamXStart + beamLen / 2, beamY0 + beamH / 2, beamD / 2 + 0.003],
+      [0, 0, 0],
+      false
+    );
+
+    // Helper: Build authentic tapered knife-edge OD + ID Jaw pair (strict CCW winding for clean bevels)
+    const buildJawPair = (datumX, sign) => {
+      // sign = -1 for Fixed Left Jaw (body extends left of datumX); +1 for Sliding Right Jaw (body extends right)
+      const odPts = [
+        [0, beamY0],
+        [sign * 0.64, beamY0],
+        [sign * 0.58, -0.34],
+        [sign * 0.16, -1.2],
+        [0, -1.2],
+        [0, beamY0 - 0.12],
+        [sign * 0.045, beamY0 - 0.06],
+      ];
+      if (sign < 0) odPts.reverse();
+      const od = new THREE.Shape();
+      od.moveTo(odPts[0][0], odPts[0][1]);
+      for (let i = 1; i < odPts.length; i++) od.lineTo(odPts[i][0], odPts[i][1]);
+      od.closePath();
+
+      const odGeo = new THREE.ExtrudeGeometry(od, {
+        depth: beamD,
+        bevelEnabled: true,
+        bevelSize: 0.011,
+        bevelThickness: 0.011,
+        bevelSegments: 2,
+      });
+      odGeo.translate(datumX, 0, -beamD / 2);
+      odGeo.computeVertexNormals();
+      this._addMesh(odGeo, this.mats.brushedSteel, [0, 0, 0]);
+
+      // Upper Internal (ID) Measuring Knife Jaw
+      const idPts = [
+        [0, beamY1],
+        [sign * 0.44, beamY1],
+        [sign * 0.34, beamY1 + 0.24],
+        [sign * 0.07, beamY1 + 0.68],
+        [0, beamY1 + 0.68],
+      ];
+      if (sign < 0) idPts.reverse();
+      const id = new THREE.Shape();
+      id.moveTo(idPts[0][0], idPts[0][1]);
+      for (let i = 1; i < idPts.length; i++) id.lineTo(idPts[i][0], idPts[i][1]);
+      id.closePath();
+
+      const idGeo = new THREE.ExtrudeGeometry(id, {
+        depth: beamD * 0.72,
+        bevelEnabled: true,
+        bevelSize: 0.008,
+        bevelThickness: 0.008,
+        bevelSegments: 2,
+      });
+      idGeo.translate(datumX, 0, -(beamD * 0.72) / 2);
+      idGeo.computeVertexNormals();
+      this._addMesh(idGeo, this.mats.brushedSteel, [0, 0, 0]);
+    };
+
+    buildJawPair(x0, -1);
+    buildJawPair(x1, +1);
+
+    // 2. Extendable Steel Depth Rod protruding from right tail of main beam
+    const depthExt = 0.28 + openDist * 0.44;
+    this._addMesh(
+      new THREE.BoxGeometry(depthExt, 0.075, 0.045),
+      this.mats.brushedSteel,
+      [beamXStart + beamLen + depthExt / 2 - 0.02, beamY0 + beamH / 2, -beamD / 2 - 0.01]
+    );
+
+    // 3. Digimatic Electronic Slider Housing (Mitutoyo 500-series sculpted profile)
+    const housingW = 2.08;
+    const housingH = 0.94;
+    const housingD = 0.28;
+    const hShape = new THREE.Shape();
+    hShape.moveTo(0.02, 0.06);
+    hShape.lineTo(housingW - 0.14, 0.06);
+    hShape.lineTo(housingW, 0.22);
+    hShape.lineTo(housingW, housingH - 0.16);
+    hShape.lineTo(housingW - 0.16, housingH);
+    hShape.lineTo(0.14, housingH);
+    hShape.lineTo(0.02, housingH - 0.14);
+    hShape.closePath();
+
+    const housingMat = this.cutaway
+      ? new THREE.MeshPhysicalMaterial({
+          color: '#20242a',
+          roughness: 0.35,
+          transparent: true,
+          opacity: 0.24,
+          depthWrite: false,
+        })
+      : this.mats.darkPolymer;
+    const hGeo = new THREE.ExtrudeGeometry(hShape, {
+      depth: housingD,
+      bevelEnabled: true,
+      bevelSize: 0.022,
+      bevelThickness: 0.022,
+      bevelSegments: 2,
+    });
+    hGeo.translate(x1 - 0.02, beamY0 - 0.2, -housingD / 2 + 0.04);
+    this._addMesh(hGeo, housingMat, [0, 0, 0], [0, 0, 0], !this.cutaway);
+
+    // Internal Digimatic Readout PCB + Capacitive Sensor + SR44 Silver Coin Battery (visible in Cutaway!)
+    if (this.cutaway) {
+      this._addMesh(new THREE.BoxGeometry(1.78, 0.64, 0.045), this.mats.fr4Mask, [x1 + 1.0, beamY0 + 0.28, 0.08], [0, 0, 0], false);
+      this._addMesh(new THREE.BoxGeometry(0.42, 0.34, 0.06), this.mats.icEpoxy, [x1 + 0.68, beamY0 + 0.28, 0.1], [0, 0, 0], false);
+      this._addMesh(new THREE.CylinderGeometry(0.19, 0.19, 0.065, 22), this.mats.aluminum, [x1 + 1.54, beamY0 + 0.28, 0.1], [Math.PI / 2, 0, 0], false);
+      for (let k = 0; k < 10; k++) {
+        this._addMesh(new THREE.BoxGeometry(0.05, 0.22, 0.015), this.mats.gold, [x1 + 0.26 + k * 0.11, beamY0 + 0.28, 0.055], [0, 0, 0], false);
+      }
+    }
+
+    // Recessed LCD Bezel Accent + Live Reflective Digimatic LCD Screen
+    const lcdCenterX = x1 + 1.01;
+    const lcdCenterY = beamY0 + 0.35;
+    const lcdZ = housingD / 2 + 0.065;
+    this._addMesh(
+      new THREE.BoxGeometry(1.66, 0.6, 0.016),
+      new THREE.MeshStandardMaterial({ color: '#1b5e4a', roughness: 0.4, metalness: 0.2 }),
+      [lcdCenterX, lcdCenterY, lcdZ - 0.004],
+      [0, 0, 0],
+      false
+    );
+    const lcdTex = createCaliperLcdTexture(lcdPrimary, lcdUnit, lcdSecondary, 'ABS');
+    this._addMesh(
+      new THREE.PlaneGeometry(1.56, 0.52),
+      new THREE.MeshBasicMaterial({
+        map: lcdTex,
+        transparent: this.cutaway,
+        opacity: this.cutaway ? 0.74 : 1.0,
+      }),
+      [lcdCenterX, lcdCenterY, lcdZ + 0.008],
+      [0, 0, 0],
+      false
+    );
+
+    // 3 Tactile Digimatic Control Buttons along bottom bezel (in/mm, ZERO/ABS, ORIGIN)
+    const btnColors = ['#3b82f6', '#eab308', '#64748b'];
+    for (let b = 0; b < 3; b++) {
+      this._addMesh(
+        new THREE.BoxGeometry(0.32, 0.1, 0.045),
+        new THREE.MeshStandardMaterial({ color: btnColors[b], roughness: 0.45 }),
+        [x1 + 0.46 + b * 0.46, beamY0 - 0.05, lcdZ + 0.006],
         [0, 0, 0],
         false
       );
     }
 
-    // Dynamic jaw opening based on active conversion category
-    let openDist = 2.0;
-    if (cat === 'length') openDist = Math.min(4.8, Math.max(0.45, Math.log10(Math.max(res.length.mils, 1) + 1) * 1.45));
-    else if (cat === 'copper') openDist = Math.min(4.5, Math.max(0.45, res.copper.oz * 0.9));
-    else if (cat === 'awg') openDist = Math.min(4.5, Math.max(0.35, res.awg.diamMm * 0.85));
-    else if (cat === 'temperature') openDist = Math.min(4.8, Math.max(0.5, ((res.temperature.C + 40) / 180) * 4.2));
-    else if (cat === 'rfPower') openDist = Math.min(4.8, Math.max(0.5, ((res.rfPower.dBm + 40) / 80) * 4.2));
-    else openDist = Math.min(4.8, Math.max(0.5, Math.log10(Math.max(res.area.sqMils, 1) + 1) * 1.1));
+    // Knurled Thumb Roller at bottom-right of slider carriage
+    const rollerX = x1 + 1.66;
+    const rollerY = beamY0 - 0.19;
+    this._addMesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 24), this.mats.brushedSteel, [rollerX, rollerY, 0.04], [Math.PI / 2, 0, 0]);
+    this._addMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.19, 14), this.mats.brass, [rollerX, rollerY, 0.04], [Math.PI / 2, 0, 0]);
 
-    const jawX = -2.88 + openDist;
-    // Sliding Vernier Jaw + Digital Readout Housing
-    const sliderGroup = new THREE.Group();
-    sliderGroup.position.set(jawX, 0, -0.35);
-    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.85, 0.22), this.mats.steel);
-    jaw.position.set(0.16, -0.22, 0);
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 0.28), this.mats.icEpoxy);
-    housing.position.set(0.75, 0.52, 0.04);
-    const lcd = new THREE.Mesh(
-      new THREE.BoxGeometry(1.15, 0.36, 0.02),
-      new THREE.MeshBasicMaterial({ color: '#34d399' })
-    );
-    lcd.position.set(0.75, 0.52, 0.19);
-    sliderGroup.add(jaw, housing, lcd);
-    this.activeGroup.add(sliderGroup);
+    // Knurled Top Locking Thumbscrew
+    const lockX = x1 + 0.62;
+    this._addMesh(new THREE.CylinderGeometry(0.048, 0.048, 0.24, 14), this.mats.brushedSteel, [lockX, beamY1 + 0.24, 0.03]);
+    this._addMesh(new THREE.CylinderGeometry(0.125, 0.125, 0.14, 18), this.mats.brushedSteel, [lockX, beamY1 + 0.37, 0.03]);
 
-    // Measured specimen gripped cleanly between jaws!
-    const midX = -2.88 + openDist / 2;
-    let specimen;
+    // ------------------------------------------------------------------------
+    // 4. Calibrated Specimen — Seated Solidly on Granite Surface Plate & Gripped
+    //    Flush Between Measuring Faces x0 and x1 (Zero Floating / Zero Bobbing!)
+    // ------------------------------------------------------------------------
+    const midX = (x0 + x1) / 2;
+
     if (cat === 'awg') {
-      specimen = this._addMesh(
-        new THREE.CylinderGeometry(openDist / 2, openDist / 2, 2.2, 32),
+      // Stripped Copper Wire Specimen resting on Dual Metrology V-Blocks
+      const wireR = openDist / 2;
+      const jacketR = wireR * 1.24 + 0.04;
+      const wireCenterY = Math.max(plateTopY + jacketR + 0.14, -0.58);
+      const strippedLen = 0.72;
+      // Bare copper conductor exactly gripped inside caliper jaws
+      this._addMesh(
+        new THREE.CylinderGeometry(wireR, wireR, strippedLen, 36),
         this.mats.copper,
-        [midX, -0.45, 0.2],
+        [midX, wireCenterY, 0],
         [Math.PI / 2, 0, 0]
       );
-    } else if (cat === 'temperature') {
-      const hot = Math.min(1, Math.max(0, (res.temperature.C - 0) / 150));
-      const tMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color().setHSL(0.62 - hot * 0.62, 0.85, 0.52),
-        emissive: new THREE.Color().setHSL(0.62 - hot * 0.62, 0.9, 0.35),
-        emissiveIntensity: 0.45,
-        roughness: 0.3,
+      // Colored PVC/PTFE Jacket on front & back ends (translucent when Cutaway ON)
+      const jacketMat = new THREE.MeshPhysicalMaterial({
+        color: '#b91c1c',
+        roughness: 0.42,
+        metalness: 0.04,
+        transparent: this.cutaway,
+        opacity: this.cutaway ? 0.38 : 1.0,
       });
-      specimen = this._addMesh(new THREE.BoxGeometry(openDist, 1.0, 1.0), tMat, [midX, -0.45, 0.1]);
-    } else {
-      specimen = this._addMesh(
-        new THREE.BoxGeometry(openDist, Math.min(1.2, Math.max(0.45, openDist * 0.5)), 1.0),
-        cat === 'copper' ? this.mats.copper : this.mats.gold,
-        [midX, -0.45, 0.1]
+      this._addMesh(new THREE.CylinderGeometry(jacketR, jacketR, 0.85, 32), jacketMat, [midX, wireCenterY, strippedLen / 2 + 0.425], [Math.PI / 2, 0, 0]);
+      this._addMesh(new THREE.CylinderGeometry(jacketR, jacketR, 0.85, 32), jacketMat, [midX, wireCenterY, -strippedLen / 2 - 0.425], [Math.PI / 2, 0, 0]);
+      // Inner copper core continuing inside jacket so Cutaway reveals wire inside insulation
+      this._addMesh(new THREE.CylinderGeometry(wireR * 0.96, wireR * 0.96, 2.38, 28), this.mats.copper, [midX, wireCenterY, 0], [Math.PI / 2, 0, 0]);
+
+      // Two precision steel V-Block supports resting on the granite surface plate
+      const supportH = Math.max(0.12, wireCenterY - jacketR - plateTopY);
+      for (const vz of [-0.82, 0.82]) {
+        this._addMesh(new THREE.BoxGeometry(Math.max(0.55, jacketR * 2.4), supportH, 0.42), this.mats.steel, [midX, plateTopY + supportH / 2, vz]);
+      }
+    } else if (cat === 'copper') {
+      // IPC-4562 Copper Foil Calibration Coupon gripped cleanly between jaws
+      const blockH = 0.96;
+      const blockD = 0.62;
+      this._addMesh(
+        new THREE.BoxGeometry(openDist, blockH, blockD),
+        this.mats.copper,
+        [midX, plateTopY + blockH / 2, 0]
       );
+      // Engraved front calibration face
+      const cuTex = createGaugeBlockTexture(
+        'IPC-4562  COPPER FOIL',
+        `${res.copper.oz.toFixed(2)} oz`,
+        `${res.copper.um.toFixed(1)} µm · ${res.copper.mils.toFixed(2)} mil`,
+        'copper'
+      );
+      this._addMesh(
+        new THREE.PlaneGeometry(Math.max(0.35, openDist - 0.04), blockH - 0.06),
+        new THREE.MeshStandardMaterial({ map: cuTex, roughness: 0.3, metalness: 0.72 }),
+        [midX, plateTopY + blockH / 2, blockD / 2 + 0.004],
+        [0, 0, 0],
+        false
+      );
+      // Reference Copper Weight Step-Ladder on right of granite plate (0.5 / 1 / 2 / 3 oz)
+      const refWeights = [0.5, 1, 2, 3];
+      refWeights.forEach((oz, idx) => {
+        const rx = 2.0 + idx * 0.62;
+        const rh = 0.14 + idx * 0.16;
+        const isNearest = Math.abs(res.copper.oz - oz) < 0.35;
+        this._addMesh(new THREE.BoxGeometry(0.46, 0.12, 0.8), this.mats.fr4Core, [rx, plateTopY + 0.06, -0.85]);
+        this._addMesh(
+          new THREE.BoxGeometry(0.46, rh, 0.8),
+          isNearest ? this.mats.gold : this.mats.copper,
+          [rx, plateTopY + 0.12 + rh / 2, -0.85]
+        );
+      });
+    } else if (cat === 'area') {
+      // Square Mil vs Circular Mil Geometric Comparator (1 cmil = π/4 sq.mils)
+      const side = Math.min(openDist, 1.38);
+      const depth = 0.36;
+      const centerY = plateTopY + side / 2;
+      // Outer square block (width = openDist, height = side) gripped flush between jaws
+      this._addMesh(new THREE.BoxGeometry(openDist, side, depth), this.mats.copper, [midX, centerY, 0]);
+      // Inscribed Circular Mil Gold Disc on front face (visually proves Circle = π/4 × Square!)
+      const discR = Math.min(openDist, side) * 0.48;
+      this._addMesh(
+        new THREE.CylinderGeometry(discR, discR, 0.05, 42),
+        this.mats.gold,
+        [midX, centerY, depth / 2 + 0.025],
+        [Math.PI / 2, 0, 0]
+      );
+      // Center hairlines highlighting diameter = side
+      addLineSegs(
+        [
+          new THREE.Vector3(midX - discR, centerY, depth / 2 + 0.055),
+          new THREE.Vector3(midX + discR, centerY, depth / 2 + 0.055),
+          new THREE.Vector3(midX, centerY - discR, depth / 2 + 0.055),
+          new THREE.Vector3(midX, centerY + discR, depth / 2 + 0.055),
+        ],
+        '#181c21',
+        0.7
+      );
+    } else {
+      // Length: ISO 3650 Grade 0 Tungsten-Carbide Johansson Gauge Block
+      const blockH = 0.94;
+      const blockD = 0.62;
+      const blockMat = new THREE.MeshStandardMaterial({
+        color: '#525a66',
+        roughness: 0.18,
+        metalness: 0.92,
+      });
+      this._addMesh(new THREE.BoxGeometry(openDist, blockH, blockD), blockMat, [midX, plateTopY + blockH / 2, 0]);
+
+      // Laser-etched precision face plate showing live nominal length
+      const gTex = createGaugeBlockTexture(
+        'ISO 3650 · GRADE 0',
+        `${res.length.mm >= 100 ? res.length.mm.toFixed(1) : res.length.mm.toFixed(3)} mm`,
+        `${res.length.mils.toFixed(1)} mils  ·  ${res.length.inch.toFixed(4)} in`,
+        'carbide'
+      );
+      this._addMesh(
+        new THREE.PlaneGeometry(Math.max(0.45, openDist - 0.04), blockH - 0.06),
+        new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.22, metalness: 0.65 }),
+        [midX, plateTopY + blockH / 2, blockD / 2 + 0.004],
+        [0, 0, 0],
+        false
+      );
+
+      // Two secondary reference gauge blocks resting neatly on right rear of granite plate
+      this._addMesh(new THREE.BoxGeometry(0.55, 0.36, 0.45), blockMat, [2.75, plateTopY + 0.18, -1.05]);
+      this._addMesh(new THREE.BoxGeometry(0.95, 0.56, 0.45), blockMat, [3.65, plateTopY + 0.28, -1.05]);
     }
 
-    this.animators.push((t) => {
-      specimen.position.y = -0.45 + Math.sin(t * 2.2) * 0.04;
-    });
+    // 5. Precision Optical Datum Measurement Lines when Fields ON
+    if (this.showFields) {
+      const yDim = plateTopY + 0.03;
+      const zDim = 0.88;
+      // Glowing emerald datum strips on inner measuring faces of both jaws
+      const datumMat = new THREE.MeshBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.72 });
+      this._addMesh(new THREE.BoxGeometry(0.016, 1.38, beamD + 0.02), datumMat, [x0 + 0.004, -0.5, 0], [0, 0, 0], false);
+      this._addMesh(new THREE.BoxGeometry(0.016, 1.38, beamD + 0.02), datumMat, [x1 - 0.004, -0.5, 0], [0, 0, 0], false);
+      // Laser caliper dimension line along front of surface plate
+      addLineSegs(
+        [
+          new THREE.Vector3(x0, yDim, 0.35), new THREE.Vector3(x0, yDim, zDim + 0.12),
+          new THREE.Vector3(x1, yDim, 0.35), new THREE.Vector3(x1, yDim, zDim + 0.12),
+          new THREE.Vector3(x0, yDim, zDim), new THREE.Vector3(x1, yDim, zDim),
+        ],
+        '#34d399',
+        0.82
+      );
+      const dimLbl = createCadDimensionLabel(dimCaption, '#a7f3d0');
+      dimLbl.position.set(midX, yDim + 0.24, zDim + 0.18);
+      this.activeGroup.add(dimLbl);
+    }
 
-    return { pos: [2.2, 2.6, 7.6], target: [0, 0.05, 0] };
+    return { pos: [1.6, 2.05, 7.6], target: [0.25, -0.18, 0] };
   }
 
   // ==========================================================================
@@ -2116,6 +3690,10 @@ export class SceneManager {
     for (const m of Object.values(this.mats)) m.dispose();
     this.fr4Tex.dispose();
     this.coreTex.dispose();
+    this.ptfTex.dispose();
+    this.nicrTex.dispose();
+    this.graniteTex.dispose();
+    this.brushedSteelTex.dispose();
     this.envTex.dispose();
     this.controls.dispose();
     this.renderer.dispose();

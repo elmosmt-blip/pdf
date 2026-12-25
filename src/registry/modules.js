@@ -155,7 +155,7 @@ export const MODULES = [
     group: 'D',
     standard: 'SI / Imperial / ASTM B258',
     sceneKey: 'conversion',
-    sceneTitle: '3D Precision Vernier Caliper & Calibration Cube',
+    sceneTitle: '3D Precision Metrology Bench & Digimatic Caliper',
     calculator: calcConversion,
     defaultInputs: {
       category: 'length',

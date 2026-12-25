@@ -588,6 +588,7 @@ export function EmbeddedResistorsTab({ inputs, result, globalOpts, programOpts, 
   const sUnit = smallLenUnit(units);
   const aUnit = smallAreaUnit(units);
   const isAnnular = inputs.processType === 'Embedded Annular Resistor';
+  const isSubtractive = inputs.processType === 'Subtractive copper nickel';
 
   return (
     <GroupBox title="PTF Embedded Resistors (IPC-2316)">
@@ -607,16 +608,27 @@ export function EmbeddedResistorsTab({ inputs, result, globalOpts, programOpts, 
             </GroupBox>
             <div className="flex flex-col justify-center gap-2 bg-[#232427] border border-[#3c3e42] rounded p-2.5 text-[11px]">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-4 rounded-sm bg-[#1e66e5] border border-white/20 shrink-0" />
-                <span>Copper contact area</span>
+                <span className="w-8 h-4 rounded-sm bg-[#d97b38] border border-white/20 shrink-0" />
+                <span>Copper electrode / blind microvia</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-8 h-4 rounded-sm bg-[#b87042] border border-white/20 shrink-0" />
-                <span>Material overlap area</span>
+                <span
+                  className="w-8 h-4 rounded-sm border border-white/20 shrink-0"
+                  style={{ backgroundColor: isSubtractive ? '#7a8391' : '#343942' }}
+                />
+                <span>
+                  {isSubtractive
+                    ? 'NiP / NiCr foil (under etched Cu)'
+                    : 'PTF carbon resistive paste'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-8 h-4 rounded-sm bg-[#b6bcc4] border border-white/20 shrink-0" />
-                <span>Resistor</span>
+                <span className="w-8 h-4 rounded-sm bg-[#6e4f3c] border border-white/20 shrink-0" />
+                <span>
+                  {isSubtractive
+                    ? 'Cu-to-NiP etch boundary (L window)'
+                    : 'Stepped termination overlap over Cu'}
+                </span>
               </div>
             </div>
           </div>
@@ -695,9 +707,12 @@ export function EmbeddedResistorsTab({ inputs, result, globalOpts, programOpts, 
             />
           </div>
           <div className="text-[11px] text-slate-400 bg-[#232427] border border-[#3c3e42] rounded p-2">
-            Refer to <strong className="text-white">IPC-2316</strong> Design Guide for Embedded
-            Passive Device Printed Boards. Toggle PTF Embedded Type to inspect rectangular screened
-            vs circular annular 3D topology above.
+            <strong className="text-white">IPC-2316:</strong>{' '}
+            {isAnnular
+              ? 'Coaxial annular buried resistor — radial current density J(r) ∝ 1/r peaks at inner microvia D_in.'
+              : isSubtractive
+              ? 'Subtractive OhmegaPly/NiCr — copper foil is etched away over length L to expose the underlying continuous resistive film.'
+              : 'Additive PTF — carbon-polymer paste is screen-printed over copper pads with stepped termination overlap and laminated under prepreg.'}
           </div>
         </div>
       </div>
