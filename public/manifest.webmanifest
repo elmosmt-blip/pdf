@@ -1,0 +1,19 @@
+{
+  "name": "PCB Engineering Toolkit 3D",
+  "short_name": "PCB Toolkit 3D",
+  "description": "31-module 3D PCB, SI/PI, 2D EM Field Solver, HDI, IEC Safety, EMI/EMC & EDA Export Engineering Workbench",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "landscape",
+  "categories": ["utilities", "productivity", "developer"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -27,6 +27,7 @@ import {
   exportStackupBomCsv,
 } from './engine/exporters/edaExporters.js';
 import { buildSignOffReportHtml } from './engine/exporters/signOffReport.js';
+import { parseExternalStackupFile } from './engine/importers/stackupImporter.js';
 import TopMenuAndTabs from './components/TopMenuAndTabs.jsx';
 import OptionsSidebar from './components/OptionsSidebar.jsx';
 import Viewport3D from './components/Viewport3D.jsx';
@@ -45,7 +46,23 @@ export default function App() {
   const [activeFabId, setActiveFabId] = useState(null);
   const [snapshotDataUrl, setSnapshotDataUrl] = useState(null);
   const [toast, setToast] = useState(null);
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem('pcb_toolkit_lang') || 'en';
+    } catch {
+      return 'en';
+    }
+  });
   const snapshotGetterRef = useRef(null);
+
+  const handleChangeLang = useCallback((nextLang) => {
+    setLang(nextLang);
+    try {
+      localStorage.setItem('pcb_toolkit_lang', nextLang);
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
 
   // Restore shareable #cfg= URL hash on first load
   useEffect(() => {
@@ -274,6 +291,33 @@ export default function App() {
     showToast('Restored default PCB parameters');
   }, [showToast]);
 
+  const handleImportStackupFile = useCallback(
+    (file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = parseExternalStackupFile(String(reader.result || ''), file.name);
+          setModuleInputs((prev) => ({
+            ...prev,
+            'ext-stackup-planner': {
+              ...(prev['ext-stackup-planner'] || {}),
+              layers: parsed.layers,
+            },
+          }));
+          setActiveModuleId('ext-stackup-planner');
+          setSolvePulse((p) => p + 1);
+          showToast(
+            `Imported ${parsed.copperCount}L stackup (${parsed.totalThicknessMm} mm) from ${file.name}`
+          );
+        } catch (err) {
+          showToast(`Stackup import error: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+    },
+    [showToast]
+  );
+
   const captureViewportSnapshot = useCallback(() => {
     const snap = snapshotGetterRef.current?.() ?? null;
     setSnapshotDataUrl(snap);
@@ -478,12 +522,15 @@ export default function App() {
         onSelectModule={(id) => setActiveModuleId(id)}
         onExportJSON={handleExportJSON}
         onImportJSON={handleImportJSON}
+        onImportStackupFile={handleImportStackupFile}
         onCopyShareLink={handleCopyShareLink}
         onPinDesignA={handlePinDesignA}
         hasDesignA={Boolean(designA)}
         onResetDefaults={handleResetDefaults}
         onPrint={handlePrint}
         onOpenModal={(type) => setActiveModal(type)}
+        lang={lang}
+        onChangeLang={handleChangeLang}
       />
 
       {/* Locked 3-Column Zero-Void Desktop CAD Workbench */}

@@ -16,6 +16,7 @@ import { buildExtHdiBgaScene } from './scenes/ext_hdi_bga.js';
 import { buildExtSerdesChannelScene } from './scenes/ext_serdes_channel.js';
 import { buildExtEmiSlotShieldScene } from './scenes/ext_emi_slot_shield.js';
 import { buildExtIrPlanarMagScene } from './scenes/ext_ir_planar_mag.js';
+import { buildExtFieldSolver2dScene } from './scenes/ext_field_solver_2d.js';
 import { buildPpmXtalScene } from './scenes/ppm_xtal_scene.js';
 import { buildXlXcScene } from './scenes/xl_xc_scene.js';
 import { buildOhmsLawScene } from './scenes/ohms_law_scene.js';
@@ -1273,6 +1274,12 @@ export class SceneManager {
         this.activeGroup.add(group);
         if (animate) this.animators.push(animate);
         return { pos: [6.8, 5.6, 8.6], target: [0.0, 0.6, 0] };
+      },
+      'ext-field-solver-2d': () => {
+        const { group, animate } = buildExtFieldSolver2dScene(result, inputs);
+        this.activeGroup.add(group);
+        if (animate) this.animators.push(animate);
+        return { pos: [5.2, 4.4, 9.6], target: [0.0, 1.4, 0.4] };
       },
     };
 

@@ -40,6 +40,7 @@ import {
   ExtEmiSlotShieldTab,
   ExtIrPlanarMagTab,
 } from './tabs/GroupGTabs.jsx';
+import FieldSolver2dTab from './tabs/FieldSolver2dTab.jsx';
 
 const TAB_COMPONENTS = {
   bandwidth: BandwidthTab,
@@ -72,6 +73,7 @@ const TAB_COMPONENTS = {
   'ext-serdes-channel': ExtSerdesChannelTab,
   'ext-emi-slot-shield': ExtEmiSlotShieldTab,
   'ext-ir-planar-mag': ExtIrPlanarMagTab,
+  'ext-field-solver-2d': FieldSolver2dTab,
 };
 
 export default function TabWorkspace({

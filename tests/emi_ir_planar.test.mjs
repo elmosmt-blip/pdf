@@ -30,12 +30,12 @@ function assertNear(actual, expected, tol, label) {
 // ----------------------------------------------------------------------------
 // 1. Registry & 30-Module / 6-Domain / 11-LLM-Schema Synchronization
 // ----------------------------------------------------------------------------
-test('v8.0 Registry covers all 30 modules across 6 domains and 11 LLM schemas', () => {
-  assert.equal(MODULES.length, 30);
-  assert.equal(EXT_LLM_TOOL_SCHEMAS.length, 11);
+test('v8.0+ Registry covers all 31 modules across 6 domains and 12 LLM schemas', () => {
+  assert.equal(MODULES.length, 31);
+  assert.equal(EXT_LLM_TOOL_SCHEMAS.length, 12);
   assert.equal(DOMAIN_CATEGORIES.length, 6);
   const mapped = DOMAIN_CATEGORIES.flatMap((c) => c.moduleIds);
-  assert.equal(mapped.length, 30, 'Every module mapped exactly once across 6 domains');
+  assert.equal(mapped.length, 31, 'Every module mapped exactly once across 6 domains');
   assert.equal(new Set(mapped).size, MODULE_IDS.length, 'No duplicate IDs in domains');
 });
 

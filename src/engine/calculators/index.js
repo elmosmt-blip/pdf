@@ -125,6 +125,12 @@ export {
   EXT_IR_PLANAR_MAG_SCHEMA,
 } from './ext_ir_planar_mag.js';
 
+export {
+  calcExtFieldSolver2d,
+  FIELD_SOLVER_TOPOLOGIES,
+  EXT_FIELD_SOLVER_2D_SCHEMA,
+} from './ext_field_solver_2d.js';
+
 import { EXT_STACKUP_PLANNER_SCHEMA } from './ext_stackup_planner.js';
 import { EXT_VIA_STITCHING_SCHEMA } from './ext_via_stitching.js';
 import { EXT_DFM_MASK_RING_SCHEMA } from './ext_dfm_mask_ring.js';
@@ -136,6 +142,7 @@ import { EXT_HDI_BGA_SCHEMA } from './ext_hdi_bga.js';
 import { EXT_SERDES_CHANNEL_SCHEMA } from './ext_serdes_channel.js';
 import { EXT_EMI_SLOT_SHIELD_SCHEMA } from './ext_emi_slot_shield.js';
 import { EXT_IR_PLANAR_MAG_SCHEMA } from './ext_ir_planar_mag.js';
+import { EXT_FIELD_SOLVER_2D_SCHEMA } from './ext_field_solver_2d.js';
 
 export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_STACKUP_PLANNER_SCHEMA,
@@ -149,4 +156,5 @@ export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_SERDES_CHANNEL_SCHEMA,
   EXT_EMI_SLOT_SHIELD_SCHEMA,
   EXT_IR_PLANAR_MAG_SCHEMA,
+  EXT_FIELD_SOLVER_2D_SCHEMA,
 ];

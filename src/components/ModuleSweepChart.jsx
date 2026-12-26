@@ -35,6 +35,7 @@ export const SELF_CHARTED_MODULES = new Set([
   'ext-serdes-channel',
   'ext-emi-slot-shield',
   'ext-ir-planar-mag',
+  'ext-field-solver-2d',
 ]);
 
 /**

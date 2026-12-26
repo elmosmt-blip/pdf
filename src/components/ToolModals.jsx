@@ -25,6 +25,7 @@ import {
   exportKiCadStackupJson,
   exportStackupBomCsv,
 } from '../engine/exporters/edaExporters.js';
+import { getMcpClientConfigSnippet, MCP_TOOL_CATALOG } from '../engine/mcpTools.js';
 import { FabPresetStrip } from './FabPresetStrip.jsx';
 
 function ModalFrame({ title, icon: Icon, onClose, widthClass = 'max-w-xl', children }) {
@@ -366,7 +367,7 @@ function CommandPaletteModal({
         id: 'act:units',
         kind: 'action',
         title: `Switch Units to ${globalOpts?.units === 'Metric' ? 'Imperial (mils/in)' : 'Metric (mm/µm)'}`,
-        subtitle: 'Toggle global engineering measurement system across all 30 modules',
+        subtitle: 'Toggle global engineering measurement system across all 31 modules',
         badge: 'ACTION',
         keywords: 'units metric imperial mils mm toggle',
         run: () => {
@@ -400,7 +401,7 @@ function CommandPaletteModal({
         id: 'act:export',
         kind: 'action',
         title: 'Export Project Configuration (JSON)',
-        subtitle: 'Download complete 30-module project snapshot as JSON file',
+        subtitle: 'Download complete 31-module project snapshot as JSON file',
         badge: 'ACTION',
         keywords: 'export json save backup download',
         run: () => {
@@ -739,6 +740,7 @@ function EdaExportModal({
     { id: 'kicad-stackup', label: 'KiCad Stackup (.json)', desc: 'KiCad 8/9/10 normalized JSON + (stackup ...) S-expr' },
     { id: 'kicad-dru', label: 'KiCad DRC (.kicad_dru)', desc: 'Reverse-order custom rules (Fab + Impedance + IEC HV)' },
     { id: 'bom-csv', label: 'Stackup BOM (.csv)', desc: 'Fabrication drawing layer & dielectric BOM' },
+    { id: 'mcp-server', label: `MCP Server (${MCP_TOOL_CATALOG.length} Tools)`, desc: 'JSON-RPC 2.0 stdio server config + 31 calculators & importer for AI Agents' },
   ];
 
   const previewText = useMemo(() => {
@@ -752,6 +754,10 @@ function EdaExportModal({
     if (format === 'altium') return exportAltiumStackupXml(params);
     if (format === 'kicad-stackup') return exportKiCadStackupJson(params);
     if (format === 'kicad-dru') return exportKiCadDru({ fabPreset, stackupResult, iecResult });
+    if (format === 'mcp-server') {
+      const toolLines = MCP_TOOL_CATALOG.map((tl, idx) => `  ${String(idx + 1).padStart(2, ' ')}. ${tl.name} — ${tl.description}`).join('\n');
+      return `// Add to Claude Desktop / Cursor / VS Code MCP config:\n${getMcpClientConfigSnippet()}\n\n// Registered Deterministic Engineering Tools (${MCP_TOOL_CATALOG.length}):\n${toolLines}`;
+    }
     return exportStackupBomCsv(params);
   }, [format, stackupLayers, globalOpts, fabPreset, stackupResult, iecResult]);
 
@@ -1036,6 +1042,8 @@ export default function ToolModals({
             ['Djordjevic-Sarkar Causal SerDes & Touchstone (.s2p/.s4p)', 'Kramers-Kronig wideband causal Dk(f)/tanδ(f), PCIe Gen3–6 / 100G 802.3ck / USB4 Nyquist loss budgets, RLGC(f), mixed-mode SDD21/SDD11, and passive Touchstone v1.1 export.'],
             ['CISPR 32 / FCC Part 15 EMI Slot Antenna & Shield Can (Ott 2009)', 'Half-wave slot resonance, split-plane return-current detour loop inductance & stitching cap shunting, Schelkunoff barrier SE, and waveguide-below-cutoff aperture leakage SE.'],
             ['Swiss-Cheese PDN DC IR Drop & Planar Transformer (Dowell 1966)', 'BGA anti-pad porosity & ligament web current crowding, non-uniform via array sharing, exact Dowell AC resistance F_R(Δ, m), winding interleaving (PPPPSSSS/PPSSPPSS/PSPSPSPS), and leakage inductance.'],
+            ['2D Quasi-Static Finite-Volume EM Field Solver (∇·(ε∇V)=0)', 'Solves heterogeneous PCB cross-sections with conformal solder mask overcoat, trapezoidal copper etch angle, inhomogeneous asymmetric stripline (Core Dk1 ≠ Prepreg Dk2), CBCPW, and Differential Even/Odd modes + live |E(x,y)| heatmap.'],
+            ['Model Context Protocol (MCP) Server & CAD Stackup Importer', '32-tool JSON-RPC 2.0 stdio MCP server (`node mcp/server.mjs`), lossless .kicad_pcb / IPC-2581 stackup importer, EN/RU/DE/ZH localization, and offline PWA support.'],
           ].map(([title, desc]) => (
             <div key={title} className="smt-card-deep p-3">
               <div className="font-semibold text-[#53d1cc]">{title}</div>

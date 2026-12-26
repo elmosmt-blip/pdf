@@ -1262,6 +1262,36 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
             };
       }
 
+      case 'ext-field-solver-2d': {
+        const extActions = (res.notes || []).map((note) => ({
+          level: res.status === 'warn' ? 'WARN' : 'PASS',
+          title: '2D Quasi-Static Laplace PDE Solution',
+          detail: note,
+        }));
+        return {
+          release,
+          primary: {
+            label: res.isDiff ? 'SOLVED Z_DIFF (2D PDE)' : 'SOLVED Z0 (2D PDE)',
+            value: `${f(res.isDiff ? res.zDiffOhm : res.z0Ohm, 2)} Ω`,
+            note: res.isDiff
+              ? `Z_odd ${f(res.zOddOhm, 1)} / Z_even ${f(res.zEvenOhm, 1)} Ω`
+              : `Δ vs Analyt ${res.deltaVsAnalyticalOhm >= 0 ? '+' : ''}${f(res.deltaVsAnalyticalOhm, 2)} Ω`,
+          },
+          secondary: {
+            label: 'EFFECTIVE Dk / DELAY',
+            value: `${f(res.erEff, 3)} · ${f(res.tpdPsPerIn, 1)} ps/in`,
+            note: `${res.topology} (${res.gridNx}×${res.gridNy})`,
+          },
+          metrics: [
+            { label: 'RLGC CAP C', value: `${f(res.cPfPerM, 1)} pF/m`, note: 'Gauss flux integral' },
+            { label: 'RLGC IND L', value: `${f(res.lNhPerM, 0)} nH/m`, note: 'Vacuum dual-solve' },
+            { label: 'ETCH W_TOP', value: `${f(res.wTopMils, 2)} mil`, note: `${res.etchAngleDeg}° sidewall` },
+            { label: 'PEAK |E(x,y)|', value: `${f(res.peakEFieldVPerMil, 3)} V/mil`, note: `${res.totalIterations} SOR iters` },
+          ],
+          actions: extActions,
+        };
+      }
+
     default:
       return {
         release,
