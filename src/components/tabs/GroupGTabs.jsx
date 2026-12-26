@@ -55,28 +55,31 @@ function StatusBanner({ status, text }) {
 }
 
 // ============================================================================
-// Top-Down Ansys SIwave / Polylogarithm Return-Path Split & Detour Schematic
+// Dual-Panel Ansys SIwave / HFSS Return-Path Split + Shield Wall J_surf Diagram
 // ============================================================================
 function ReturnPathSplitDiagram({ result, inputs }) {
   const hasCap = Boolean(inputs.hasStitchCap);
-  const slotPx = Math.min(24, Math.max(8, (Number(inputs.slotWidthMm) || 1) * 4.5));
-  const slotLenPx = Math.min(82, Math.max(36, (Number(inputs.slotLengthMm) || 25) * 1.4));
-  const midX = 160;
+  const isCirc = inputs.apertureShape === 'Circular Vent Hole';
+  const visCount = Math.min(4, Math.max(1, Math.round(Number(inputs.apertureCount) || 1)));
+  const slotPx = Math.min(20, Math.max(8, (Number(inputs.slotWidthMm) || 1) * 4.2));
+  const slotLenPx = Math.min(72, Math.max(36, (Number(inputs.slotLengthMm) || 25) * 1.25));
+  const midX = 104;
   const traceY = 44;
-  const slotBottomY = Math.min(114, traceY + slotLenPx * 0.72);
+  const slotBottomY = Math.min(106, traceY + slotLenPx * 0.72);
+  const leakColor = result.effectiveSeDb < 12 ? '#f87171' : result.effectiveSeDb < 22 ? '#f59e0b' : '#53d1cc';
 
   return (
-    <div className="bg-[#080d14] border border-[rgba(146,165,185,0.18)] rounded-lg p-2.5">
+    <div className="bg-[#080d14] border border-[rgba(146,165,185,0.2)] rounded-lg p-2.5 flex-1 flex flex-col justify-between">
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[10px] font-mono uppercase tracking-wider text-[#ddbb83]">
-          Top-Down Return Current Path (Ansys SIwave / Ott Loop Model)
+        <span className="text-[10px] font-mono uppercase tracking-wider text-[#ddbb83] font-semibold">
+          SIwave Return-Path Loop &amp; HFSS Shield Wall Current (J_surf)
         </span>
         <span className="text-[10px] font-mono text-[#94a3b8]">
-          ΔA = {result.loopAreaRatio.toFixed(1)}× · +{result.radiationSurgeEffectiveDb.toFixed(1)} dB
+          ΔA={result.loopAreaRatio.toFixed(1)}× · SE={result.effectiveSeDb.toFixed(1)} dB
         </span>
       </div>
 
-      <svg viewBox="0 0 320 132" className="w-full h-[138px] block">
+      <svg viewBox="0 0 430 144" className="w-full h-[156px] block">
         <defs>
           <marker id="arrCyan" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0,1 L7,4 L0,7 Z" fill="#53d1cc" />
@@ -87,75 +90,128 @@ function ReturnPathSplitDiagram({ result, inputs }) {
           <marker id="arrGreen" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0,1 L7,4 L0,7 Z" fill="#4ade80" />
           </marker>
+          <marker id="arrGold" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+            <path d="M0,1 L7,4 L0,7 Z" fill="#fbbf24" />
+          </marker>
         </defs>
 
-        {/* Left & Right Copper GND Plane Halves */}
-        <rect x="14" y="14" width={midX - slotPx * 0.5 - 14} height="106" rx="4" fill="#2c2419" stroke="#b87333" strokeOpacity="0.65" />
-        <rect x={midX + slotPx * 0.5} y="14" width={306 - (midX + slotPx * 0.5)} height="106" rx="4" fill="#2c2419" stroke="#b87333" strokeOpacity="0.65" />
-        {/* Bottom copper bridge uniting planes at slot end */}
-        <rect x={midX - slotPx * 0.5 - 2} y={slotBottomY + 4} width={slotPx + 4} height={Math.max(8, 120 - (slotBottomY + 4))} fill="#2c2419" />
+        {/* ===== PANEL A (LEFT): TOP-DOWN PCB RETURN-PATH SPLIT ===== */}
+        <text x="104" y="11" textAnchor="middle" fill="#94a3b8" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
+          A. PCB GND SPLIT (TOP VIEW)
+        </text>
+
+        {/* Left & Right Copper GND Planes */}
+        <rect x="10" y="18" width={midX - slotPx * 0.5 - 10} height="106" rx="4" fill="#2c2419" stroke="#b87333" strokeOpacity="0.7" />
+        <rect x={midX + slotPx * 0.5} y="18" width={198 - (midX + slotPx * 0.5)} height="106" rx="4" fill="#2c2419" stroke="#b87333" strokeOpacity="0.7" />
+        <rect x={midX - slotPx * 0.5 - 2} y={slotBottomY + 4} width={slotPx + 4} height={Math.max(8, 124 - (slotBottomY + 4))} fill="#2c2419" />
 
         {/* Glowing Slot Antenna Cavity */}
         <rect
           x={midX - slotPx * 0.5}
-          y="14"
+          y="18"
           width={slotPx}
-          height={slotBottomY - 10}
+          height={slotBottomY - 14}
           fill={hasCap ? 'rgba(245,158,11,0.22)' : 'rgba(244,67,54,0.34)'}
           stroke={hasCap ? '#f59e0b' : '#f44336'}
           strokeDasharray="3 2"
         />
-
-        {/* Shaded Radiating Loop Area ΔA */}
+        {/* Shaded Loop Area ΔA */}
         <rect
-          x={midX - slotPx * 0.5 - 10}
+          x={midX - slotPx * 0.5 - 8}
           y={traceY}
-          width={slotPx + 20}
+          width={slotPx + 16}
           height={slotBottomY - traceY}
-          fill={hasCap ? 'rgba(245,158,11,0.10)' : 'rgba(244,67,54,0.22)'}
-          rx="3"
+          fill={hasCap ? 'rgba(245,158,11,0.1)' : 'rgba(244,67,54,0.22)'}
+          rx="2"
         />
 
-        {/* Forced Return Current Detour Loop (Red) */}
+        {/* Forced Return Current Detour (Red) */}
         <path
-          d={`M 282 ${traceY + 6} L ${midX + slotPx * 0.5 + 8} ${traceY + 6} L ${midX + slotPx * 0.5 + 8} ${slotBottomY + 8} L ${midX - slotPx * 0.5 - 8} ${slotBottomY + 8} L ${midX - slotPx * 0.5 - 8} ${traceY + 6} L 38 ${traceY + 6}`}
+          d={`M 188 ${traceY + 6} L ${midX + slotPx * 0.5 + 7} ${traceY + 6} L ${midX + slotPx * 0.5 + 7} ${slotBottomY + 7} L ${midX - slotPx * 0.5 - 7} ${slotBottomY + 7} L ${midX - slotPx * 0.5 - 7} ${traceY + 6} L 22 ${traceY + 6}`}
           fill="none"
           stroke={hasCap ? '#fb923c' : '#f87171'}
-          strokeWidth={hasCap ? '1.6' : '2.4'}
+          strokeWidth={hasCap ? '1.5' : '2.3'}
           strokeDasharray={hasCap ? '4 3' : 'none'}
           markerEnd="url(#arrRed)"
         />
 
         {/* High-Speed Signal Trace (Cyan) */}
-        <line x1="28" y1={traceY} x2="290" y2={traceY} stroke="#53d1cc" strokeWidth="3.2" markerEnd="url(#arrCyan)" />
+        <line x1="18" y1={traceY} x2="190" y2={traceY} stroke="#53d1cc" strokeWidth="3" markerEnd="url(#arrCyan)" />
 
-        {/* Optional 0402 Stitching Capacitor Shunt Path (Green) */}
+        {/* Stitching Capacitor Shunt Path */}
         {hasCap && (
           <g>
-            <rect x={midX - slotPx * 0.5 - 9} y={traceY + 12} width={slotPx + 18} height="10" rx="2" fill="#8b6239" stroke="#e2e8f0" strokeWidth="1" />
-            <rect x={midX - slotPx * 0.5 - 9} y={traceY + 12} width="5" height="10" fill="#cbd5e1" />
-            <rect x={midX + slotPx * 0.5 + 4} y={traceY + 12} width="5" height="10" fill="#cbd5e1" />
-            <line
-              x1={midX + slotPx * 0.5 + 22}
-              y1={traceY + 17}
-              x2={midX - slotPx * 0.5 - 22}
-              y2={traceY + 17}
-              stroke="#4ade80"
-              strokeWidth="2.2"
-              markerEnd="url(#arrGreen)"
-            />
-            <text x={midX} y={traceY + 33} textAnchor="middle" fill="#4ade80" fontSize="8.5" fontFamily="monospace">
-              HF Shunt −{result.stitchReductionDb.toFixed(1)} dB
+            <rect x={midX - slotPx * 0.5 - 7} y={traceY + 12} width={slotPx + 14} height="9" rx="2" fill="#8b6239" stroke="#e2e8f0" strokeWidth="0.9" />
+            <line x1={midX + slotPx * 0.5 + 18} y1={traceY + 16.5} x2={midX - slotPx * 0.5 - 18} y2={traceY + 16.5} stroke="#4ade80" strokeWidth="2" markerEnd="url(#arrGreen)" />
+          </g>
+        )}
+
+        <text x="16" y="30" fill="#cbd5e1" fontSize="8" fontFamily="monospace">GND A</text>
+        <text x="158" y="30" fill="#cbd5e1" fontSize="8" fontFamily="monospace">GND B</text>
+        <text x="18" y={traceY - 5} fill="#53d1cc" fontSize="8" fontFamily="monospace" fontWeight="bold">I_sig</text>
+        <text x={midX} y="138" textAnchor="middle" fill={hasCap ? '#4ade80' : '#fca5a5'} fontSize="8.5" fontFamily="monospace">
+          {hasCap ? `Stitch −${result.stitchReductionDb.toFixed(1)} dB` : `Detour +${result.lDetourNh.toFixed(1)} nH (+${result.radiationSurgeEffectiveDb.toFixed(1)} dB)`}
+        </text>
+
+        {/* Center Divider */}
+        <line x1="212" y1="12" x2="212" y2="138" stroke="rgba(148,163,184,0.22)" strokeDasharray="3 3" />
+
+        {/* ===== PANEL B (RIGHT): SHIELD WALL APERTURE J_surf DIVERSION ===== */}
+        <text x="322" y="11" textAnchor="middle" fill="#94a3b8" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
+          B. SHIELD WALL J_surf (FRONT VIEW)
+        </text>
+
+        {/* Metallic Shield Can Front Wall */}
+        <rect x="226" y="20" width="192" height="96" rx="4" fill="#1e293b" stroke="#94a3b8" strokeWidth="1.4" />
+        {/* GND Fence Stitching Vias along bottom foot */}
+        {[238, 266, 294, 322, 350, 378, 406].map((vx) => (
+          <circle key={vx} cx={vx} cy="116" r="3" fill="#ddbb83" stroke="#080d14" strokeWidth="0.9" />
+        ))}
+
+        {/* Aperture Cutout(s) + Induced Surface Current Diversion Lines */}
+        {isCirc ? (
+          Array.from({ length: visCount }).map((_, idx) => {
+            const cx = 322 + (idx - (visCount - 1) * 0.5) * (visCount > 1 ? 36 : 0);
+            const r = visCount > 2 ? 10 : 14;
+            return (
+              <g key={idx}>
+                <circle cx={cx} cy="68" r={r} fill="#080d14" stroke={leakColor} strokeWidth="1.8" />
+                <path
+                  d={`M ${cx - r - 12} 42 Q ${cx} ${68 - r - 12} ${cx + r + 12} 42`}
+                  fill="none"
+                  stroke="#fbbf24"
+                  strokeWidth="1.3"
+                  markerEnd="url(#arrGold)"
+                />
+                <path
+                  d={`M ${cx - r - 12} 94 Q ${cx} ${68 + r + 12} ${cx + r + 12} 94`}
+                  fill="none"
+                  stroke="#fbbf24"
+                  strokeWidth="1.3"
+                  markerEnd="url(#arrGold)"
+                />
+              </g>
+            );
+          })
+        ) : (
+          <g>
+            {/* Long Horizontal Slot interrupting vertical wall currents (Babinet Dipole!) */}
+            <rect x="262" y="61" width="120" height="14" rx="2" fill="#080d14" stroke={leakColor} strokeWidth="2" />
+            {/* E-field dipole voltage vectors across narrow gap */}
+            {[282, 302, 322, 342, 362].map((ex) => (
+              <line key={ex} x1={ex} y1="62" x2={ex} y2="74" stroke={leakColor} strokeWidth="1.4" strokeDasharray="2 1" />
+            ))}
+            {/* Diverted vertical J_surf currents forced around slot ends */}
+            <path d="M 304 28 C 304 46, 250 48, 250 68 C 250 88, 304 90, 304 108" fill="none" stroke="#fbbf24" strokeWidth="1.6" markerEnd="url(#arrGold)" />
+            <path d="M 340 28 C 340 46, 394 48, 394 68 C 394 88, 340 90, 340 108" fill="none" stroke="#fbbf24" strokeWidth="1.6" markerEnd="url(#arrGold)" />
+            <text x="322" y="55" textAnchor="middle" fill={leakColor} fontSize="8" fontFamily="monospace" fontWeight="bold">
+              L_max = {inputs.apertureMaxDimMm} mm (Babinet E-Slot)
             </text>
           </g>
         )}
 
-        {/* Crisp Callout Labels */}
-        <text x="24" y="28" fill="#cbd5e1" fontSize="8.5" fontFamily="monospace">GND Plane A</text>
-        <text x="234" y="28" fill="#cbd5e1" fontSize="8.5" fontFamily="monospace">GND Plane B</text>
-        <text x="32" y={traceY - 5} fill="#53d1cc" fontSize="8.5" fontFamily="monospace">I_sig (Signal Trace)</text>
-        <text x={midX} y={slotBottomY + 19} textAnchor="middle" fill={hasCap ? '#fb923c' : '#fca5a5'} fontSize="8.5" fontFamily="monospace">
-          Return Detour (+{result.lDetourNh.toFixed(1)} nH)
+        <text x="322" y="138" textAnchor="middle" fill="#ddbb83" fontSize="8.5" fontFamily="monospace">
+          f_c = {(result.apertureCutoffMhz / 1000).toFixed(2)} GHz · N={inputs.apertureCount} · Via ≤ {result.maxViaPitchMm.toFixed(1)} mm
         </text>
       </svg>
     </div>
@@ -179,23 +235,23 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
       : 'emerald';
 
   return (
-    <div className="flex-1 flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-2.5">
       <StatusBanner status={result.status} text={result.statusText} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
-        {/* LEFT COLUMN: Structured Engineering Input GroupBoxes */}
-        <div className="xl:col-span-6 flex flex-col gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
+        {/* LEFT COLUMN: Compact 3-Col Engineering Inputs (Chart stays ABOVE THE FOLD!) */}
+        <div className="xl:col-span-6 flex flex-col gap-2.5">
           <GroupBox title="Return-Path Split & Slot Antenna" badge="CISPR 32 / FCC">
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <SelectField
-                label="EMC Compliance Standard"
+                label="EMC Standard"
                 value={inputs.emiStandard}
                 onChange={setVal('emiStandard')}
                 options={Object.values(EMI_LIMIT_STANDARDS).map((s) => ({ value: s.id, label: s.label }))}
                 className="col-span-2"
               />
               <NumField
-                label="Evaluation Frequency"
+                label="Eval Freq"
                 value={inputs.evalFreqMhz}
                 onChange={setVal('evalFreqMhz')}
                 unit="MHz"
@@ -204,7 +260,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 step={10}
               />
               <NumField
-                label="Plane Slot Length (L)"
+                label="Slot Length (L)"
                 value={inputs.slotLengthMm}
                 onChange={setVal('slotLengthMm')}
                 unit="mm"
@@ -213,7 +269,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 step={1}
               />
               <NumField
-                label="Slot Gap Width (W)"
+                label="Slot Width (W)"
                 value={inputs.slotWidthMm}
                 onChange={setVal('slotWidthMm')}
                 unit="mm"
@@ -222,7 +278,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 step={0.1}
               />
               <NumField
-                label="Trace Height Above GND"
+                label="Trace Height"
                 value={inputs.traceHeightMils}
                 onChange={setVal('traceHeightMils')}
                 unit="mil"
@@ -240,7 +296,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 step={5}
               />
               <NumField
-                label="DM Signal Current (I_dm)"
+                label="DM Current"
                 value={inputs.signalCurrentMa}
                 onChange={setVal('signalCurrentMa')}
                 unit="mA"
@@ -249,7 +305,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 step={1}
               />
               <NumField
-                label="CM Cable Current (I_cm)"
+                label="CM Current"
                 value={inputs.commonModeCurrentUa}
                 onChange={setVal('commonModeCurrentUa')}
                 unit="µA"
@@ -258,7 +314,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 step={1}
               />
               <NumField
-                label="Attached Cable Length"
+                label="Cable Length"
                 value={inputs.cableLengthM}
                 onChange={setVal('cableLengthM')}
                 unit="m"
@@ -266,24 +322,24 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 max={3.0}
                 step={0.1}
               />
-              <div className="col-span-2 pt-1.5 border-t border-[rgba(146,165,185,0.14)] flex items-center justify-between gap-2">
+              <div className="col-span-2 flex items-center justify-between gap-2 bg-[#080d14] border border-[rgba(146,165,185,0.16)] rounded-md px-2.5 py-1.5">
                 <ToggleSwitch
-                  label="Bridge Split w/ 0402 Stitching Capacitor"
+                  label="0402 Stitch Cap"
                   checked={Boolean(inputs.hasStitchCap)}
                   onChange={setVal('hasStitchCap')}
                 />
                 <span
-                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                  className={`text-[9.5px] font-mono px-1.5 py-0.5 rounded border whitespace-nowrap ${
                     inputs.hasStitchCap
                       ? 'bg-[#22c55e]/15 border-[#22c55e]/40 text-[#86efac]'
                       : 'bg-[#f44336]/15 border-[#f44336]/40 text-[#fca5a5]'
                   }`}
                 >
-                  {inputs.hasStitchCap ? `SRF ${result.stitchSrfMhz.toFixed(0)} MHz` : 'Open Split'}
+                  {inputs.hasStitchCap ? `SRF ${result.stitchSrfMhz.toFixed(0)}M` : 'Open Split'}
                 </span>
               </div>
               {inputs.hasStitchCap && (
-                <div className="col-span-2 grid grid-cols-3 gap-2">
+                <>
                   <NumField
                     label="Stitch C"
                     value={inputs.stitchCapNf}
@@ -311,53 +367,55 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                     max={2}
                     step={0.01}
                   />
-                </div>
+                </>
               )}
             </div>
           </GroupBox>
 
           <GroupBox title="EMI Shield Can & Aperture Leakage" badge="Ott (2009) Ch. 6">
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-6 gap-2">
               <SelectField
-                label="Shield Enclosure Material"
+                label="Shield Material"
                 value={inputs.shieldMaterial}
                 onChange={setVal('shieldMaterial')}
                 options={Object.values(SHIELD_MATERIALS).map((m) => ({ value: m.id, label: m.label }))}
-                className="col-span-2"
+                className="col-span-3"
               />
               <SelectField
-                label="Aperture Geometry"
+                label="Aperture Shape"
                 value={inputs.apertureShape}
                 onChange={setVal('apertureShape')}
                 options={[
-                  { value: 'Rectangular Slot', label: 'Rectangular Slot / Seam (TE10)' },
-                  { value: 'Circular Vent Hole', label: 'Circular Vent Hole (TE11)' },
+                  { value: 'Rectangular Slot', label: 'Slot / Seam (TE10)' },
+                  { value: 'Circular Vent Hole', label: 'Round Hole (TE11)' },
                 ]}
-                className="col-span-2"
+                className="col-span-3"
               />
               <NumField
-                label="Max Opening Dim (L_max)"
+                label="Opening (L_max)"
                 value={inputs.apertureMaxDimMm}
                 onChange={setVal('apertureMaxDimMm')}
                 unit="mm"
                 min={0.5}
                 max={150}
                 step={0.5}
+                className="col-span-2"
               />
               <NumField
-                label="Shield Wall Thickness (t)"
+                label="Wall Thick (t)"
                 value={inputs.shieldWallMm}
                 onChange={setVal('shieldWallMm')}
                 unit="mm"
                 min={0.08}
                 max={5.0}
                 step={0.05}
+                className="col-span-2"
               />
               <NumField
-                label="Equal Aperture Count (N)"
+                label="Count (N)"
                 value={inputs.apertureCount}
                 onChange={setVal('apertureCount')}
-                hint="-10 log10(N)"
+                hint="-10logN"
                 min={1}
                 max={500}
                 step={1}
@@ -367,76 +425,64 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
           </GroupBox>
         </div>
 
-        {/* RIGHT COLUMN: Telemetry Readouts + SIwave Top-Down Diagram (Matched Height) */}
+        {/* RIGHT COLUMN: Unclipped Single-Value Readouts + Dual SIwave/HFSS Diagram */}
         <div className="xl:col-span-6 flex flex-col">
           <GroupBox title="EMC & Shielding Telemetry" badge={`${inputs.evalFreqMhz} MHz`} className="h-full flex flex-col">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <ReadoutField
-                label="Effective Shield SE"
+                label="Shield SE"
                 value={`${result.effectiveSeDb.toFixed(1)} dB`}
                 highlight={seTone}
-                hint={`f_c = ${(result.apertureCutoffMhz / 1000).toFixed(2)} GHz`}
               />
               <ReadoutField
-                label="EMC Limit Margin"
+                label="EMC Margin"
                 value={`${result.emiMarginDb >= 0 ? '+' : ''}${result.emiMarginDb.toFixed(1)} dB`}
                 highlight={marginTone}
-                hint={`Limit ${result.limitDbUvM} dBµV/m`}
               />
               <ReadoutField
-                label="Slot Resonance f₀"
+                label="Slot f₀ (λ/2)"
                 value={
                   result.slotResFreqMhz >= 1000
-                    ? `${(result.slotResFreqMhz / 1000).toFixed(2)} GHz`
-                    : `${result.slotResFreqMhz.toFixed(0)} MHz`
+                    ? `${(result.slotResFreqMhz / 1000).toFixed(2)}G`
+                    : `${result.slotResFreqMhz.toFixed(0)}M`
                 }
                 highlight="teal"
-                hint={`L = ${result.slotLengthMm} mm`}
               />
               <ReadoutField
-                label="Split Radiation Surge"
+                label="Split Surge"
                 value={`+${result.radiationSurgeEffectiveDb.toFixed(1)} dB`}
                 highlight={surgeTone}
-                hint={`Stitch −${result.stitchReductionDb.toFixed(1)} dB`}
               />
               <ReadoutField
-                label="DM Loop / CM Cable E"
-                value={`${result.eDmDbUvM.toFixed(1)} / ${result.eCmDbUvM.toFixed(1)}`}
+                label="DM Loop E"
+                value={`${result.eDmDbUvM.toFixed(1)}`}
                 unit="dBµV/m"
               />
               <ReadoutField
-                label="Max 20dB Slot / λ/20 Via"
-                value={`≤${result.maxSlotFor20DbMm.toFixed(1)} / ≤${result.maxViaPitchMm.toFixed(1)}`}
+                label="CM Cable E"
+                value={`${result.eCmDbUvM.toFixed(1)}`}
+                unit="dBµV/m"
+              />
+              <ReadoutField
+                label="Max 20dB Slot"
+                value={`≤${result.maxSlotFor20DbMm.toFixed(1)}`}
+                unit="mm"
+              />
+              <ReadoutField
+                label="λ/20 Via Pitch"
+                value={`≤${result.maxViaPitchMm.toFixed(1)}`}
                 unit="mm"
               />
             </div>
 
-            <div className="mt-2.5">
+            <div className="mt-2 flex-1 flex flex-col">
               <ReturnPathSplitDiagram result={result} inputs={inputs} />
-            </div>
-            <div className="mt-auto pt-2.5 border-t border-[rgba(146,165,185,0.14)] grid grid-cols-3 gap-2 text-[10.5px] font-mono">
-              <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
-                <span className="text-[9px] text-[#94a3b8] uppercase">Slot f_λ/2</span>
-                <span className="text-[#ddbb83] font-semibold">
-                  {result.slotResFreqMhz >= 1000
-                    ? `${(result.slotResFreqMhz / 1000).toFixed(2)} GHz`
-                    : `${result.slotResFreqMhz.toFixed(0)} MHz`}
-                </span>
-              </div>
-              <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
-                <span className="text-[9px] text-[#94a3b8] uppercase">Loop Detour</span>
-                <span className="text-[#53d1cc] font-semibold">+{result.radiationSurgeRawDb.toFixed(1)} dB</span>
-              </div>
-              <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
-                <span className="text-[9px] text-[#94a3b8] uppercase">Fence λ/20</span>
-                <span className="text-[#edf2f7] font-semibold">{result.maxViaPitchMm.toFixed(1)} mm</span>
-              </div>
             </div>
           </GroupBox>
         </div>
       </div>
 
-      {/* FULL-WIDTH BOTTOM SPECTRUM / SHIELDING CHART (Zero-Void Flex Stretch) */}
+      {/* FULL-WIDTH BOTTOM SPECTRUM / SHIELDING CHART (Above the fold, Zero Void!) */}
       <GroupBox
         title={
           chartView === 'cispr'
@@ -444,7 +490,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
             : 'Shielding Effectiveness SE(f) vs Aperture Cutoff'
         }
         badge={chartView === 'cispr' ? `${result.emiStandardLabel}` : `f_eval ${inputs.evalFreqMhz} MHz`}
-        className="flex-1 min-h-[230px] flex flex-col"
+        className="flex-1 min-h-[210px] flex flex-col"
         headerRight={
           <div className="flex items-center gap-1 bg-[#080d14] p-0.5 rounded-md border border-[rgba(146,165,185,0.2)]">
             {[
@@ -467,8 +513,8 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
           </div>
         }
       >
-        <div className="flex-1 min-h-[170px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
-          <div className="relative flex-1 min-h-[155px] w-full">
+        <div className="flex-1 min-h-[160px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
+          <div className="relative flex-1 min-h-[145px] w-full">
             <div className="absolute inset-0">
               <ResponsiveContainer width="100%" height="100%">
                 {chartView === 'cispr' ? (
@@ -484,6 +530,12 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                       contentStyle={{ background: '#0b1119', border: '1px solid rgba(146,165,185,0.28)', fontSize: '11px' }}
                     />
                     <Legend wrapperStyle={{ fontSize: '10.5px' }} />
+                    <ReferenceLine
+                      x={Number(inputs.evalFreqMhz)}
+                      stroke="#53d1cc"
+                      strokeDasharray="3 3"
+                      label={{ value: `${inputs.evalFreqMhz}M`, fill: '#53d1cc', fontSize: 9, position: 'insideTopRight' }}
+                    />
                     <Line
                       type="stepAfter"
                       dataKey="limitDbUvM"
@@ -524,6 +576,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                     />
                     <Legend wrapperStyle={{ fontSize: '10.5px' }} />
                     <ReferenceLine y={20} stroke="#f59e0b" strokeDasharray="4 4" />
+                    <ReferenceLine x={Number(inputs.evalFreqMhz)} stroke="#53d1cc" strokeDasharray="3 3" />
                     <Line
                       type="monotone"
                       dataKey="seEffectiveDb"
