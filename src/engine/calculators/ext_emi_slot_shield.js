@@ -230,6 +230,7 @@ export function calcExtEmiSlotShield(inputs, globalOpts = {}) {
   const maxSlotFor20DbMm = (lambdaAirMm / 20) / Math.sqrt(apCount);
 
   // 5. 30-Point Logarithmic Frequency Sweep (30 MHz -> 6 GHz) for Recharts
+  //    Includes BOTH Shielding Effectiveness SE(f) AND CISPR 32 / FCC Emission vs Limit Mask!
   const freqSweep = [];
   const fMin = 30;
   const fMax = Math.max(6000, fMhz * 1.4);
@@ -238,11 +239,28 @@ export function calcExtEmiSlotShield(inputs, globalOpts = {}) {
     const fh = fm * 1e6;
     const bSw = evalSolidBarrierSeDb({ fHz: fh, wallM: wallMm / 1000, sigmaRel: mat.sigmaRel, muRel: mat.muRel });
     const aSw = evalApertureSeDb({ fHz: fh, maxDimM: apMaxMm / 1000, wallM: wallMm / 1000, count: apCount, isCircular });
+
+    // Evaluate frequency-dependent stitching shunt & DM / CM radiated fields vs CISPR 32 mask
+    const omSw = 2 * Math.PI * fh;
+    const zDetSw = omSw * (lDetourNh * 1e-9);
+    const xCapSw = omSw * eslH - 1 / (omSw * cStitchF);
+    const zCapSw = Math.hypot(esrOhm, xCapSw);
+    const bypSw = hasStitchCap ? zCapSw / Math.hypot(zCapSw, zDetSw) : 1.0;
+    const effAreaSwM2 = nomLoopAreaMm2 * (1 + (loopAreaRatio - 1) * bypSw) * 1e-6;
+    // Harmonic envelope roll-off above ~300 MHz (-20 dB/dec realistic clock harmonic slope above corner)
+    const harmRoll = 1 / Math.sqrt(1 + (fm / 450) ** 2);
+    const eDmSw = 20 * Math.log10(Math.max(1e-9, ((2 * 1.316e-14 * (iDmMa * 1e-3) * harmRoll * (fh * fh) * effAreaSwM2) / std.distM) * 1e6));
+    const lEffSw = Math.min(cableLenM, (C0 / fh) * 0.5);
+    const eCmSw = 20 * Math.log10(Math.max(1e-9, ((2 * 1.257e-6 * (iCmUa * 1e-6) * harmRoll * fh * lEffSw) / std.distM) * 1e6));
+
     freqSweep.push({
       fMhz: Number(fm.toFixed(1)),
       seEffectiveDb: Number(Math.min(bSw.barrierSeDb, aSw.seApertureDb).toFixed(1)),
       seApertureDb: Number(aSw.seApertureDb.toFixed(1)),
       seBarrierDb: Number(Math.min(120, bSw.barrierSeDb).toFixed(1)),
+      eDmDbUvM: Number(Math.max(0, eDmSw).toFixed(1)),
+      eCmDbUvM: Number(Math.max(0, eCmSw).toFixed(1)),
+      limitDbUvM: std.limitDbUvM(fm),
     });
   }
 

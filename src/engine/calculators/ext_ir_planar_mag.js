@@ -247,6 +247,35 @@ export function calcExtIrPlanarMag(inputs, globalOpts = {}) {
   const overlapAreaM2 = mtlM * breadthM * 0.85;
   const cPsPf = ((EPS0 * erDiel * overlapAreaM2) / insGapM) * interleave.psInterfaces * 1e12;
 
+  // Build exact winding sequence & Magnetomotive Force (MMF) stair-step profile for IEEE/NovaSolver diagram
+  const windingSeq = [];
+  if (interleave.id === 'full') {
+    for (let i = 0; i < layersPerWinding; i++) windingSeq.push('P', 'S');
+  } else if (interleave.id === 'half') {
+    const half = Math.max(1, Math.ceil(layersPerWinding / 2));
+    for (let i = 0; i < half; i++) windingSeq.push('P');
+    for (let i = 0; i < half; i++) windingSeq.push('S');
+    for (let i = half; i < layersPerWinding; i++) windingSeq.push('P');
+    for (let i = half; i < layersPerWinding; i++) windingSeq.push('S');
+  } else {
+    for (let i = 0; i < layersPerWinding; i++) windingSeq.push('P');
+    for (let i = 0; i < layersPerWinding; i++) windingSeq.push('S');
+  }
+  const mmfProfile = [];
+  let cumMmf = 0;
+  let peakMmfUnits = 0;
+  for (let i = 0; i < windingSeq.length; i++) {
+    const startMmf = cumMmf;
+    cumMmf += windingSeq[i] === 'P' ? 1 : -1;
+    if (Math.abs(cumMmf) > peakMmfUnits) peakMmfUnits = Math.abs(cumMmf);
+    mmfProfile.push({
+      layerIndex: i + 1,
+      kind: windingSeq[i],
+      mmfStart: startMmf,
+      mmfEnd: cumMmf,
+    });
+  }
+
   // 20-point Frequency Sweep of Dowell F_R (Separated vs Half vs Interleaved)
   const dowellSweep = [];
   const fMinK = 50;
@@ -369,6 +398,9 @@ export function calcExtIrPlanarMag(inputs, globalOpts = {}) {
     lLeakNh,
     couplingK,
     cPsPf,
+    windingSeq,
+    mmfProfile,
+    peakMmfUnits,
     dowellSweep,
     recommendations,
     status,

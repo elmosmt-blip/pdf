@@ -112,6 +112,12 @@ test('EXT-10 Return-Path Split, Stitching Capacitor Shunt & CISPR 32 Margins', (
   );
   assert.ok(rCap.stitchReductionDb > 0, 'Positive dB reduction from stitching cap');
   assert.equal(rOpen.freqSweep.length, 30, '30-point frequency sweep');
+  for (const pt of rOpen.freqSweep) {
+    assert.ok(
+      Number.isFinite(pt.eDmDbUvM) && Number.isFinite(pt.eCmDbUvM) && Number.isFinite(pt.limitDbUvM),
+      'CISPR/FCC emission-vs-limit sweep points are finite'
+    );
+  }
 
   // Solid barrier SE should exceed aperture SE for typical shield cans with mm-scale openings
   const b = evalSolidBarrierSeDb({ fHz: 500e6, wallM: 0.00025, sigmaRel: 0.06, muRel: 1.0 });
@@ -171,6 +177,13 @@ test('EXT-11 Planar Transformer interleaving collapses L_lk ~11x and raises C_ps
   assert.ok(rFull.cPsPf > rHalf.cPsPf && rHalf.cPsPf > rSep.cPsPf, 'Interleaving increases C_ps');
   assert.ok(rFull.couplingK > rSep.couplingK, 'Interleaving improves magnetic coupling k');
   assert.equal(rFull.dowellSweep.length, 20, '20-point Dowell frequency sweep');
+  assert.equal(rSep.peakMmfUnits, 4, 'PPPPSSSS peak MMF = 4 NI');
+  assert.equal(rHalf.peakMmfUnits, 2, 'PPSSPPSS peak MMF = 2 NI');
+  assert.equal(rFull.peakMmfUnits, 1, 'PSPSPSPS peak MMF = 1 NI');
+  assert.equal(rFull.windingSeq.join(''), 'PSPSPSPS', 'Full interleave winding sequence');
+  assert.equal(rFull.mmfProfile.length, 8, 'MMF stair-step profile covers all 8 winding layers');
+  assert.equal(rFull.mmfProfile[0].mmfStart, 0, 'Ampere window boundary starts at 0 NI');
+  assert.equal(rFull.mmfProfile[7].mmfEnd, 0, 'Ampere window boundary closes back to 0 NI');
 });
 
 // ----------------------------------------------------------------------------
