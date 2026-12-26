@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Cpu,
+  Link2,
+  GitCompare,
+  Search,
   Download,
   Upload,
   Printer,
@@ -15,14 +17,18 @@ import {
 import { MODULES, MODULE_GROUPS, UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
 
 /**
- * Classic Dark Graphite Desktop Menu Bar + Compact 3-Row 19-Module Tab Bar (5 + 7 + 7)
- * Zero Contact Saturn menu, clean PCB Engineering Toolkit 3D identity.
+ * Utility Menu Bar + Compact 4-Row 23-Module Tab Bar (5 + 7 + 7 + 4)
+ * Note: Header owns `relative z-[60]` with solid opaque background so dropdown
+ * menus (`z-[70]`) ALWAYS stack cleanly above `<main>` cards, sidebars, and WebGL.
  */
 export default function TopMenuAndTabs({
   activeModuleId,
   onSelectModule,
   onExportJSON,
   onImportJSON,
+  onCopyShareLink,
+  onPinDesignA,
+  hasDesignA,
   onResetDefaults,
   onPrint,
   onOpenModal,
@@ -39,8 +45,18 @@ export default function TopMenuAndTabs({
         setShowUnsupportedSub(false);
       }
     };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpenMenu(null);
+        setShowUnsupportedSub(false);
+      }
+    };
     window.addEventListener('mousedown', handleOutside);
-    return () => window.removeEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
   }, []);
 
   const toggleMenu = (name) => {
@@ -56,6 +72,7 @@ export default function TopMenuAndTabs({
   const row1 = MODULES.filter((m) => m.tabRow === 1);
   const row2 = MODULES.filter((m) => m.tabRow === 2);
   const row3 = MODULES.filter((m) => m.tabRow === 3);
+  const row4 = MODULES.filter((m) => m.tabRow === 4);
 
   const renderTabRow = (rowMods, rowIdx) => (
     <div key={rowIdx} className="flex flex-wrap gap-1">
@@ -65,12 +82,15 @@ export default function TopMenuAndTabs({
           <button
             key={mod.id}
             type="button"
-            onClick={() => onSelectModule(mod.id)}
+            onClick={() => {
+              closeMenus();
+              onSelectModule(mod.id);
+            }}
             title={`${mod.tabLabel} — ${mod.standard}`}
-            className={`px-2 py-[3px] text-[11px] font-semibold rounded-t border transition whitespace-nowrap flex-1 min-w-fit text-center ${
+            className={`px-2 py-[4px] text-[11px] font-medium rounded-md border transition whitespace-nowrap flex-1 min-w-fit text-center ${
               active
-                ? 'bg-[#2c2d30] text-emerald-400 border-emerald-500/75 border-b-[#2c2d30] shadow-sm'
-                : 'bg-[#1f2023] text-gray-300 border-[#36383d] hover:bg-[#2a2b2f] hover:text-white'
+                ? 'bg-[#ddbb83]/12 text-[#ddbb83] border-[#ddbb83]/65 font-semibold shadow-[inset_0_-2px_0_#ddbb83]'
+                : 'bg-[#10161e] text-[#a6b2be] border-[rgba(146,165,185,0.16)] hover:bg-[#16202c] hover:border-[rgba(83,209,204,0.38)] hover:text-[#eceae4]'
             }`}
           >
             {mod.tabLabel}
@@ -80,8 +100,54 @@ export default function TopMenuAndTabs({
     </div>
   );
 
+  const menuBtnCls = (name) =>
+    `px-2.5 py-1 rounded-md font-medium text-[11.5px] transition cursor-pointer ${
+      openMenu === name
+        ? 'bg-[#17222f] text-[#53d1cc]'
+        : 'text-[#a6b2be] hover:bg-[#141d28] hover:text-[#eceae4]'
+    }`;
+
+  const dropdownPanelCls =
+    'absolute left-0 top-full mt-1 bg-[#0e1520] border border-[rgba(146,165,185,0.28)] rounded-xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] py-1.5 z-[70]';
+
+  const renderGroupList = (grp) => (
+    <div key={grp} className="mb-1.5 last:mb-0">
+      <div className="px-3 py-1 text-[9.5px] font-mono uppercase tracking-wider text-[#ddbb83] bg-[#0a1018] border-y border-[rgba(146,165,185,0.12)] first:border-t-0">
+        {MODULE_GROUPS[grp]}
+      </div>
+      <div className="py-0.5">
+        {MODULES.filter((m) => m.group === grp).map((m) => {
+          const active = m.id === activeModuleId;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => {
+                onSelectModule(m.id);
+                closeMenus();
+              }}
+              className={`w-full px-3 py-1.5 text-left text-[11.5px] flex items-center justify-between gap-2 transition cursor-pointer ${
+                active
+                  ? 'bg-[#53d1cc]/18 text-[#6edcd8] font-semibold'
+                  : 'text-[#edf2f7] hover:bg-[#172230] hover:text-white'
+              }`}
+            >
+              <span className="truncate">{m.menuLabel}</span>
+              <span className="text-[9.5px] font-mono text-[#94a3b8] shrink-0 max-w-[105px] truncate">
+                {m.standard.split('/')[0].trim()}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
-    <header ref={barRef} className="no-print shrink-0 select-none bg-[#1b1c1e] border-b border-[#34363a]">
+    <header
+      ref={barRef}
+      className="no-print relative z-[60] shrink-0 select-none bg-[#0b1119] border-b border-[rgba(146,165,185,0.18)]"
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -94,40 +160,30 @@ export default function TopMenuAndTabs({
         }}
       />
 
-      {/* Classic Compact Top Desktop Menu Bar */}
-      <div className="px-3 h-8 flex items-center justify-between border-b border-[#2e3034] bg-[#18191b]">
-        <div className="flex items-center gap-1 text-[11.5px]">
-          <div className="flex items-center gap-2 pr-3 mr-1 border-r border-[#33353a]">
-            <Cpu className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="font-bold text-gray-100 tracking-tight whitespace-nowrap">
-              PCB Engineering Toolkit 3D
-            </span>
-          </div>
-
+      {/* Utility Menu Bar */}
+      <div className="px-3 h-9 flex items-center justify-between gap-2 border-b border-[rgba(146,165,185,0.14)] bg-[#0b1119]">
+        <div className="flex items-center gap-1 min-w-0">
           {/* File Menu */}
           <div className="relative">
             <button
               type="button"
+              aria-expanded={openMenu === 'file'}
               onClick={() => toggleMenu('file')}
-              className={`px-2 py-0.5 rounded font-medium transition ${
-                openMenu === 'file'
-                  ? 'bg-[#2c2d30] text-white'
-                  : 'text-gray-300 hover:bg-[#252629] hover:text-white'
-              }`}
+              className={menuBtnCls('file')}
             >
               File
             </button>
             {openMenu === 'file' && (
-              <div className="absolute left-0 top-full mt-0.5 w-56 bg-[#26272a] border border-[#42454b] rounded-md shadow-2xl py-1 z-50">
+              <div className={`${dropdownPanelCls} w-56`}>
                 <button
                   type="button"
                   onClick={() => {
                     onExportJSON();
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <Download className="w-3.5 h-3.5 text-[#53d1cc]" />
                   Export Config (JSON)...
                 </button>
                 <button
@@ -136,22 +192,44 @@ export default function TopMenuAndTabs({
                     fileInputRef.current?.click();
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <Upload className="w-3.5 h-3.5 text-sky-400" />
+                  <Upload className="w-3.5 h-3.5 text-[#ddbb83]" />
                   Import Config (JSON)...
                 </button>
-                <div className="my-1 border-t border-[#3b3d42]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCopyShareLink?.();
+                    closeMenus();
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
+                >
+                  <Link2 className="w-3.5 h-3.5 text-[#53d1cc]" />
+                  Copy Shareable Link (#cfg=)
+                </button>
+                <div className="my-1 border-t border-[rgba(146,165,185,0.16)]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenModal('eda-export');
+                    closeMenus();
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#6edcd8] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <FileCode2 className="w-3.5 h-3.5 text-[#53d1cc]" />
+                  EDA Export Studio (IPC-2581 / Altium / KiCad)
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     onPrint();
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5 text-gray-300" />
-                  Print Engineering Sheet
+                  <Printer className="w-3.5 h-3.5 text-[#ddbb83]" />
+                  Design Sign-Off Report (PDF / HTML)
                 </button>
                 <button
                   type="button"
@@ -159,7 +237,7 @@ export default function TopMenuAndTabs({
                     onResetDefaults();
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-amber-300 hover:bg-amber-500/20 flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#f6c343] hover:bg-[#f6c343]/15 flex items-center gap-2 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset All Defaults
@@ -168,63 +246,44 @@ export default function TopMenuAndTabs({
             )}
           </div>
 
-          {/* Program Function Menu */}
+          {/* Program Function Menu — Clean 2-Column Non-Overflowing Catalog */}
           <div className="relative">
             <button
               type="button"
+              aria-expanded={openMenu === 'function'}
               onClick={() => toggleMenu('function')}
-              className={`px-2 py-0.5 rounded font-medium transition ${
-                openMenu === 'function'
-                  ? 'bg-[#2c2d30] text-white'
-                  : 'text-gray-300 hover:bg-[#252629] hover:text-white'
-              }`}
+              className={menuBtnCls('function')}
             >
               Program Function
             </button>
             {openMenu === 'function' && (
-              <div className="absolute left-0 top-full mt-0.5 w-80 max-h-[80vh] overflow-y-auto bg-[#26272a] border border-[#42454b] rounded-md shadow-2xl py-1 z-50">
-                {['A', 'B', 'C', 'D'].map((grp) => (
-                  <div key={grp} className="mb-1">
-                    <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-gray-400 bg-[#1f2023]">
-                      {MODULE_GROUPS[grp]}
-                    </div>
-                    {MODULES.filter((m) => m.group === grp).map((m) => {
-                      const active = m.id === activeModuleId;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => {
-                            onSelectModule(m.id);
-                            closeMenus();
-                          }}
-                          className={`w-full px-3 py-1.5 text-left text-[12px] flex items-center justify-between gap-2 ${
-                            active
-                              ? 'bg-emerald-600/25 text-emerald-300 font-semibold'
-                              : 'text-gray-200 hover:bg-[#323438] hover:text-white'
-                          }`}
-                        >
-                          <span className="truncate">{m.menuLabel}</span>
-                          <span className="text-[10px] font-mono text-gray-400 shrink-0">
-                            {m.standard.split('/')[0]}
-                          </span>
-                        </button>
-                      );
-                    })}
+              <div
+                className={`${dropdownPanelCls} w-[600px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-52px)] overflow-y-auto !py-0`}
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[rgba(146,165,185,0.16)]">
+                  <div className="py-1.5">
+                    {['A', 'B', 'D'].map((grp) => renderGroupList(grp))}
                   </div>
-                ))}
+                  <div className="py-1.5">
+                    {['C', 'E'].map((grp) => renderGroupList(grp))}
+                  </div>
+                </div>
 
-                <div className="mt-1 pt-1 border-t border-[#3b3d42]">
+                <div className="border-t border-[rgba(146,165,185,0.18)] bg-[#0a1018]">
                   <button
                     type="button"
                     onClick={() => setShowUnsupportedSub((s) => !s)}
-                    className="w-full px-3 py-1.5 text-left text-[12px] text-amber-300 hover:bg-[#323438] flex items-center justify-between"
+                    className="w-full px-3.5 py-2 text-left text-[11.5px] text-[#ddbb83] hover:bg-[#172230] flex items-center justify-between cursor-pointer"
                   >
-                    <span>Unsupported Functions</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <span>Legacy / Unsupported Functions ({UNSUPPORTED_FUNCTIONS.length})</span>
+                    <ChevronRight
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        showUnsupportedSub ? 'rotate-90' : ''
+                      }`}
+                    />
                   </button>
                   {showUnsupportedSub && (
-                    <div className="bg-[#1e1f22] border-t border-[#33353a] py-1">
+                    <div className="border-t border-[rgba(146,165,185,0.14)] py-1 grid grid-cols-1 sm:grid-cols-2 gap-0.5 px-2">
                       {UNSUPPORTED_FUNCTIONS.map((u) => (
                         <button
                           key={u.id}
@@ -233,7 +292,7 @@ export default function TopMenuAndTabs({
                             onOpenModal('unsupported');
                             closeMenus();
                           }}
-                          className="w-full px-4 py-1 text-left text-[11.5px] text-gray-400 hover:text-white hover:bg-[#2c2d30] truncate"
+                          className="px-2 py-1 text-left text-[11px] text-[#94a3b8] hover:text-white hover:bg-[#15202d] rounded truncate cursor-pointer"
                         >
                           • {u.name}
                         </button>
@@ -249,26 +308,23 @@ export default function TopMenuAndTabs({
           <div className="relative">
             <button
               type="button"
+              aria-expanded={openMenu === 'tools'}
               onClick={() => toggleMenu('tools')}
-              className={`px-2 py-0.5 rounded font-medium transition ${
-                openMenu === 'tools'
-                  ? 'bg-[#2c2d30] text-white'
-                  : 'text-gray-300 hover:bg-[#252629] hover:text-white'
-              }`}
+              className={menuBtnCls('tools')}
             >
               Tools
             </button>
             {openMenu === 'tools' && (
-              <div className="absolute left-0 top-full mt-0.5 w-52 bg-[#26272a] border border-[#42454b] rounded-md shadow-2xl py-1 z-50">
+              <div className={`${dropdownPanelCls} w-52`}>
                 <button
                   type="button"
                   onClick={() => {
                     onOpenModal('calculator');
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <Calculator className="w-3.5 h-3.5 text-emerald-400" />
+                  <Calculator className="w-3.5 h-3.5 text-[#53d1cc]" />
                   Calculator
                 </button>
                 <button
@@ -277,21 +333,21 @@ export default function TopMenuAndTabs({
                     onOpenModal('ascii');
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <FileCode2 className="w-3.5 h-3.5 text-sky-400" />
+                  <FileCode2 className="w-3.5 h-3.5 text-[#6edcd8]" />
                   ASCII Editor
                 </button>
-                <div className="my-1 border-t border-[#3b3d42]" />
+                <div className="my-1 border-t border-[rgba(146,165,185,0.16)]" />
                 <button
                   type="button"
                   onClick={() => {
                     onOpenModal('options');
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#ddbb83]" />
                   Program Options
                 </button>
               </div>
@@ -302,27 +358,24 @@ export default function TopMenuAndTabs({
           <div className="relative">
             <button
               type="button"
+              aria-expanded={openMenu === 'help'}
               onClick={() => toggleMenu('help')}
-              className={`px-2 py-0.5 rounded font-medium transition ${
-                openMenu === 'help'
-                  ? 'bg-[#2c2d30] text-white'
-                  : 'text-gray-300 hover:bg-[#252629] hover:text-white'
-              }`}
+              className={menuBtnCls('help')}
             >
               Help
             </button>
             {openMenu === 'help' && (
-              <div className="absolute left-0 top-full mt-0.5 w-56 bg-[#26272a] border border-[#42454b] rounded-md shadow-2xl py-1 z-50">
+              <div className={`${dropdownPanelCls} w-56`}>
                 <button
                   type="button"
                   onClick={() => {
                     onOpenModal('help');
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
-                  IPC Formulas & Help
+                  <BookOpen className="w-3.5 h-3.5 text-[#53d1cc]" />
+                  IPC Formulas &amp; Help
                 </button>
                 <button
                   type="button"
@@ -330,9 +383,9 @@ export default function TopMenuAndTabs({
                     onOpenModal('about');
                     closeMenus();
                   }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] text-gray-200 hover:bg-emerald-600/25 hover:text-white flex items-center gap-2"
+                  className="w-full px-3 py-1.5 text-left text-[12px] text-[#edf2f7] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer"
                 >
-                  <HelpCircle className="w-3.5 h-3.5 text-sky-400" />
+                  <HelpCircle className="w-3.5 h-3.5 text-[#ddbb83]" />
                   About PCB Toolkit 3D
                 </button>
               </div>
@@ -340,16 +393,72 @@ export default function TopMenuAndTabs({
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-2 text-[10.5px] font-mono text-gray-400">
-          <span>IPC-2152 · IPC-2141A · IPC-2221B · IPC-2316</span>
+        {/* v5.1 Quick Productivity Toolbar: Command Palette (Ctrl+K), A/B Compare, Share Link */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onOpenModal('command-palette')}
+            title="Jump to any of 25 calculators or actions (Ctrl+K / Cmd+K)"
+            className="px-2 py-0.5 rounded-md bg-[#111924] border border-[rgba(146,165,185,0.22)] hover:border-[#53d1cc]/60 text-[11px] text-[#cbd5e1] hover:text-white flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Search className="w-3 h-3 text-[#53d1cc]" />
+            <span className="hidden md:inline">Jump to Module</span>
+            <kbd className="px-1 py-0.2 rounded bg-[#0a1018] border border-slate-700 text-[9.5px] font-mono text-[#94a3b8]">
+              ⌘K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onPinDesignA?.()}
+            title="Pin current module inputs & results as Baseline Design A"
+            className="px-2 py-0.5 rounded-md bg-[#111924] border border-[rgba(146,165,185,0.22)] hover:border-[#ddbb83]/60 text-[11px] font-mono text-[#ddbb83] hover:text-white flex items-center gap-1 transition cursor-pointer"
+          >
+            <span>{hasDesignA ? 'Re-Pin A' : 'Pin A'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenModal('ab-compare')}
+            title="Compare Baseline Design A vs current Live Design B side-by-side"
+            className={`px-2 py-0.5 rounded-md border text-[11px] flex items-center gap-1 transition cursor-pointer ${
+              hasDesignA
+                ? 'bg-[#53d1cc]/15 border-[#53d1cc]/55 text-[#6edcd8] hover:bg-[#53d1cc]/25'
+                : 'bg-[#111924] border-[rgba(146,165,185,0.22)] text-[#94a3b8] hover:text-white'
+            }`}
+          >
+            <GitCompare className="w-3 h-3" />
+            <span className="hidden sm:inline">A/B Compare</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenModal('eda-export')}
+            title="Export Stackup & DRC Rules to IPC-2581C, Altium .stackupx, KiCad .kicad_dru, or CSV BOM"
+            className="px-2 py-0.5 rounded-md bg-[#111924] border border-[rgba(221,187,131,0.35)] hover:border-[#ddbb83]/80 text-[11px] font-mono text-[#ddbb83] hover:text-white flex items-center gap-1 transition cursor-pointer"
+          >
+            <FileCode2 className="w-3 h-3" />
+            <span className="hidden xl:inline">EDA Export</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onCopyShareLink?.()}
+            title="Copy shareable URL (#cfg=...) containing active module configuration"
+            className="px-2 py-0.5 rounded-md bg-[#111924] border border-[rgba(146,165,185,0.22)] hover:border-[#53d1cc]/60 text-[11px] text-[#cbd5e1] hover:text-white flex items-center gap-1 transition cursor-pointer"
+          >
+            <Link2 className="w-3 h-3 text-[#53d1cc]" />
+            <span className="hidden lg:inline">Share</span>
+          </button>
         </div>
       </div>
 
-      {/* Compact 3-Row Synchronized 19-Module Tab Bar (5 + 7 + 7) */}
-      <div className="px-2.5 py-1.5 bg-[#1e1f22] flex flex-col gap-1">
+      {/* Compact 4-Row Synchronized 25-Module Tab Bar (5 + 7 + 7 + 6) */}
+      <div className="px-3 py-1.5 bg-[#0d1117] flex flex-col gap-1">
         {renderTabRow(row1, 1)}
         {renderTabRow(row2, 2)}
         {renderTabRow(row3, 3)}
+        {row4.length > 0 && renderTabRow(row4, 4)}
       </div>
     </header>
   );

@@ -1,10 +1,12 @@
 export {
+  applyTrapezoidalEtch,
   calcBandwidth,
   calcConductorImpedance,
   calcConductorProperties,
   calcDifferentialPairs,
   calcErEffective,
   calcWavelength,
+  computeImpedanceTolerance3Sigma,
   hammerstadJensenMicrostrip,
 } from './signalIntegrity.js';
 
@@ -32,3 +34,69 @@ export {
   OHMS_SUBTABS,
   AWG_CHOICES,
 } from './circuitsConv.js';
+
+export {
+  calcExtStackupPlanner,
+  buildDefaultStackupLayers,
+  analyzeStackupSymmetry,
+  evalTransmissionImpedance,
+  EXT_STACKUP_PLANNER_SCHEMA,
+} from './ext_stackup_planner.js';
+
+export {
+  calcExtViaStitching,
+  EXT_VIA_STITCHING_SCHEMA,
+} from './ext_via_stitching.js';
+
+export {
+  calcExtDfmMaskRing,
+  IPC_DFM_CLASSES,
+  SMD_PACKAGE_PRESETS,
+  EXT_DFM_MASK_RING_SCHEMA,
+} from './ext_dfm_mask_ring.js';
+
+export {
+  calcExtLossRoughness,
+  ROUGHNESS_FOIL_PRESETS,
+  EXT_LOSS_ROUGHNESS_SCHEMA,
+} from './ext_loss_roughness.js';
+
+export {
+  calcExtIecCreepage,
+  IEC_STANDARD_MODES,
+  IEC_OVC_OPTIONS,
+  IEC_INSULATION_TYPES,
+  IEC_POLLUTION_DEGREES,
+  IEC_FIELD_CONDITIONS,
+  IEC_BARRIER_TYPES,
+  IEC_COATING_OPTIONS,
+  IEC_CTI_GROUPS,
+  IEC_GROOVE_X_MM,
+  IEC_PRESETS,
+  EXT_IEC_CREEPAGE_SCHEMA,
+} from './ext_iec_creepage.js';
+
+export {
+  calcExtStencilSpi,
+  APERTURE_SHAPES,
+  STENCIL_TECH_OPTIONS,
+  POWDER_TYPES,
+  SMT_COMPONENT_PRESETS,
+  EXT_STENCIL_SPI_SCHEMA,
+} from './ext_stencil_spi.js';
+
+import { EXT_STACKUP_PLANNER_SCHEMA } from './ext_stackup_planner.js';
+import { EXT_VIA_STITCHING_SCHEMA } from './ext_via_stitching.js';
+import { EXT_DFM_MASK_RING_SCHEMA } from './ext_dfm_mask_ring.js';
+import { EXT_LOSS_ROUGHNESS_SCHEMA } from './ext_loss_roughness.js';
+import { EXT_IEC_CREEPAGE_SCHEMA } from './ext_iec_creepage.js';
+import { EXT_STENCIL_SPI_SCHEMA } from './ext_stencil_spi.js';
+
+export const EXT_LLM_TOOL_SCHEMAS = [
+  EXT_STACKUP_PLANNER_SCHEMA,
+  EXT_VIA_STITCHING_SCHEMA,
+  EXT_DFM_MASK_RING_SCHEMA,
+  EXT_LOSS_ROUGHNESS_SCHEMA,
+  EXT_IEC_CREEPAGE_SCHEMA,
+  EXT_STENCIL_SPI_SCHEMA,
+];

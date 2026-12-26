@@ -14,7 +14,7 @@ import {
 import { RadioOption } from './FieldWidgets.jsx';
 
 /**
- * Full-Height Left CAD Rail — Zero Empty Gaps at Any Resolution:
+ * Full-Height Left CAD Rail — SMTInsider Circuit Theme:
  * 1) Global Options Form (shrink-0)
  * 2) Live Telemetry 6-Tile Matrix immediately below Solve!/Print (shrink-0)
  * 3) Active Stack-up & Material Summary Card stretching cleanly to the bottom (flex-1)
@@ -62,28 +62,26 @@ export default function OptionsSidebar({
   const relTone = kpiSummary?.release?.tone;
   const relDot =
     relTone === 'red'
-      ? 'bg-red-400'
+      ? 'bg-[#f44336]'
       : relTone === 'amber'
-      ? 'bg-amber-400'
-      : 'bg-emerald-400';
+      ? 'bg-[#ff9800]'
+      : 'bg-[#4caf50]';
   const relColor =
     relTone === 'red'
-      ? 'text-red-400'
+      ? 'text-[#f44336]'
       : relTone === 'amber'
-      ? 'text-amber-400'
-      : 'text-emerald-400';
+      ? 'text-[#f6c343]'
+      : 'text-[#4caf50]';
 
   const telemetryItems = (kpiSummary?.metrics || []).slice(0, 6);
 
   return (
-    <aside className="no-print w-full lg:w-[258px] xl:w-[268px] shrink-0 lg:h-full flex flex-col bg-[#202124] border-b lg:border-b-0 lg:border-r border-[#34363a] overflow-y-auto">
-      {/* 1. Global Options Form (tight, zero gap below Solve!) */}
+    <aside className="no-print w-full lg:w-[258px] xl:w-[268px] shrink-0 lg:h-full flex flex-col bg-[#0e141c]/95 border-b lg:border-b-0 lg:border-r border-[rgba(146,165,185,0.18)] overflow-y-auto">
+      {/* 1. Global Options Form */}
       <div className="shrink-0 p-2.5 flex flex-col gap-2.5">
-        <div className="flex items-center justify-between pb-1.5 border-b border-[#383a3e]">
-          <span className="text-[11.5px] font-bold text-gray-100 uppercase tracking-wider">
-            Global Options
-          </span>
-          <span className="font-mono text-[10px] text-emerald-400">
+        <div className="flex items-center justify-between pb-1.5 border-b border-[rgba(146,165,185,0.16)]">
+          <span className="smt-kicker">Global Options</span>
+          <span className="font-mono text-[10px] text-[#53d1cc]">
             Cu: {totalCuText}
           </span>
         </div>
@@ -96,10 +94,10 @@ export default function OptionsSidebar({
               type="button"
               disabled={!showUnits}
               onClick={() => onChangeGlobal({ units: u })}
-              className={`py-1 px-2 rounded text-[11.5px] font-semibold border transition ${
+              className={`py-1 px-2 rounded-lg text-[11.5px] font-semibold border transition ${
                 globalOpts.units === u
-                  ? 'bg-emerald-600/25 border-emerald-500 text-emerald-300'
-                  : 'bg-[#1c1d1f] border-[#42454b] text-gray-300 hover:text-white'
+                  ? 'bg-[#53d1cc]/15 border-[#53d1cc]/70 text-[#6edcd8]'
+                  : 'bg-[#070b11] border-[rgba(146,165,185,0.2)] text-[#a6b2be] hover:text-white hover:border-[rgba(146,165,185,0.38)]'
               } ${!showUnits ? 'opacity-45 cursor-not-allowed' : ''}`}
             >
               {u}
@@ -108,8 +106,8 @@ export default function OptionsSidebar({
         </div>
 
         {/* Substrate + Er / Tg */}
-        <div className="flex flex-col gap-1.5 pt-2 border-t border-[#323438]">
-          <label className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+        <div className="flex flex-col gap-1.5 pt-2 border-t border-[rgba(146,165,185,0.14)]">
+          <label className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8]">
             Substrate Material
           </label>
           <select
@@ -129,7 +127,7 @@ export default function OptionsSidebar({
 
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-0.5">
-              <label className="text-[10px] text-gray-400">Dielectric Er</label>
+              <label className="text-[10px] text-[#94a3b8]">Dielectric Er</label>
               <input
                 type="number"
                 step="0.05"
@@ -148,7 +146,7 @@ export default function OptionsSidebar({
             </div>
 
             <div className="flex flex-col gap-0.5">
-              <label className="text-[10px] text-gray-400">Glass Tg (°C)</label>
+              <label className="text-[10px] text-[#94a3b8]">Glass Tg (°C)</label>
               <input
                 type="number"
                 step="5"
@@ -169,10 +167,10 @@ export default function OptionsSidebar({
         </div>
 
         {/* Copper, Plating & Plane Thickness */}
-        <div className="flex flex-col gap-1.5 pt-2 border-t border-[#323438]">
+        <div className="flex flex-col gap-1.5 pt-2 border-t border-[rgba(146,165,185,0.14)]">
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-0.5">
-              <label className="text-[10px] text-gray-400">Base Copper</label>
+              <label className="text-[10px] text-[#94a3b8]">Base Copper</label>
               <select
                 value={globalOpts.baseCopperId}
                 disabled={!showCopper}
@@ -190,7 +188,7 @@ export default function OptionsSidebar({
             </div>
 
             <div className="flex flex-col gap-0.5">
-              <label className="text-[10px] text-gray-400">Plating</label>
+              <label className="text-[10px] text-[#94a3b8]">Plating</label>
               <select
                 value={globalOpts.platingId}
                 disabled={!showPlating}
@@ -209,7 +207,7 @@ export default function OptionsSidebar({
           </div>
 
           <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] text-gray-400">Plane Thickness</label>
+            <label className="text-[10px] text-[#94a3b8]">Plane Thickness</label>
             <select
               value={globalOpts.planeThicknessId}
               disabled={!showPlane}
@@ -228,9 +226,9 @@ export default function OptionsSidebar({
         </div>
 
         {/* Temperatures */}
-        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#323438]">
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[rgba(146,165,185,0.14)]">
           <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] text-gray-400">Temp Rise (°C)</label>
+            <label className="text-[10px] text-[#94a3b8]">Temp Rise (°C)</label>
             <input
               type="number"
               step="1"
@@ -246,13 +244,13 @@ export default function OptionsSidebar({
                 !showTemps ? 'opacity-45 cursor-not-allowed' : ''
               }`}
             />
-            <span className="font-mono text-[9.5px] text-gray-400">
+            <span className="font-mono text-[9.5px] text-[#94a3b8]">
               ΔT = {formatNum(dtF, 1, sep)} °F
             </span>
           </div>
 
           <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] text-gray-400">Ambient (°C)</label>
+            <label className="text-[10px] text-[#94a3b8]">Ambient (°C)</label>
             <input
               type="number"
               step="1"
@@ -268,7 +266,7 @@ export default function OptionsSidebar({
                 !showTemps ? 'opacity-45 cursor-not-allowed' : ''
               }`}
             />
-            <span className="font-mono text-[9.5px] text-gray-400">
+            <span className="font-mono text-[9.5px] text-[#94a3b8]">
               Ta = {formatNum(taF, 1, sep)} °F
             </span>
           </div>
@@ -276,8 +274,8 @@ export default function OptionsSidebar({
 
         {/* Contextual Controls */}
         {showLayer && (
-          <div className="pt-2 border-t border-[#323438] flex flex-col gap-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+          <div className="pt-2 border-t border-[rgba(146,165,185,0.14)] flex flex-col gap-1">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8]">
               Conductor Layer
             </span>
             <div className="flex flex-col gap-1">
@@ -295,8 +293,8 @@ export default function OptionsSidebar({
         )}
 
         {showPassive && (
-          <div className="pt-2 border-t border-[#323438] flex flex-col gap-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+          <div className="pt-2 border-t border-[rgba(146,165,185,0.14)] flex flex-col gap-1">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8]">
               Passive Circuit
             </span>
             <div className="flex gap-3">
@@ -314,8 +312,8 @@ export default function OptionsSidebar({
         )}
 
         {showViaOpts && (
-          <div className="pt-2 border-t border-[#323438] flex flex-col gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+          <div className="pt-2 border-t border-[rgba(146,165,185,0.14)] flex flex-col gap-1.5">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8]">
               Via Property Selection
             </span>
             <div className="flex flex-col gap-1">
@@ -329,7 +327,7 @@ export default function OptionsSidebar({
                 />
               ))}
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 pt-1">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] pt-1">
               Layer Set
             </span>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -346,8 +344,8 @@ export default function OptionsSidebar({
           </div>
         )}
 
-        {/* Solve! & Print */}
-        <div className="pt-2 border-t border-[#323438] grid grid-cols-2 gap-2">
+        {/* Solve! (Warm Gold SMTInsider CTA) & Print */}
+        <div className="pt-2 border-t border-[rgba(146,165,185,0.14)] grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onSolve}
@@ -367,11 +365,11 @@ export default function OptionsSidebar({
         </div>
       </div>
 
-      {/* 2. Live Telemetry Immediately Under Solve! (Zero gap!) */}
-      <div className="shrink-0 p-2.5 border-t border-[#34363a] bg-[#1a1b1e] flex flex-col gap-2">
+      {/* 2. Live Telemetry Immediately Under Solve! */}
+      <div className="shrink-0 p-2.5 border-t border-[rgba(146,165,185,0.16)] bg-[#0b1119] flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-400">
-            <Activity className="w-3 h-3 text-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-[#a6b2be]">
+            <Activity className="w-3 h-3 text-[#53d1cc]" />
             Live Telemetry
           </span>
           <span className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold ${relColor}`}>
@@ -384,18 +382,18 @@ export default function OptionsSidebar({
           {telemetryItems.map((m, idx) => {
             const valCls =
               m.tone === 'red'
-                ? 'text-red-400'
+                ? 'text-[#f44336]'
                 : m.tone === 'amber'
-                ? 'text-amber-300'
+                ? 'text-[#f6c343]'
                 : m.tone === 'green'
-                ? 'text-emerald-400'
-                : 'text-gray-100';
+                ? 'text-[#53d1cc]'
+                : 'text-[#edf2f7]';
             return (
               <div
                 key={`${m.label}-${idx}`}
-                className="bg-[#232428] border border-[#34363b] rounded px-2 py-1 flex flex-col min-w-0"
+                className="bg-[#111820] border border-[rgba(146,165,185,0.15)] rounded-lg px-2 py-1 flex flex-col min-w-0"
               >
-                <span className="text-[9px] font-mono uppercase tracking-wider text-gray-400 truncate">
+                <span className="text-[9px] font-mono uppercase tracking-wider text-[#94a3b8] truncate">
                   {m.label}
                 </span>
                 <span className={`text-[11.5px] font-mono font-bold tabular-nums truncate ${valCls}`}>
@@ -407,52 +405,52 @@ export default function OptionsSidebar({
         </div>
       </div>
 
-      {/* 3. Active Stack-up & Propagation Spec Dock — dense live CAD data, zero internal void */}
-      <div className="flex-1 p-2.5 border-t border-[#34363a] bg-[#17181b] flex flex-col gap-2">
-        <div className="flex items-center justify-between pb-1 border-b border-[#2b2d33]">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-400">
-            <Layers className="w-3 h-3 text-sky-400" />
+      {/* 3. Active Stack-up & Propagation Spec Dock */}
+      <div className="flex-1 p-2.5 border-t border-[rgba(146,165,185,0.16)] bg-[#090e15] flex flex-col gap-2">
+        <div className="flex items-center justify-between pb-1 border-b border-[rgba(146,165,185,0.14)]">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-[#a6b2be]">
+            <Layers className="w-3 h-3 text-[#ddbb83]" />
             Stack-up &amp; Laminate Spec
           </span>
-          <span className="font-mono text-[9.5px] text-emerald-400">{globalOpts.units}</span>
+          <span className="font-mono text-[9.5px] text-[#53d1cc]">{globalOpts.units}</span>
         </div>
 
         <div className="flex flex-col gap-1 text-[10.5px] font-mono">
-          <div className="flex items-center justify-between border-b border-[#25272c] pb-1">
-            <span className="text-gray-400">Laminate</span>
-            <span className="text-gray-200 truncate max-w-[138px]">{globalOpts.substrateId}</span>
+          <div className="flex items-center justify-between border-b border-[rgba(146,165,185,0.1)] pb-1">
+            <span className="text-[#94a3b8]">Laminate</span>
+            <span className="text-[#edf2f7] truncate max-w-[138px]">{globalOpts.substrateId}</span>
           </div>
-          <div className="flex items-center justify-between border-b border-[#25272c] pb-1">
-            <span className="text-gray-400">Dk / Df / Tg</span>
-            <span className="text-gray-200">
+          <div className="flex items-center justify-between border-b border-[rgba(146,165,185,0.1)] pb-1">
+            <span className="text-[#94a3b8]">Dk / Df / Tg</span>
+            <span className="text-[#edf2f7]">
               {formatNum(globalOpts.er, 2, sep)} / {globalOpts.df ?? 0.02} / {globalOpts.tg}°C
             </span>
           </div>
-          <div className="flex items-center justify-between border-b border-[#25272c] pb-1">
-            <span className="text-gray-400">Copper Finish</span>
-            <span className="text-emerald-400">{totalCuText}</span>
+          <div className="flex items-center justify-between border-b border-[rgba(146,165,185,0.1)] pb-1">
+            <span className="text-[#94a3b8]">Copper Finish</span>
+            <span className="text-[#53d1cc]">{totalCuText}</span>
           </div>
-          <div className="flex items-center justify-between border-b border-[#25272c] pb-1">
-            <span className="text-gray-400">Temp Budget</span>
-            <span className="text-amber-300">
+          <div className="flex items-center justify-between border-b border-[rgba(146,165,185,0.1)] pb-1">
+            <span className="text-[#94a3b8]">Temp Budget</span>
+            <span className="text-[#ddbb83]">
               Ta {globalOpts.ambientTempC}° + Δ{globalOpts.tempRiseC}° = {globalOpts.ambientTempC + globalOpts.tempRiseC}°C
             </span>
           </div>
-          <div className="flex items-center justify-between border-b border-[#25272c] pb-1">
-            <span className="text-gray-400">Bulk tpd (√Er/c)</span>
-            <span className="text-sky-300">
-              {formatNum((Math.sqrt(Math.max(1, globalOpts.er)) / 0.01180285), 1, sep)} ps/in
+          <div className="flex items-center justify-between border-b border-[rgba(146,165,185,0.1)] pb-1">
+            <span className="text-[#94a3b8]">Bulk tpd (√Er/c)</span>
+            <span className="text-[#6edcd8]">
+              {formatNum(Math.sqrt(Math.max(1, globalOpts.er)) / 0.01180285, 1, sep)} ps/in
             </span>
           </div>
-          <div className="flex items-center justify-between border-b border-[#25272c] pb-1">
-            <span className="text-gray-400">Phase Vel (vp)</span>
-            <span className="text-gray-200">
+          <div className="flex items-center justify-between border-b border-[rgba(146,165,185,0.1)] pb-1">
+            <span className="text-[#94a3b8]">Phase Vel (vp)</span>
+            <span className="text-[#edf2f7]">
               {formatNum(299.792 / Math.sqrt(Math.max(1, globalOpts.er)), 1, sep)} mm/ns
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-gray-400">Reference Std</span>
-            <span className="text-gray-300 truncate max-w-[138px]">{activeModule?.standard}</span>
+            <span className="text-[#94a3b8]">Reference Std</span>
+            <span className="text-[#ddbb83] truncate max-w-[138px]">{activeModule?.standard}</span>
           </div>
         </div>
       </div>

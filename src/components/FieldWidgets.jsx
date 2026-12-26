@@ -2,20 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { formatNum } from '../engine/units.js';
 
 /**
- * Compact Graphite CAD GroupBox Container
+ * SMTInsider Circuit-Theme GroupBox Container
  */
 export function GroupBox({ title, badge, children, className = '', headerRight = null }) {
   const stretch = className.includes('flex-1');
   return (
-    <div className={`smt-card p-3 ${className}`}>
+    <div className={`smt-card p-3.5 ${className}`}>
       {(title || headerRight || badge) && (
-        <div className="shrink-0 flex items-center justify-between gap-2 pb-1.5 mb-2.5 border-b border-[#3c3e42]">
+        <div className="shrink-0 flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-[rgba(146,165,185,0.16)]">
           <div className="flex items-center gap-2 min-w-0">
             <span className="smt-section-title truncate">{title}</span>
             {badge && (
-              <span className="font-mono text-[10px] text-emerald-300 bg-[#1c1d1f] border border-[#3c3e42] px-1.5 py-0.5 rounded shrink-0">
-                {badge}
-              </span>
+              <span className="smt-gold-badge px-2 py-0.5 shrink-0">{badge}</span>
             )}
           </div>
           {headerRight}
@@ -56,12 +54,12 @@ export function NumField({
       {(label || hint) && (
         <div className="flex items-center justify-between gap-1.5">
           {label && (
-            <label className="text-[11px] text-gray-300 font-medium leading-tight truncate">
+            <label className="text-[11px] text-[#a6b2be] font-medium leading-tight truncate">
               {label}
             </label>
           )}
           {hint && (
-            <span className="text-[9.5px] font-mono text-amber-300 shrink-0">{hint}</span>
+            <span className="text-[9.5px] font-mono text-[#ddbb83] shrink-0">{hint}</span>
           )}
         </div>
       )}
@@ -91,11 +89,17 @@ export function NumField({
             if (Number.isFinite(v)) onChange(v);
           }}
           className={`smt-input w-full px-2 py-1 text-[12px] ${
-            unit ? 'pr-12' : ''
+            unit
+              ? unit.length <= 2
+                ? 'pr-8'
+                : unit.length <= 4
+                ? 'pr-10'
+                : 'pr-12'
+              : ''
           } ${disabled ? 'opacity-45 cursor-not-allowed' : ''}`}
         />
         {unit && (
-          <span className="pointer-events-none absolute right-2 text-[10px] font-mono text-gray-400">
+          <span className="pointer-events-none absolute right-2 text-[10px] font-mono text-[#94a3b8]">
             {unit}
           </span>
         )}
@@ -118,7 +122,7 @@ export function SelectField({
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       {label && (
-        <label className="text-[11px] text-gray-300 font-medium leading-tight">
+        <label className="text-[11px] text-[#a6b2be] font-medium leading-tight">
           {label}
         </label>
       )}
@@ -126,7 +130,7 @@ export function SelectField({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={`smt-input w-full px-2 py-1 text-[12px] ${
+        className={`smt-input w-full px-2.5 py-1 text-[12px] ${
           disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'
         }`}
       >
@@ -147,7 +151,7 @@ export function SelectField({
 }
 
 /**
- * Compact Engineering Readout Field
+ * Compact Engineering Readout Field — SMTInsider Signal Teal & Semantic Colors
  */
 export function ReadoutField({
   label,
@@ -174,40 +178,44 @@ export function ReadoutField({
 
   const valueColor =
     warn || highlight === 'amber'
-      ? 'text-amber-400'
+      ? 'text-[#f6c343]'
       : highlight === 'red' || highlight === 'danger'
-      ? 'text-red-400'
+      ? 'text-[#f44336]'
       : highlight === 'emerald' || highlight === 'green' || highlight === true
-      ? 'text-emerald-400'
+      ? 'text-[#53d1cc]'
       : highlight === 'violet' || highlight === 'purple'
-      ? 'text-violet-400'
+      ? 'text-[#a78bfa]'
       : highlight === 'cyan' || highlight === 'teal'
-      ? 'text-sky-400'
+      ? 'text-[#6edcd8]'
       : highlight === 'gold'
-      ? 'text-amber-300'
-      : 'text-gray-100';
+      ? 'text-[#ddbb83]'
+      : 'text-[#edf2f7]';
 
   return (
     <div className={`flex flex-col gap-0.5 ${className}`}>
       {label && (
-        <span className="text-[10.5px] text-gray-400 font-medium leading-tight truncate">
+        <span className="text-[10.5px] text-[#94a3b8] font-medium leading-tight truncate">
           {label}
         </span>
       )}
       <div
-        className={`smt-readout px-2 py-1 text-[12px] flex items-center justify-between gap-2 ${
+        className={`smt-readout px-2 py-1 text-[11.5px] flex items-center justify-between gap-1.5 ${
           warn || highlight === 'amber'
-            ? 'border-amber-500/50'
+            ? 'border-[#ff9800]/50'
             : highlight === 'red'
-            ? 'border-red-500/60'
+            ? 'border-[#f44336]/60'
             : highlight === 'emerald' || highlight === 'green' || highlight === true
-            ? 'border-emerald-500/40'
+            ? 'border-[#53d1cc]/40'
+            : highlight === 'gold'
+            ? 'border-[#ddbb83]/45'
             : ''
         }`}
       >
-        <span className={`truncate ${valueColor}`}>{display}</span>
+        <span className={`truncate ${valueColor}`} title={typeof display === 'string' ? display : undefined}>
+          {display}
+        </span>
         {unit && (
-          <span className="text-[10px] font-mono text-gray-400 shrink-0">{unit}</span>
+          <span className="text-[9.5px] font-mono text-[#94a3b8] shrink-0">{unit}</span>
         )}
       </div>
     </div>
@@ -222,10 +230,10 @@ export function RadioOption({ checked, onChange, label, name, disabled = false }
     <label
       className={`inline-flex items-center gap-1.5 text-[11.5px] select-none ${
         disabled
-          ? 'opacity-45 cursor-not-allowed text-gray-500'
+          ? 'opacity-45 cursor-not-allowed text-slate-500'
           : checked
-          ? 'cursor-pointer text-white font-semibold'
-          : 'cursor-pointer text-gray-300 hover:text-white'
+          ? 'cursor-pointer text-[#eceae4] font-semibold'
+          : 'cursor-pointer text-[#a6b2be] hover:text-white'
       }`}
     >
       <input
@@ -256,7 +264,7 @@ export function RadioList({
   const isRow = horizontal || inline;
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      {label && <span className="text-[11px] text-gray-300 font-medium">{label}</span>}
+      {label && <span className="text-[11px] text-[#a6b2be] font-medium">{label}</span>}
       <div className={isRow ? 'flex flex-wrap gap-x-3.5 gap-y-1.5' : 'flex flex-col gap-1.5'}>
         {options.map((opt) => {
           const val = typeof opt === 'string' ? opt : opt.value;
@@ -291,9 +299,9 @@ export function SliderField({
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-gray-300 font-medium">{label}</span>
+        <span className="text-[#a6b2be] font-medium">{label}</span>
         {displayText && (
-          <span className="font-mono text-[11px] text-emerald-400 font-semibold tabular-nums">
+          <span className="font-mono text-[11px] text-[#53d1cc] font-semibold tabular-nums">
             {displayText}
           </span>
         )}
@@ -308,7 +316,7 @@ export function SliderField({
           const v = parseFloat(e.target.value);
           if (Number.isFinite(v)) onChange(v);
         }}
-        className="smt-range w-full h-1.5 rounded bg-[#1c1d1f] cursor-pointer"
+        className="smt-range w-full h-1.5 rounded bg-[#070b11] cursor-pointer"
       />
     </div>
   );
@@ -320,7 +328,7 @@ export function SliderField({
 export function ToggleSwitch({ checked, onChange, label, className = '' }) {
   return (
     <label
-      className={`inline-flex items-center gap-2 cursor-pointer select-none text-[11.5px] text-gray-200 hover:text-white ${className}`}
+      className={`inline-flex items-center gap-2 cursor-pointer select-none text-[11.5px] text-[#eceae4] hover:text-white ${className}`}
     >
       <input
         type="checkbox"

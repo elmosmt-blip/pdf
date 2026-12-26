@@ -22,6 +22,7 @@ import {
   toDisplaySmallLen,
 } from '../../engine/units.js';
 import { SPACING_CATEGORIES, calcViaProperties } from '../../engine/calculators/index.js';
+import { FabPresetStrip } from '../FabPresetStrip.jsx';
 import {
   GroupBox,
   NumField,
@@ -110,7 +111,7 @@ export function ViaPropertiesTab({ inputs, result, globalOpts, programOpts, onCh
           </div>
 
           {isStubMode && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-[#232427] border border-amber-500/40 rounded p-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-[#10161e] border border-amber-500/40 rounded p-2.5">
               <NumField
                 label="Unused Via Stub Length"
                 value={Number(toDisplaySmallLen(inputs.stubLengthMils, units).toFixed(3))}
@@ -129,9 +130,9 @@ export function ViaPropertiesTab({ inputs, result, globalOpts, programOpts, onCh
             </div>
           )}
 
-          <div className="flex items-center justify-between text-[10.5px] text-slate-400 border-b border-[#3c3e42] pb-1 gap-2 flex-wrap">
+          <div className="flex items-center justify-between text-[10.5px] text-slate-400 border-b border-[rgba(146,165,185,0.18)] pb-1 gap-2 flex-wrap">
             <span>IPC-2152 w/ modifiers ({globalOpts.viaLayerSet})</span>
-            <span className="font-mono text-emerald-400">
+            <span className="font-mono text-[#53d1cc]">
               C = 1.41·Er·T·D1/(D2−D1) · L = 5.08·h·[ln(4h/d)+1]
             </span>
           </div>
@@ -193,26 +194,26 @@ export function ViaPropertiesTab({ inputs, result, globalOpts, programOpts, onCh
             />
           </div>
 
-          <div className="flex-1 min-h-[165px] w-full bg-[#1c1d1f] border border-[#35373b] rounded p-2 flex flex-col">
+          <div className="flex-1 min-h-[165px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded p-2 flex flex-col">
             <div className="shrink-0 flex items-center justify-between text-[10px] font-mono text-gray-400 mb-1">
               <span>Via Impedance (Ω) &amp; Current (A) vs Hole Diameter ({sUnit})</span>
-              <span className="text-emerald-400">Active Drill: {formatNum(toDisplaySmallLen(inputs.holeDiamMils, units), units === 'Metric' ? 2 : 0, sep)} {sUnit}</span>
+              <span className="text-[#53d1cc]">Active Drill: {formatNum(toDisplaySmallLen(inputs.holeDiamMils, units), units === 'Metric' ? 2 : 0, sep)} {sUnit}</span>
             </div>
             <div className="relative flex-1 min-h-[135px] w-full">
               <div className="absolute inset-0">
                 <ResponsiveContainer width="100%" height="100%">
               <LineChart data={sweepData} margin={{ top: 4, right: 12, left: -14, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2f3238" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(146,165,185,0.14)" />
                 <XAxis dataKey="drill" tick={{ fill: '#9ca3af', fontSize: 10 }} />
                 <YAxis yAxisId="left" tick={{ fill: '#5fd4cf', fontSize: 10 }} />
                 <YAxis yAxisId="right" orientation="right" tick={{ fill: '#34d399', fontSize: 10 }} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#1f2023', borderColor: '#45484f', fontSize: 11 }}
+                  contentStyle={{ backgroundColor: '#10161e', borderColor: 'rgba(146,165,185,0.28)', fontSize: 11 }}
                   labelFormatter={(l) => `Drill: ${l} ${sUnit}`}
                 />
-                <ReferenceLine yAxisId="left" y={50} stroke="#e69f28" strokeDasharray="4 4" />
-                <Line yAxisId="left" type="monotone" dataKey="z0" name="Z0 (Ω)" stroke="#5fd4cf" strokeWidth={2} dot={{ r: 2.5 }} />
-                <Line yAxisId="right" type="monotone" dataKey="amps" name="Current (A)" stroke="#34d399" strokeWidth={2} dot={{ r: 2.5 }} />
+                <ReferenceLine yAxisId="left" y={50} stroke="#ddbb83" strokeDasharray="4 4" />
+                <Line yAxisId="left" type="monotone" dataKey="z0" name="Z0 (Ω)" stroke="#53d1cc" strokeWidth={2} dot={{ r: 2.5 }} />
+                <Line yAxisId="right" type="monotone" dataKey="amps" name="Current (A)" stroke="#ddbb83" strokeWidth={2} dot={{ r: 2.5 }} />
               </LineChart>
             </ResponsiveContainer>
               </div>
@@ -310,7 +311,7 @@ export function PadstackTab({ inputs, result, globalOpts, programOpts, onChange 
             highlight="emerald"
           />
           <ReadoutField
-            label="Pad Diameter"
+            label={result.isNpthKeepout ? 'NPTH Copper Keepout Ø' : 'Pad Diameter'}
             value={toDisplaySmallLen(result.padDiamMils, units)}
             decimals={units === 'Metric' ? 3 : 2}
             unit={sUnit}
@@ -318,12 +319,13 @@ export function PadstackTab({ inputs, result, globalOpts, programOpts, onChange 
             highlight="emerald"
           />
           <ReadoutField
-            label="Annular Ring"
-            value={toDisplaySmallLen(result.actualAnnularRingMils, units)}
+            label={result.isNpthKeepout ? 'Plated Annular Ring' : 'Annular Ring'}
+            rawText={result.isNpthKeepout ? 'None (NPTH)' : undefined}
+            value={result.isNpthKeepout ? undefined : toDisplaySmallLen(result.actualAnnularRingMils, units)}
             decimals={units === 'Metric' ? 3 : 2}
             unit={sUnit}
             sep={sep}
-            highlight={result.actualAnnularRingMils < 3 ? 'red' : 'default'}
+            highlight={!result.isNpthKeepout && result.actualAnnularRingMils < 3 ? 'red' : 'default'}
           />
           <ReadoutField
             label="Solder Mask Opening"
@@ -361,14 +363,24 @@ export function PadstackTab({ inputs, result, globalOpts, programOpts, onChange 
 // ----------------------------------------------------------------------------
 // 9. Mechanical Information (Stackup, Tolerances, Aspect Ratio, Mass, Area)
 // ----------------------------------------------------------------------------
-export function MechanicalTab({ inputs, result, globalOpts, programOpts, onChange }) {
+export function MechanicalTab({
+  inputs,
+  result,
+  globalOpts,
+  programOpts,
+  onChange,
+  activeFabId,
+  onApplyFabPreset,
+}) {
   const sep = programOpts.decimalSeparator;
   const units = globalOpts.units;
   const sUnit = smallLenUnit(units);
   const lUnit = largeLenUnit(units);
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-12 gap-3">
+    <div className="flex flex-col gap-3">
+      <FabPresetStrip activeFabId={activeFabId} onApplyFabPreset={onApplyFabPreset} compact />
+      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-3">
       <GroupBox title="PCB Dimensions & Stackup Build" className="2xl:col-span-5">
         <div className="grid grid-cols-2 gap-2">
           <NumField
@@ -474,9 +486,9 @@ export function MechanicalTab({ inputs, result, globalOpts, programOpts, onChang
         </div>
 
         {/* Layer Stackup Breakdown */}
-        <div className="max-h-[120px] overflow-y-auto border border-[#3c3e42] rounded bg-[#1c1d1f]">
+        <div className="max-h-[120px] overflow-y-auto border border-[rgba(146,165,185,0.18)] rounded bg-[#0b1119]">
           <table className="w-full text-[11px] font-mono">
-            <thead className="bg-[#232427] text-slate-400 sticky top-0">
+            <thead className="bg-[#10161e] text-slate-400 sticky top-0">
               <tr>
                 <th className="text-left px-2 py-1 font-sans">Layer</th>
                 <th className="text-left px-2 py-1 font-sans">Material</th>
@@ -485,9 +497,9 @@ export function MechanicalTab({ inputs, result, globalOpts, programOpts, onChang
             </thead>
             <tbody>
               {result.stackupLayers.map((l, idx) => (
-                <tr key={idx} className="border-t border-[#3c3e42]">
+                <tr key={idx} className="border-t border-[rgba(146,165,185,0.18)]">
                   <td className="px-2 py-0.5 text-slate-100 font-sans">{l.name}</td>
-                  <td className="px-2 py-0.5 uppercase text-[10px] text-emerald-400">{l.type}</td>
+                  <td className="px-2 py-0.5 uppercase text-[10px] text-[#53d1cc]">{l.type}</td>
                   <td className="px-2 py-0.5 text-right text-slate-200">
                     {formatNum(toDisplaySmallLen(l.thicknessMils, units), units === 'Metric' ? 3 : 2, sep)} {sUnit}
                   </td>
@@ -497,6 +509,7 @@ export function MechanicalTab({ inputs, result, globalOpts, programOpts, onChang
           </table>
         </div>
       </GroupBox>
+      </div>
     </div>
   );
 }
@@ -595,6 +608,20 @@ export function MinSpacingTab({ inputs, result, globalOpts, programOpts, onChang
             highlight={result.eFieldKvPerMm > 1.5 ? 'amber' : 'default'}
           />
         </div>
+        {result.ipc9592RegimeNote && (
+          <div
+            className={`mt-2.5 px-2.5 py-2 rounded border text-[11px] leading-snug ${
+              result.ipc9592Regime === 'hv-linear'
+                ? 'bg-amber-500/10 border-amber-400/35 text-amber-200'
+                : 'bg-sky-500/10 border-sky-400/35 text-sky-200'
+            }`}
+          >
+            <span className="font-mono font-bold mr-1.5">
+              [{result.ipc9592Regime === 'hv-linear' ? 'IPC-9592B >100 V' : 'IPC-9592B ≤100 V'}]
+            </span>
+            {result.ipc9592RegimeNote}
+          </div>
+        )}
       </GroupBox>
     </div>
   );

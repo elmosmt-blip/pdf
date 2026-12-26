@@ -1,32 +1,54 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Calculator,
   Copy,
   Download,
   FileCode2,
+  GitCompare,
   HelpCircle,
   Info,
+  Link2,
   Printer,
+  RotateCcw,
+  Search,
   Settings,
   X,
 } from 'lucide-react';
-import { UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
+import { MODULES, MODULE_GROUPS, UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
+import { buildAbComparisonRows, captureDesignSnapshot } from '../engine/projectState.js';
+import { FAB_PRESETS, FAB_PRESET_MAP } from '../engine/fabPresets.js';
+import {
+  exportAltiumStackupXml,
+  exportIpc2581Xml,
+  exportKiCadDru,
+  exportKiCadStackupJson,
+  exportStackupBomCsv,
+} from '../engine/exporters/edaExporters.js';
+import { FabPresetStrip } from './FabPresetStrip.jsx';
 
 function ModalFrame({ title, icon: Icon, onClose, widthClass = 'max-w-xl', children }) {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`w-full ${widthClass} bg-[#2c2d30] border border-[#45474c] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86vh]`}
+        className={`w-full ${widthClass} bg-[#111820] border border-[rgba(146,165,185,0.22)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[86vh]`}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 bg-[#1c1d1f] border-b border-[#3c3e42]">
+        <div className="flex items-center justify-between px-5 py-3.5 bg-[#0b1119] border-b border-[rgba(146,165,185,0.18)]">
           <div className="flex items-center gap-2.5 text-[14px] font-semibold text-white">
-            {Icon && <Icon className="w-4 h-4 text-emerald-400" />}
+            {Icon && <Icon className="w-4 h-4 text-[#53d1cc]" />}
             <span>{title}</span>
           </div>
           <button
@@ -113,7 +135,7 @@ function ScientificCalculatorModal({ onClose }) {
           />
           <div className="mt-1.5 flex items-center justify-between text-[12px] font-mono">
             <span className="text-[#f87171]">{error}</span>
-            <span className="text-emerald-400 font-bold text-[16px]">
+            <span className="text-[#53d1cc] font-bold text-[16px]">
               = {Number.isFinite(ans) ? Number(ans.toPrecision(10)) : 'Err'}
             </span>
           </div>
@@ -157,10 +179,10 @@ function ScientificCalculatorModal({ onClose }) {
                 key={i}
                 type="button"
                 onClick={() => setExpr(item.expr)}
-                className="w-full flex justify-between text-[11.5px] font-mono py-0.5 hover:text-emerald-400"
+                className="w-full flex justify-between text-[11.5px] font-mono py-0.5 hover:text-[#53d1cc]"
               >
                 <span className="truncate text-slate-400">{item.expr}</span>
-                <span className="text-emerald-400 ml-2">{item.res}</span>
+                <span className="text-[#53d1cc] ml-2">{item.res}</span>
               </button>
             ))}
           </div>
@@ -232,7 +254,7 @@ function AsciiEditorModal({ onClose }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <div className="text-[11px] font-semibold text-slate-300 mb-1.5">Hexadecimal (ASCII)</div>
-            <div className="smt-readout p-2.5 text-[11px] h-24 overflow-y-auto break-all text-emerald-400">
+            <div className="smt-readout p-2.5 text-[11px] h-24 overflow-y-auto break-all text-[#53d1cc]">
               {hex || '—'}
             </div>
           </div>
@@ -254,7 +276,7 @@ function AsciiEditorModal({ onClose }) {
                 key={code}
                 type="button"
                 onClick={() => setText((t) => t + String.fromCharCode(code))}
-                className="bg-[#2c2d30] hover:bg-[#53d1cc]/20 border border-[#3c3e42] hover:border-emerald-500/60 rounded px-1 py-0.5 text-center transition"
+                className="bg-[#111820] hover:bg-[#53d1cc]/20 border border-[rgba(146,165,185,0.18)] hover:border-[#53d1cc]/55 rounded px-1 py-0.5 text-center transition"
                 title={`Dec ${code} | Hex 0x${code.toString(16).toUpperCase()}`}
               >
                 <div className="text-white font-bold">{code === 32 ? 'SP' : String.fromCharCode(code)}</div>
@@ -263,6 +285,542 @@ function AsciiEditorModal({ onClose }) {
             ))}
           </div>
         </div>
+      </div>
+    </ModalFrame>
+  );
+}
+
+function CommandPaletteModal({
+  onClose,
+  onSelectModule,
+  onCopyShareLink,
+  onExportJSON,
+  onPinDesignA,
+  onOpenAbCompare,
+  onToggleUnits,
+  onApplyFabPreset,
+  onOpenEdaExport,
+  onOpenSignOff,
+  globalOpts,
+}) {
+  const [query, setQuery] = useState('');
+  const [selIdx, setSelIdx] = useState(0);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const modItems = MODULES.map((m) => ({
+      id: `mod:${m.id}`,
+      kind: 'module',
+      title: m.tabLabel,
+      subtitle: `${m.menuLabel} · ${m.standard}`,
+      badge: MODULE_GROUPS[m.group]?.split('—')[0]?.trim() || m.group,
+      keywords: `${m.id} ${m.tabLabel} ${m.menuLabel} ${m.standard} ${m.group}`.toLowerCase(),
+      run: () => {
+        onSelectModule(m.id);
+        onClose();
+      },
+    }));
+
+    const quickActions = [
+      {
+        id: 'act:share',
+        kind: 'action',
+        title: 'Copy Shareable URL (#cfg=)',
+        subtitle: 'Encode active module inputs & global substrate into shareable link',
+        badge: 'ACTION',
+        keywords: 'share link url hash cfg copy',
+        run: () => {
+          onCopyShareLink?.();
+          onClose();
+        },
+      },
+      {
+        id: 'act:pin-a',
+        kind: 'action',
+        title: 'Pin Current State as Design A (Baseline)',
+        subtitle: 'Freeze current inputs and KPIs for A/B comparison',
+        badge: 'ACTION',
+        keywords: 'pin baseline design a snapshot compare',
+        run: () => {
+          onPinDesignA?.();
+          onClose();
+        },
+      },
+      {
+        id: 'act:ab',
+        kind: 'action',
+        title: 'Open A/B Design Comparison Diff',
+        subtitle: 'Compare pinned Baseline A vs Live Candidate B side-by-side',
+        badge: 'ACTION',
+        keywords: 'ab compare diff snapshot baseline candidate',
+        run: () => {
+          onOpenAbCompare?.();
+        },
+      },
+      {
+        id: 'act:units',
+        kind: 'action',
+        title: `Switch Units to ${globalOpts?.units === 'Metric' ? 'Imperial (mils/in)' : 'Metric (mm/µm)'}`,
+        subtitle: 'Toggle global engineering measurement system across all 25 modules',
+        badge: 'ACTION',
+        keywords: 'units metric imperial mils mm toggle',
+        run: () => {
+          onToggleUnits?.();
+          onClose();
+        },
+      },
+      {
+        id: 'act:eda-export',
+        kind: 'action',
+        title: 'Open EDA Export Studio (IPC-2581 / Altium / KiCad / BOM)',
+        subtitle: 'Preview, copy, or download IPC-2581C XML, Altium .stackupx, KiCad .kicad_dru & BOM CSV',
+        badge: 'EDA',
+        keywords: 'eda export ipc2581 ipc-2581 altium stackupx kicad dru bom csv xml',
+        run: () => {
+          onOpenEdaExport?.();
+        },
+      },
+      {
+        id: 'act:signoff',
+        kind: 'action',
+        title: 'Open Engineering Design Sign-Off Report (PDF / HTML + 3D Snapshot)',
+        subtitle: 'Generate 1-page release sign-off sheet with embedded WebGL 3D view & audit table',
+        badge: 'REPORT',
+        keywords: 'signoff sign-off report pdf html print snapshot 3d',
+        run: () => {
+          onOpenSignOff?.();
+        },
+      },
+      {
+        id: 'act:export',
+        kind: 'action',
+        title: 'Export Project Configuration (JSON)',
+        subtitle: 'Download complete 25-module project snapshot as JSON file',
+        badge: 'ACTION',
+        keywords: 'export json save backup download',
+        run: () => {
+          onExportJSON?.();
+          onClose();
+        },
+      },
+      ...FAB_PRESETS.map((p) => ({
+        id: `fab:${p.id}`,
+        kind: 'action',
+        title: `Apply Fab Preset: ${p.label}`,
+        subtitle: `${p.tier} — Min ${p.dfm.minTraceWidthMm}mm track, Ø${p.dfm.minDrillMm}mm drill`,
+        badge: 'FAB',
+        keywords: `fab preset ${p.vendor} ${p.code} ${p.label} ${p.tier}`.toLowerCase(),
+        run: () => {
+          onApplyFabPreset?.(p.id);
+          onClose();
+        },
+      })),
+    ];
+
+    const all = [...modItems, ...quickActions];
+    if (!q) return all;
+    return all.filter((it) => it.keywords.includes(q) || it.title.toLowerCase().includes(q));
+  }, [
+    query,
+    onSelectModule,
+    onClose,
+    onCopyShareLink,
+    onPinDesignA,
+    onOpenAbCompare,
+    onToggleUnits,
+    onExportJSON,
+    onApplyFabPreset,
+    onOpenEdaExport,
+    onOpenSignOff,
+    globalOpts,
+  ]);
+
+  useEffect(() => {
+    setSelIdx(0);
+  }, [query]);
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelIdx((i) => Math.min(items.length - 1, i + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelIdx((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Enter' && items[selIdx]) {
+      e.preventDefault();
+      items[selIdx].run();
+    }
+  };
+
+  return (
+    <ModalFrame
+      title={`Command Palette — ${MODULES.length} Engineering Modules & Actions`}
+      icon={Search}
+      onClose={onClose}
+      widthClass="max-w-2xl"
+    >
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#53d1cc] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Type module name, IPC/IEC standard (e.g. 'IEC 60664', 'stencil', 'impedance', 'via') or action..."
+            className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#0b1119] border border-[#53d1cc]/45 text-[13px] text-white outline-none focus:border-[#53d1cc]"
+          />
+        </div>
+
+        <div className="max-h-[360px] overflow-y-auto divide-y divide-[rgba(146,165,185,0.12)] border border-[rgba(146,165,185,0.16)] rounded-lg bg-[#0b1119]">
+          {items.length === 0 ? (
+            <div className="p-6 text-center text-slate-400 text-[12px]">
+              No matching modules or actions for &ldquo;{query}&rdquo;
+            </div>
+          ) : (
+            items.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                onMouseEnter={() => setSelIdx(idx)}
+                onClick={item.run}
+                className={`w-full px-3.5 py-2 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+                  idx === selIdx ? 'bg-[#53d1cc]/18 text-white' : 'text-slate-200 hover:bg-[#14202d]'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-semibold truncate">{item.title}</div>
+                  <div className="text-[10.5px] text-slate-400 truncate">{item.subtitle}</div>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded text-[9.5px] font-mono shrink-0 border ${
+                    item.kind === 'action'
+                      ? 'bg-[#ddbb83]/15 text-[#ddbb83] border-[#ddbb83]/40'
+                      : 'bg-[#53d1cc]/10 text-[#6edcd8] border-[#53d1cc]/35'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+        <div className="flex items-center justify-between text-[10.5px] font-mono text-slate-400">
+          <span>↑↓ Navigate · Enter Open · Esc Close</span>
+          <span>Shortcut: Ctrl+K / ⌘K</span>
+        </div>
+      </div>
+    </ModalFrame>
+  );
+}
+
+function AbCompareModal({
+  onClose,
+  designA,
+  activeModule,
+  activeInputs,
+  activeResult,
+  globalOpts,
+  kpiSummary,
+  onPinDesignA,
+  onRestoreDesignA,
+}) {
+  const liveB = useMemo(
+    () =>
+      captureDesignSnapshot({
+        label: 'Live Design B',
+        moduleMeta: activeModule,
+        inputs: activeInputs,
+        globalOpts,
+        result: activeResult,
+        kpiSummary,
+      }),
+    [activeModule, activeInputs, globalOpts, activeResult, kpiSummary]
+  );
+
+  const sameModule = designA && designA.moduleId === liveB.moduleId;
+  const { inputDiffs, resultDiffs } = useMemo(
+    () => (sameModule ? buildAbComparisonRows(designA, liveB) : { inputDiffs: [], resultDiffs: [] }),
+    [sameModule, designA, liveB]
+  );
+
+  const fmtVal = (v) => {
+    if (v === undefined || v === null) return '—';
+    if (typeof v === 'number') return Number(v.toPrecision(5));
+    return String(v);
+  };
+
+  return (
+    <ModalFrame
+      title="A/B Design Snapshot Comparison"
+      icon={GitCompare}
+      onClose={onClose}
+      widthClass="max-w-3xl"
+    >
+      {!designA ? (
+        <div className="smt-card-deep p-6 text-center space-y-3">
+          <div className="text-[14px] font-semibold text-white">No Baseline Design A Pinned Yet</div>
+          <p className="text-[12px] text-slate-400 max-w-md mx-auto">
+            Pin your current module parameters as <strong>Design A</strong>, tweak substrate, etch
+            factor, slot geometry, or stencil thickness, then re-open <strong>A/B Compare</strong> to
+            inspect exact side-by-side deltas.
+          </p>
+          <button
+            type="button"
+            onClick={() => onPinDesignA?.()}
+            className="smt-btn smt-btn-primary px-4 py-2 text-[12px]"
+          >
+            Pin Current &ldquo;{activeModule.tabLabel}&rdquo; as Design A
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3.5">
+          {/* Header Actions + Summary Cards */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[11.5px] font-mono text-slate-300">
+              Baseline A: <span className="text-[#ddbb83] font-semibold">{designA.moduleLabel}</span> ({designA.substrate})
+              {!sameModule && (
+                <span className="ml-2 text-amber-400">
+                  (Live B is on {liveB.moduleLabel} — switch back to {designA.moduleLabel} for row-by-row diff)
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onPinDesignA?.()}
+                className="smt-btn px-2.5 py-1 text-[11px] font-mono"
+              >
+                Re-Pin Current as A
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onRestoreDesignA?.();
+                  onClose();
+                }}
+                className="smt-btn px-2.5 py-1 text-[11px] font-mono text-[#ddbb83] flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Restore A
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="smt-card-deep p-3 border-l-2 border-l-[#ddbb83]">
+              <div className="text-[10px] font-mono uppercase text-[#ddbb83] mb-1">
+                Design A (Pinned Baseline · {designA.releaseSignal})
+              </div>
+              <div className="text-[13px] font-mono font-bold text-white">
+                {designA.kpiPrimary?.label}: <span className="text-[#53d1cc]">{designA.kpiPrimary?.value}</span>
+              </div>
+              <div className="text-[11.5px] font-mono text-slate-300 mt-0.5">
+                {designA.kpiSecondary?.label}: {designA.kpiSecondary?.value}
+              </div>
+            </div>
+            <div className="smt-card-deep p-3 border-l-2 border-l-[#53d1cc]">
+              <div className="text-[10px] font-mono uppercase text-[#53d1cc] mb-1">
+                Design B (Live Candidate · {liveB.releaseSignal})
+              </div>
+              <div className="text-[13px] font-mono font-bold text-white">
+                {liveB.kpiPrimary?.label}: <span className="text-[#53d1cc]">{liveB.kpiPrimary?.value}</span>
+              </div>
+              <div className="text-[11.5px] font-mono text-slate-300 mt-0.5">
+                {liveB.kpiSecondary?.label}: {liveB.kpiSecondary?.value}
+              </div>
+            </div>
+          </div>
+
+          {sameModule && (
+            <>
+              <div className="smt-card-deep p-3">
+                <div className="smt-kicker text-[10px] mb-2">
+                  CHANGED INPUT PARAMETERS ({inputDiffs.filter((r) => r.changed).length} changed)
+                </div>
+                <div className="max-h-36 overflow-y-auto font-mono text-[11px]">
+                  {inputDiffs.filter((r) => r.changed).length === 0 ? (
+                    <div className="text-slate-400">No input differences yet — modify any parameter to compare!</div>
+                  ) : (
+                    <table className="w-full border-collapse">
+                      <thead className="text-slate-400 border-b border-slate-700">
+                        <tr>
+                          <th className="py-1 text-left">Input</th>
+                          <th className="py-1 text-right">Design A</th>
+                          <th className="py-1 text-right">Design B</th>
+                          <th className="py-1 text-right">Delta (B−A)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {inputDiffs
+                          .filter((r) => r.changed)
+                          .map((r) => (
+                            <tr key={r.key}>
+                              <td className="py-1 text-slate-300">{r.key}</td>
+                              <td className="py-1 text-right text-[#ddbb83]">{fmtVal(r.a)}</td>
+                              <td className="py-1 text-right text-[#53d1cc]">{fmtVal(r.b)}</td>
+                              <td className="py-1 text-right text-slate-200">
+                                {r.delta !== null
+                                  ? `${r.delta >= 0 ? '+' : ''}${fmtVal(r.delta)}${r.deltaPct !== null ? ` (${r.deltaPct >= 0 ? '+' : ''}${r.deltaPct.toFixed(1)}%)` : ''}`
+                                  : 'Changed'}
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+
+              <div className="smt-card-deep p-3">
+                <div className="smt-kicker text-[10px] mb-2">
+                  SOLVED OUTPUT DELTAS (B vs A)
+                </div>
+                <div className="max-h-56 overflow-y-auto font-mono text-[11px]">
+                  <table className="w-full border-collapse">
+                    <thead className="text-slate-400 border-b border-slate-700 sticky top-0 bg-[#0b1119]">
+                      <tr>
+                        <th className="py-1 text-left">Metric</th>
+                        <th className="py-1 text-right">Design A</th>
+                        <th className="py-1 text-right">Design B</th>
+                        <th className="py-1 text-right">Delta (B−A)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800">
+                      {resultDiffs.map((r) => (
+                        <tr key={r.key} className={r.changed ? 'bg-[#53d1cc]/[0.06]' : ''}>
+                          <td className="py-1 text-slate-300">{r.key}</td>
+                          <td className="py-1 text-right text-[#ddbb83]">{fmtVal(r.a)}</td>
+                          <td className="py-1 text-right text-[#53d1cc]">{fmtVal(r.b)}</td>
+                          <td className="py-1 text-right text-slate-200">
+                            {r.delta !== null
+                              ? `${r.delta >= 0 ? '+' : ''}${fmtVal(r.delta)}${r.deltaPct !== null ? ` (${r.deltaPct >= 0 ? '+' : ''}${r.deltaPct.toFixed(1)}%)` : ''}`
+                              : r.changed
+                              ? 'Changed'
+                              : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </ModalFrame>
+  );
+}
+
+function EdaExportModal({
+  onClose,
+  activeFabId,
+  onApplyFabPreset,
+  stackupLayers,
+  stackupResult,
+  iecResult,
+  globalOpts,
+  onExportEda,
+}) {
+  const [format, setFormat] = useState('ipc2581');
+  const [copied, setCopied] = useState(false);
+  const fabPreset = activeFabId ? FAB_PRESET_MAP[activeFabId] : null;
+
+  const formats = [
+    { id: 'ipc2581', label: 'IPC-2581C (.xml)', desc: 'Cadence Allegro / Altium / Siemens / Ansys SIwave' },
+    { id: 'altium', label: 'Altium (.stackupx)', desc: 'Altium Designer Layer Stack Manager XML' },
+    { id: 'kicad-stackup', label: 'KiCad Stackup (.json)', desc: 'KiCad 8/9/10 normalized JSON + (stackup ...) S-expr' },
+    { id: 'kicad-dru', label: 'KiCad DRC (.kicad_dru)', desc: 'Reverse-order custom rules (Fab + Impedance + IEC HV)' },
+    { id: 'bom-csv', label: 'Stackup BOM (.csv)', desc: 'Fabrication drawing layer & dielectric BOM' },
+  ];
+
+  const previewText = useMemo(() => {
+    const params = {
+      layers: stackupLayers || [],
+      globalOpts,
+      fabPreset,
+      stackupResult,
+    };
+    if (format === 'ipc2581') return exportIpc2581Xml(params);
+    if (format === 'altium') return exportAltiumStackupXml(params);
+    if (format === 'kicad-stackup') return exportKiCadStackupJson(params);
+    if (format === 'kicad-dru') return exportKiCadDru({ fabPreset, stackupResult, iecResult });
+    return exportStackupBomCsv(params);
+  }, [format, stackupLayers, globalOpts, fabPreset, stackupResult, iecResult]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(previewText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard may be unavailable in non-secure context */
+    }
+  };
+
+  return (
+    <ModalFrame
+      title="EDA Stackup, DRC Rules & BOM Export Studio"
+      icon={FileCode2}
+      onClose={onClose}
+      widthClass="max-w-4xl"
+    >
+      <div className="space-y-3">
+        <FabPresetStrip activeFabId={activeFabId} onApplyFabPreset={onApplyFabPreset} compact />
+
+        <div className="flex flex-wrap gap-1.5">
+          {formats.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFormat(f.id)}
+              className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono transition cursor-pointer ${
+                format === f.id
+                  ? 'bg-[#53d1cc]/18 border-[#53d1cc] text-white font-semibold'
+                  : 'bg-[#0b1119] border-[rgba(146,165,185,0.22)] text-slate-300 hover:border-[#ddbb83]/60'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded-lg px-3 py-2">
+          <div className="text-[11.5px] text-slate-300">
+            <strong className="text-[#ddbb83]">{formats.find((f) => f.id === format)?.label}</strong>
+            <span className="mx-2 text-slate-600">·</span>
+            <span>{formats.find((f) => f.id === format)?.desc}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="smt-btn smt-btn-subtle px-3 py-1.5 text-[11.5px] flex items-center gap-1.5"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              {copied ? 'Copied!' : 'Copy'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onExportEda?.(format)}
+              className="smt-btn smt-btn-primary px-3.5 py-1.5 text-[11.5px] flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download File
+            </button>
+          </div>
+        </div>
+
+        <pre className="bg-[#080d14] border border-[rgba(146,165,185,0.18)] rounded-lg p-3 text-[11px] font-mono text-[#cbd5e1] max-h-[340px] overflow-auto whitespace-pre leading-relaxed">
+          {previewText}
+        </pre>
       </div>
     </ModalFrame>
   );
@@ -277,9 +835,71 @@ export default function ToolModals({
   activeInputs,
   activeResult,
   globalOpts,
+  kpiSummary,
+  designA,
+  activeFabId,
+  stackupLayers,
+  stackupResult,
+  iecResult,
+  snapshotDataUrl,
+  onApplyFabPreset,
+  onExportEda,
+  onDownloadSignOffHtml,
+  onRefreshSnapshot,
+  onPinDesignA,
+  onRestoreDesignA,
+  onCopyShareLink,
+  onExportJSON,
+  onToggleUnits,
   onSelectModule,
 }) {
   if (!modal) return null;
+  if (modal === 'command-palette') {
+    return (
+      <CommandPaletteModal
+        onClose={onClose}
+        onSelectModule={onSelectModule}
+        onCopyShareLink={onCopyShareLink}
+        onExportJSON={onExportJSON}
+        onPinDesignA={onPinDesignA}
+        onOpenAbCompare={() => onSelectModule?.('__open_ab__')}
+        onOpenEdaExport={() => onSelectModule?.('__open_eda__')}
+        onOpenSignOff={() => onSelectModule?.('__open_print__')}
+        onApplyFabPreset={onApplyFabPreset}
+        onToggleUnits={onToggleUnits}
+        globalOpts={globalOpts}
+      />
+    );
+  }
+  if (modal === 'eda-export') {
+    return (
+      <EdaExportModal
+        onClose={onClose}
+        activeFabId={activeFabId}
+        onApplyFabPreset={onApplyFabPreset}
+        stackupLayers={stackupLayers}
+        stackupResult={stackupResult}
+        iecResult={iecResult}
+        globalOpts={globalOpts}
+        onExportEda={onExportEda}
+      />
+    );
+  }
+  if (modal === 'ab-compare') {
+    return (
+      <AbCompareModal
+        onClose={onClose}
+        designA={designA}
+        activeModule={activeModule}
+        activeInputs={activeInputs}
+        activeResult={activeResult}
+        globalOpts={globalOpts}
+        kpiSummary={kpiSummary}
+        onPinDesignA={onPinDesignA}
+        onRestoreDesignA={onRestoreDesignA}
+      />
+    );
+  }
 
   if (modal === 'calculator') return <ScientificCalculatorModal onClose={onClose} />;
   if (modal === 'ascii') return <AsciiEditorModal onClose={onClose} />;
@@ -301,8 +921,8 @@ export default function ToolModals({
                   onClick={() => onChangeProgramOpts({ decimalSeparator: s })}
                   className={`px-3 py-1 rounded-lg text-[12px] font-mono font-semibold border transition ${
                     programOpts.decimalSeparator === s
-                      ? 'bg-emerald-600/25 border-emerald-500/70 text-emerald-300'
-                      : 'bg-[#2c2d30] border-[#45474c] text-slate-300'
+                      ? 'bg-[#53d1cc]/15 border-[#53d1cc]/65 text-[#6edcd8]'
+                      : 'bg-[#111820] border-[rgba(146,165,185,0.22)] text-slate-300'
                   }`}
                 >
                   {s === '.' ? 'Dot (.)' : 'Comma (,)'}
@@ -405,9 +1025,15 @@ export default function ToolModals({
             ['Onderdonk Equation (Fusing Current)', 'Short-duration copper fusing current (< 5s) with trapezoidal etch factor cross-section.'],
             ['IPC-2316 (Embedded Resistors)', 'PTF additive screened, subtractive NiCr, and embedded annular ring resistors.'],
             ['Modified Wheeler (Planar Inductors)', 'Mohan et al. (1999) square, hexagonal, octagonal, circular spiral & meander PCB inductor inductance, Q(f), and SRF.'],
+            ['Stackup Impedance Synthesis & Symmetry', 'Multi-layer stackup editor with bisection / Nelder-Mead inverse solver (W, S, H) and centerline bow/warp symmetry audit.'],
+            ['Return Path, Via Stitching & Stub Resonance', 'λ/10–λ/20 GND stitching pitch, loop return inductance, quarter-wave stub resonance f_q ≈ v / (4·L_stub), backdrill & anti-pad advisor.'],
+            ['IPC-2222 / IPC-7351B Mask & Annular Ring DFM', 'Annular ring, residual solder mask web dam, solder bridging risk, and fine-pitch SMD tombstoning audit with mils & µm margins.'],
+            ['Hammerstad-Bekkedahl & Huray Roughness Loss', 'Skin depth δ(f), smooth + copper roughness factor K_rough(f), dielectric loss α_diel in dB/in & dB/m synced across 2D spectrum and 3D viewport.'],
+            ['IEC 60664-1:2020 & IEC 62368-1 HV Creepage & Slots', 'Tables F.1/F.2/F.4/F.5/F.8/A.2 & Table 10 impulse clearance, altitude derating (2–10 km), CTI material groups, PD slot width X, and air slot/barrier creepage routing.'],
+            ['IPC-7525B / J-STD-005 / IPC-7095D SMT Stencil & 3D SPI', 'Area Ratio & Aspect Ratio release limits, J-STD-005 5-ball powder screening, SPI Transfer Efficiency & CoV, QFN window-pane voiding, and step-down keepout K1/K2.'],
           ].map(([title, desc]) => (
             <div key={title} className="smt-card-deep p-3">
-              <div className="font-semibold text-emerald-400">{title}</div>
+              <div className="font-semibold text-[#53d1cc]">{title}</div>
               <div className="text-slate-300 mt-0.5 leading-relaxed">{desc}</div>
             </div>
           ))}
@@ -417,55 +1043,139 @@ export default function ToolModals({
   }
 
   if (modal === 'print') {
+    const fabPreset = activeFabId ? FAB_PRESET_MAP[activeFabId] : null;
     const scalarResults = Object.entries(activeResult || {}).filter(
-      ([, v]) => typeof v === 'number' || typeof v === 'string'
+      ([k, v]) =>
+        k !== 'statusText' &&
+        (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')
     );
+    const fmtPrintVal = (v) => {
+      if (Array.isArray(v)) {
+        if (v.length === 0) return '[]';
+        if (typeof v[0] === 'object' && v[0] !== null) {
+          return `${v.length} items (${v.map((x) => x.name || x.id || '').filter(Boolean).slice(0, 4).join(', ')}${v.length > 4 ? '…' : ''})`;
+        }
+        return v.join(', ');
+      }
+      if (typeof v === 'object' && v !== null) return JSON.stringify(v);
+      return String(v);
+    };
+    const sigTone = kpiSummary?.release?.tone;
+    const sigCls =
+      sigTone === 'red'
+        ? 'bg-[#f44336]/20 text-[#fca5a5] border-[#f44336]/55'
+        : sigTone === 'amber'
+        ? 'bg-[#ff9800]/20 text-[#fde68a] border-[#ff9800]/55'
+        : 'bg-[#4caf50]/20 text-[#86efac] border-[#4caf50]/55';
+
     return (
-      <ModalFrame title={`Engineering Report — ${activeModule.tabLabel}`} icon={Printer} onClose={onClose} widthClass="max-w-2xl">
+      <ModalFrame
+        title={`Design Sign-Off Report — ${activeModule.tabLabel}`}
+        icon={Printer}
+        onClose={onClose}
+        widthClass="max-w-3xl"
+      >
         <div className="space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2 smt-card-deep p-3">
-            <div>
-              <div className="font-bold text-white text-[15px]">{activeModule.tabLabel}</div>
-              <div className="text-[11.5px] font-mono text-emerald-400 mt-0.5">
-                {activeModule.standard} · {globalOpts.substrateId} (Dk={globalOpts.er}, Tg={globalOpts.tg}°C) · {globalOpts.units}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-white text-[15px]">{activeModule.tabLabel}</span>
+                {kpiSummary?.release?.signal && (
+                  <span className={`px-2 py-0.5 rounded border font-mono text-[10px] font-bold ${sigCls}`}>
+                    {kpiSummary.release.signal}
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] font-mono text-[#53d1cc] mt-0.5">
+                {activeModule.standard} · {globalOpts.substrateId} (Dk={globalOpts.er}, Tg={globalOpts.tg}°C) ·{' '}
+                {fabPreset ? `${fabPreset.vendor} ${fabPreset.code}` : 'Custom Stackup'}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="smt-btn smt-btn-primary px-3.5 py-2 text-[12px] flex items-center gap-1.5"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              Print / Save PDF
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onDownloadSignOffHtml?.()}
+                className="smt-btn smt-btn-subtle px-3 py-1.5 text-[11.5px] flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5 text-[#ddbb83]" />
+                Download HTML Sheet
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="smt-btn smt-btn-primary px-3.5 py-1.5 text-[11.5px] flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print / Save PDF
+              </button>
+            </div>
           </div>
+
+          {snapshotDataUrl ? (
+            <div className="smt-card-deep p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="smt-kicker text-[10px]">EMBEDDED 3D CAD / EM VIEWPORT SNAPSHOT</span>
+                <button
+                  type="button"
+                  onClick={() => onRefreshSnapshot?.()}
+                  className="text-[10.5px] font-mono text-[#53d1cc] hover:underline cursor-pointer"
+                >
+                  Re-capture 3D View
+                </button>
+              </div>
+              <img
+                src={snapshotDataUrl}
+                alt="Live 3D CAD Viewport Snapshot"
+                className="w-full max-h-[220px] object-contain rounded-lg bg-[#080d14] border border-[rgba(146,165,185,0.2)]"
+              />
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="smt-card-deep p-3">
               <div className="smt-kicker text-[10px] mb-2">ACTIVE INPUTS</div>
-              <div className="space-y-1 font-mono text-[11px]">
+              <div className="space-y-1 font-mono text-[11px] max-h-56 overflow-y-auto">
                 {Object.entries(activeInputs || {}).map(([k, v]) => (
-                  <div key={k} className="flex justify-between border-b border-[#34363a] pb-1">
-                    <span className="text-slate-400">{k}</span>
-                    <span className="text-slate-100">{Array.isArray(v) ? v.join(', ') : String(v)}</span>
+                  <div key={k} className="flex justify-between gap-2 border-b border-[#34363a] pb-1">
+                    <span className="text-slate-400 shrink-0">{k}</span>
+                    <span className="text-slate-100 text-right truncate">{fmtPrintVal(v)}</span>
                   </div>
                 ))}
               </div>
             </div>
             <div className="smt-card-deep p-3">
               <div className="smt-kicker text-[10px] mb-2">SOLVED OUTPUTS</div>
-              <div className="space-y-1 font-mono text-[11px] max-h-64 overflow-y-auto">
+              <div className="space-y-1 font-mono text-[11px] max-h-56 overflow-y-auto">
                 {scalarResults.map(([k, v]) => (
-                  <div key={k} className="flex justify-between border-b border-[#34363a] pb-1">
-                    <span className="text-slate-400">{k}</span>
-                    <span className="text-emerald-400">
-                      {typeof v === 'number' ? Number(v.toPrecision(6)) : v}
+                  <div key={k} className="flex justify-between gap-2 border-b border-[#34363a] pb-1">
+                    <span className="text-slate-400 shrink-0">{k}</span>
+                    <span className="text-[#53d1cc] text-right truncate">
+                      {typeof v === 'number' ? Number(v.toPrecision(6)) : String(v)}
                     </span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
+
+          {kpiSummary?.actions?.length > 0 && (
+            <div className="smt-card-deep p-3">
+              <div className="smt-kicker text-[10px] mb-2">AUTOMATED DESIGN VERIFICATION AUDIT</div>
+              <div className="space-y-1.5 text-[11px]">
+                {kpiSummary.actions.map((a, idx) => (
+                  <div key={idx} className="flex items-start gap-2 border-b border-[#26303d] pb-1.5 last:border-b-0">
+                    <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#0a1018] border border-slate-700 text-[#ddbb83] shrink-0">
+                      {a.level}
+                    </span>
+                    <div>
+                      <span className="font-semibold text-white">{a.title}:</span>{' '}
+                      <span className="text-slate-300">{a.detail}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </ModalFrame>
     );

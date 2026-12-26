@@ -86,6 +86,134 @@ export function hammerstadJensenMicrostrip(W_mils, H_mils, T_mils, Er, f_MHz = 5
   };
 }
 
+// ----------------------------------------------------------------------------
+// Shared IPC-A-600G / Polar Si9000 Trapezoidal Etch Factor & 3σ Tolerance Engine
+// ----------------------------------------------------------------------------
+export function applyTrapezoidalEtch(wBottomMils, tMils, etchFactor = 0) {
+  const wBot = clampPos(wBottomMils, 0.5);
+  const t = Math.max(0, Number(tMils) || 0);
+  const ef = Number(etchFactor) || 0;
+  if (!Number.isFinite(ef) || ef <= 0 || t <= 0) {
+    return {
+      etchFactor: 0,
+      wBottomMils: wBot,
+      wTopMils: wBot,
+      wEffMils: wBot,
+      etchLossPerSideMils: 0,
+    };
+  }
+  const efClamped = Math.max(0.5, Math.min(50, ef));
+  const rawPerSide = t / efClamped;
+  const wTop = Math.max(wBot * 0.25, wBot - 2.0 * rawPerSide);
+  const actualPerSide = 0.5 * (wBot - wTop);
+  const wEff = 0.5 * (wBot + wTop);
+  return {
+    etchFactor: efClamped,
+    wBottomMils: wBot,
+    wTopMils: wTop,
+    wEffMils: wEff,
+    etchLossPerSideMils: actualPerSide,
+  };
+}
+
+export function computeImpedanceTolerance3Sigma(evalZFn, nominalParams, tolInputs = {}) {
+  const clampTol = (v, def, maxV = 30) => {
+    const n = Number(v);
+    return (Number.isFinite(n) && n > 0 ? Math.min(maxV, Math.max(0.5, n)) : def) / 100;
+  };
+  const tolW = clampTol(tolInputs.tolWidthPct, 10);
+  const tolH = clampTol(tolInputs.tolHeightPct, 10);
+  const tolDk = clampTol(tolInputs.tolDkPct, 5, 25);
+  const tolT = clampTol(tolInputs.tolCopperPct, 10);
+  const hasS = Number.isFinite(nominalParams.S) && nominalParams.S > 0;
+  const tolS = hasS ? clampTol(tolInputs.tolSpacingPct, 10) : 0;
+
+  const zNom = Math.max(1, evalZFn(nominalParams));
+  const specList = [
+    { key: 'W', label: 'Trace Width (W)', tol: tolW },
+    { key: 'H', label: 'Dielectric (H)', tol: tolH },
+    { key: 'er', label: 'Substrate Dk', tol: tolDk },
+    { key: 'T', label: 'Copper (T)', tol: tolT },
+  ];
+  if (hasS) {
+    specList.push({ key: 'S', label: 'Pair Spacing (S)', tol: tolS });
+  }
+
+  const wcLow = { ...nominalParams };
+  const wcHigh = { ...nominalParams };
+  const partials = [];
+  let sumSq = 0;
+
+  for (const sp of specList) {
+    const baseVal = nominalParams[sp.key];
+    const minFloor = sp.key === 'er' ? 1.001 : 0.1;
+    const pHi = baseVal * (1 + sp.tol);
+    const pLo = Math.max(minFloor, baseVal * (1 - sp.tol));
+    const zHi = evalZFn({ ...nominalParams, [sp.key]: pHi });
+    const zLo = evalZFn({ ...nominalParams, [sp.key]: pLo });
+    const halfSpan = Math.abs(zHi - zLo) * 0.5;
+    const sign = zHi >= zLo ? 1 : -1;
+
+    wcHigh[sp.key] = sign > 0 ? pHi : pLo;
+    wcLow[sp.key] = sign > 0 ? pLo : pHi;
+
+    sumSq += halfSpan * halfSpan;
+    partials.push({
+      key: sp.key,
+      label: sp.label,
+      tolPct: Number((sp.tol * 100).toFixed(1)),
+      deltaZOhms: halfSpan,
+      sign,
+    });
+  }
+
+  const deltaZ3Sigma = Math.sqrt(sumSq);
+  const z3SigmaMin = Math.max(1, zNom - deltaZ3Sigma);
+  const z3SigmaMax = zNom + deltaZ3Sigma;
+  const tol3SigmaPct = (deltaZ3Sigma / zNom) * 100;
+  const zWcMin = Math.max(1, evalZFn(wcLow));
+  const zWcMax = Math.max(zNom, evalZFn(wcHigh));
+  const wcPct = (Math.max(Math.abs(zWcMax - zNom), Math.abs(zNom - zWcMin)) / zNom) * 100;
+
+  const sensitivities = partials
+    .map((p) => ({
+      ...p,
+      sharePct: sumSq > 1e-12 ? ((p.deltaZOhms * p.deltaZOhms) / sumSq) * 100 : 0,
+    }))
+    .sort((a, b) => b.sharePct - a.sharePct);
+
+  let verdict = 'PASS ±5%';
+  let verdictTone = 'ok';
+  if (tol3SigmaPct > 10.0) {
+    verdict = 'FAIL >10%';
+    verdictTone = 'critical';
+  } else if (tol3SigmaPct > 5.0) {
+    verdict = 'PASS ±10%';
+    verdictTone = 'warn';
+  }
+
+  return {
+    zNom,
+    deltaZ3Sigma,
+    z3SigmaMin,
+    z3SigmaMax,
+    tol3SigmaPct,
+    zWcMin,
+    zWcMax,
+    wcPct,
+    verdict,
+    verdictTone,
+    sensitivities,
+    tolConfig: {
+      tolWidthPct: Number((tolW * 100).toFixed(1)),
+      tolHeightPct: Number((tolH * 100).toFixed(1)),
+      tolDkPct: Number((tolDk * 100).toFixed(1)),
+      tolCopperPct: Number((tolT * 100).toFixed(1)),
+      ...(hasS ? { tolSpacingPct: Number((tolS * 100).toFixed(1)) } : {}),
+    },
+  };
+}
+
 // Complete elliptic integral ratio K(k) / K'(k) via Hilberg / AGM approximation
 function ellipticRatioK(k) {
   const kc = Math.min(Math.max(k, 1e-9), 1 - 1e-9);
@@ -97,7 +225,7 @@ function ellipticRatioK(k) {
 }
 
 // Accurate Symmetric Stripline Impedance (Cohn 1955 / Wadell Eq. 3.3.1.1)
-function cohnStriplineZ0(W, H, T, er) {
+export function cohnStriplineZ0(W, H, T, er) {
   const b = 2 * H + T;
   const bw = Math.max(0.2, b - T);
   const ratio = W / bw;
@@ -108,6 +236,16 @@ function cohnStriplineZ0(W, H, T, er) {
     (tb / Math.PI) * Math.log(Math.max(1e-6, 1.0 / (1.0 - tb) ** 2 - 1.0));
   const denom = Math.max(0.05, we / bw + Math.max(0, cf));
   return (30.0 * Math.PI) / (Math.sqrt(er) * denom);
+}
+
+// Shared Edge-Coupled Stripline Coupling Factor (unified across Diff Pairs & EXT-1 Stackup Planner)
+export function edgeCoupledStriplineFactor(S, H1, H2, T) {
+  const hEff = 0.5 * (H1 + H2);
+  const b = H1 + H2 + T;
+  return Math.min(
+    0.72,
+    0.347 * Math.exp(-2.9 * (S / Math.max(1, b))) + 0.14 * Math.exp(-0.85 * (S / Math.max(0.5, hEff)))
+  );
 }
 
 // ============================================================================
@@ -191,56 +329,83 @@ export function calcBandwidth(inputs, globalOpts) {
 export function calcConductorImpedance(inputs, globalOpts) {
   const er = clampPos(globalOpts?.er ?? 4.6, 1.01);
   const topology = inputs.topology || 'Microstrip';
-  const W = clampPos(inputs.widthMils ?? 17, 0.5);
+  const W_raw = clampPos(inputs.widthMils ?? 17, 0.5);
   const H = clampPos(inputs.heightMils ?? 10, 0.5);
   const H2 = clampPos(inputs.height2Mils ?? 10, 0.5);
   const G = clampPos(inputs.gapMils ?? 8, 0.5);
   const T = clampPos(inputs.copperOverrideMils ?? getTotalCopperMils(globalOpts), 0.1);
   const freqMHz = clampPos(inputs.freqMHz ?? 500, 1);
   const targetZ0 = clampPos(inputs.targetZ0 ?? 50, 5);
+  const etchFactorInput = Number(inputs.etchFactor ?? 0);
 
-  let z0 = 50;
-  let z0Ipc2141 = 50;
-  let erEff = er;
+  const evalSingleZ = ({ W: wIn, H: hIn, er: dkIn, T: tIn, ef: efIn }) => {
+    const etch = applyTrapezoidalEtch(wIn, tIn, efIn);
+    const wEff = etch.wEffMils;
+    const h2Ratio = H2 / Math.max(0.5, H);
+    const h2Scaled = Math.max(0, hIn * h2Ratio);
+    let zVal = 50;
+    let zIpc = 50;
+    let eEff = dkIn;
 
-  if (topology === 'Microstrip') {
-    const hj = hammerstadJensenMicrostrip(W, H, T, er, freqMHz);
-    z0 = hj.z0;
-    erEff = hj.erEff;
-    z0Ipc2141 = (87.0 / Math.sqrt(er + 1.41)) * Math.log((5.98 * H) / (0.8 * W + T));
-  } else if (topology === 'Embedded Microstrip') {
-    const hj = hammerstadJensenMicrostrip(W, H, T, er, freqMHz);
-    const hCover = Math.max(0, Number(inputs.height2Mils ?? 10) || 0); // dielectric above trace (0 = bare microstrip)
-    const decay = Math.exp((-2.0 * hCover) / H);
-    erEff = hj.erEff * decay + er * (1.0 - decay);
-    z0 = hj.z0 * Math.sqrt(hj.erEff / erEff);
-    z0Ipc2141 = (60.0 / Math.sqrt(erEff)) * Math.log((5.98 * H) / (0.8 * W + T));
-  } else if (topology === 'Stripline') {
-    // Symmetric Stripline (Cohn 1955 / Wadell Eq. 3.3.1.1 + IPC-2141A reference)
-    erEff = er;
-    z0 = cohnStriplineZ0(W, H, T, er);
-    z0Ipc2141 = (60.0 / Math.sqrt(er)) * Math.log((1.9 * (2 * H + T)) / (0.8 * W + T));
-  } else if (topology === 'Asymmetric Stripline') {
-    // Dual / Asymmetric Stripline: harmonic superposition of lower & upper Cohn stripline halves
-    // Exact match to Symmetric Stripline at H1=H2, physically bounded as H2 -> infinity
-    erEff = er;
-    const z1 = cohnStriplineZ0(W, H, T, er);
-    const z2 = cohnStriplineZ0(W, H2, T, er);
-    z0 = (2.0 * z1 * z2) / (z1 + z2);
-    z0Ipc2141 = z0;
-  } else {
-    // Coplanar Waveguide with Ground (CBCPW — Ghione & Naldi elliptic model + sidewall copper capacitance)
-    const k0 = W / (W + 2 * G);
-    const k1 = Math.tanh((Math.PI * W) / (4 * H)) / Math.tanh((Math.PI * (W + 2 * G)) / (4 * H));
-    const r0 = ellipticRatioK(k0);
-    const r1 = ellipticRatioK(k1);
-    const tWall = T / Math.max(G, 0.25);
-    erEff = (r0 + er * r1 + tWall) / (r0 + r1 + tWall);
-    z0 = (60.0 * Math.PI) / (Math.sqrt(erEff) * (r0 + r1 + tWall));
-    z0Ipc2141 = z0;
-  }
+    if (topology === 'Microstrip') {
+      const hj = hammerstadJensenMicrostrip(wEff, hIn, tIn, dkIn, freqMHz);
+      zVal = hj.z0;
+      eEff = hj.erEff;
+      zIpc = (87.0 / Math.sqrt(dkIn + 1.41)) * Math.log((5.98 * hIn) / (0.8 * wEff + tIn));
+    } else if (topology === 'Embedded Microstrip') {
+      const hj = hammerstadJensenMicrostrip(wEff, hIn, tIn, dkIn, freqMHz);
+      const hCover = Math.max(0, Number(inputs.height2Mils ?? 10) || 0) * (hIn / H);
+      const decay = Math.exp((-2.0 * hCover) / hIn);
+      eEff = hj.erEff * decay + dkIn * (1.0 - decay);
+      zVal = hj.z0 * Math.sqrt(hj.erEff / eEff);
+      zIpc = (60.0 / Math.sqrt(eEff)) * Math.log((5.98 * hIn) / (0.8 * wEff + tIn));
+    } else if (topology === 'Stripline') {
+      eEff = dkIn;
+      zVal = cohnStriplineZ0(wEff, hIn, tIn, dkIn);
+      zIpc = (60.0 / Math.sqrt(dkIn)) * Math.log((1.9 * (2 * hIn + tIn)) / (0.8 * wEff + tIn));
+    } else if (topology === 'Asymmetric Stripline') {
+      eEff = dkIn;
+      const z1 = cohnStriplineZ0(wEff, hIn, tIn, dkIn);
+      const z2 = cohnStriplineZ0(wEff, Math.max(0.5, h2Scaled), tIn, dkIn);
+      zVal = (2.0 * z1 * z2) / (z1 + z2);
+      zIpc = zVal;
+    } else {
+      // Coplanar Waveguide with Ground (CBCPW — Ghione & Naldi elliptic model + sidewall copper capacitance)
+      const gEff = G + etch.etchLossPerSideMils;
+      const k0 = wEff / (wEff + 2 * gEff);
+      const k1 =
+        Math.tanh((Math.PI * wEff) / (4 * hIn)) /
+        Math.tanh((Math.PI * (wEff + 2 * gEff)) / (4 * hIn));
+      const r0 = ellipticRatioK(k0);
+      const r1 = ellipticRatioK(k1);
+      const tWall = tIn / Math.max(gEff, 0.25);
+      eEff = (r0 + dkIn * r1 + tWall) / (r0 + r1 + tWall);
+      zVal = (60.0 * Math.PI) / (Math.sqrt(eEff) * (r0 + r1 + tWall));
+      zIpc = zVal;
+    }
 
-  z0 = Math.max(1, z0);
+    return { z0: Math.max(1, zVal), z0Ipc2141: Math.max(1, zIpc), erEff: eEff, etch };
+  };
+
+  const nomEval = evalSingleZ({ W: W_raw, H, er, T, ef: etchFactorInput });
+  const rectEval =
+    etchFactorInput > 0 ? evalSingleZ({ W: W_raw, H, er, T, ef: 0 }) : nomEval;
+  const z0 = nomEval.z0;
+  const z0Ipc2141 = nomEval.z0Ipc2141;
+  const erEff = nomEval.erEff;
+
+  const etchInfo = {
+    ...nomEval.etch,
+    z0NoEtch: rectEval.z0,
+    deltaZEtchOhms: z0 - rectEval.z0,
+  };
+
+  const tolerance3Sigma = computeImpedanceTolerance3Sigma(
+    (p) => evalSingleZ({ W: p.W, H: p.H, er: p.er, T: p.T, ef: etchFactorInput }).z0,
+    { W: W_raw, H, er, T },
+    inputs
+  );
+
   const vpMs = C_LIGHT / Math.sqrt(erEff);
   const tpdPsPerIn = (IN_TO_M / vpMs) * 1e12;
   const tpdPsPerMm = tpdPsPerIn / IN_TO_MM;
@@ -265,7 +430,7 @@ export function calcConductorImpedance(inputs, globalOpts) {
   return {
     topology,
     z0,
-    z0Ipc2141: Math.max(1, z0Ipc2141),
+    z0Ipc2141,
     erEff,
     vpMs,
     tpdPsPerIn,
@@ -277,6 +442,8 @@ export function calcConductorImpedance(inputs, globalOpts) {
     copperThicknessMils: T,
     targetZ0,
     mismatchPct,
+    etchInfo,
+    tolerance3Sigma,
     status,
     statusText,
   };
@@ -304,16 +471,23 @@ export function calcConductorProperties(inputs, globalOpts) {
   const areaM2 = areaSqMils * MIL_TO_M * MIL_TO_M;
   const L_m = L_in * IN_TO_M;
 
-  // IPC-2152 trace current capacity for given dT
-  const kLayer = isInternal ? 0.032 : 0.048;
-  const planeMod = globalOpts?.planeThicknessId === '2oz' ? 1.12 : 1.0;
-  const maxCurrentAmps = kLayer * planeMod * dT ** 0.44 * areaSqMils ** 0.725;
+  // IPC-2152 (2009) Brooks & Adam Universal Chart + Board/Plane Thermal Modifiers
+  // Replaces legacy IPC-2221 external/internal split (IPC-2152 proves internal FR-4 traces cool >= external in still air)
+  const kUniversal = 0.0454;
+  const expTemp = 0.5453;
+  const expArea = 0.6533;
+  const layerMod = isInternal ? 1.06 : 1.0;
+  const planeMod = globalOpts?.planeThicknessId === '2oz' ? 1.34 : 1.18;
+  const kEff = kUniversal * layerMod * planeMod;
+  const maxCurrentAmps = kEff * dT ** expTemp * areaSqMils ** expArea;
 
   // Solved actual temperature rise for the user's input current
-  const actualTempRiseC = (I_amps / (kLayer * planeMod * areaSqMils ** 0.725)) ** (1 / 0.44);
+  const actualTempRiseC = (I_amps / (kEff * areaSqMils ** expArea)) ** (1 / expTemp);
   const conductorTempC = Ta + actualTempRiseC;
 
-  const rhoT = CU_RHO_20 * (1 + CU_ALPHA * (Ta + dT - 20));
+  // Self-consistent copper resistivity evaluated at the ACTUAL solved trace temperature
+  const evalTempC = Math.min(350, Math.max(-40, conductorTempC));
+  const rhoT = CU_RHO_20 * (1 + CU_ALPHA * (evalTempC - 20));
   const rDcOhms = (rhoT * L_m) / areaM2;
 
   // Skin depth delta = sqrt(rho / (pi * f * mu0))
@@ -332,7 +506,9 @@ export function calcConductorProperties(inputs, globalOpts) {
 
   const voltageDropV = I_amps * rDcOhms;
   const voltageDropMv = voltageDropV * 1000;
+  const voltageDropAcMv = I_amps * rAcOhms * 1000;
   const powerLossW = I_amps * I_amps * rDcOhms;
+  const powerLossAcW = I_amps * I_amps * rAcOhms;
   const currentDensityAMil2 = I_amps / areaSqMils;
 
   // Straight rectangular conductor partial self-inductance (Grover / Rosa)
@@ -343,10 +519,17 @@ export function calcConductorProperties(inputs, globalOpts) {
     2.0 * L_cm * (Math.log((2 * L_cm) / Math.max(W_cm + T_cm, 1e-5)) + 0.5 + (0.2235 * (W_cm + T_cm)) / L_cm);
   const indNhPerIn = indNh / L_in;
 
-  // Reference microstrip capacitance estimate (H = 10 mils nominal)
-  const hj = hammerstadJensenMicrostrip(W, 10, T, er, freqMHz);
-  const tpdPsPerIn = (IN_TO_M / (C_LIGHT / Math.sqrt(hj.erEff))) * 1e12;
-  const capPfPerIn = tpdPsPerIn / hj.z0;
+  // Reference capacitance estimate (H = 10 mils nominal: Cohn stripline for internal, Hammerstad-Jensen microstrip for external)
+  let capPfPerIn;
+  if (isInternal) {
+    const z0Strip = cohnStriplineZ0(W, 10, T, er);
+    const tpdStrip = (IN_TO_M / (C_LIGHT / Math.sqrt(er))) * 1e12;
+    capPfPerIn = tpdStrip / Math.max(1, z0Strip);
+  } else {
+    const hj = hammerstadJensenMicrostrip(W, 10, T, er, freqMHz);
+    const tpdMicro = (IN_TO_M / (C_LIGHT / Math.sqrt(hj.erEff))) * 1e12;
+    capPfPerIn = tpdMicro / Math.max(1, hj.z0);
+  }
   const capTotalPf = capPfPerIn * L_in;
 
   // Copper mass (mg)
@@ -354,7 +537,7 @@ export function calcConductorProperties(inputs, globalOpts) {
   const copperMassMg = volumeCm3 * CU_DENSITY_G_CM3 * 1000;
 
   let status = 'ok';
-  let statusText = `Safe (${conductorTempC.toFixed(1)}°C, I ≤ I_max)`;
+  let statusText = `IPC-2152 Safe (${conductorTempC.toFixed(1)}°C, I ≤ I_max)`;
   if (conductorTempC >= Tg * 0.9 || actualTempRiseC > 50) {
     status = 'critical';
     statusText = `Thermal Overload (${conductorTempC.toFixed(1)}°C near Tg ${Tg}°C)`;
@@ -374,7 +557,9 @@ export function calcConductorProperties(inputs, globalOpts) {
     skinDepthMils,
     voltageDropV,
     voltageDropMv,
+    voltageDropAcMv,
     powerLossW,
+    powerLossAcW,
     maxCurrentAmps,
     actualTempRiseC,
     conductorTempC,
@@ -384,6 +569,7 @@ export function calcConductorProperties(inputs, globalOpts) {
     capTotalPf,
     capPfPerIn,
     copperMassMg,
+    ipc2152Model: true,
     status,
     statusText,
   };
@@ -395,64 +581,91 @@ export function calcConductorProperties(inputs, globalOpts) {
 export function calcDifferentialPairs(inputs, globalOpts) {
   const er = clampPos(globalOpts?.er ?? 4.6, 1.01);
   const topology = inputs.topology || 'Edge-Coupled Microstrip';
-  const W = clampPos(inputs.widthMils ?? 7, 0.5);
-  const S = clampPos(inputs.spacingMils ?? 7, 0.5);
+  const W_raw = clampPos(inputs.widthMils ?? 7, 0.5);
+  const S_raw = clampPos(inputs.spacingMils ?? 7, 0.5);
   const H = clampPos(inputs.heightMils ?? 5, 0.5);
   const T = clampPos(getTotalCopperMils(globalOpts), 0.1);
   const coupledLenIn = clampPos(inputs.coupledLengthIn ?? 2.0, 0.05);
   const risetimeNs = clampPos(inputs.risetimeNs ?? 0.5, 0.01);
   const vAggressor = clampPos(inputs.aggressorVoltage ?? 3.3, 0.1);
   const targetZdiff = clampPos(inputs.targetZdiff ?? 100, 10);
+  const etchFactorInput = Number(inputs.etchFactor ?? 0);
 
-  let z0 = 55;
-  let erEff = er;
-  let zOdd = 50;
-  let zEven = 60;
-  let isHomogeneous = false;
+  const evalDiff = ({ W: wIn, S: sIn, H: hIn, er: dkIn, T: tIn, ef: efIn }) => {
+    const etch = applyTrapezoidalEtch(wIn, tIn, efIn);
+    const wEff = etch.wEffMils;
+    const isBroadside = topology === 'Broadside Stripline';
+    // For edge-coupled pairs, narrowing trace top widens average gap by 1 * etchLossPerSide on each facing edge
+    const sEff = isBroadside ? sIn : sIn + 2.0 * (0.5 * etch.etchLossPerSideMils);
 
-  if (topology === 'Edge-Coupled Stripline' || topology === 'Broadside Stripline') {
-    isHomogeneous = true;
-    const b = 2 * H + T;
-    erEff = er;
-    z0 = cohnStriplineZ0(W, H, T, er);
-    // IPC-2141A / Cohn edge-coupled stripline coupling factor
-    const cFactor =
-      topology === 'Broadside Stripline'
-        ? Math.min(0.75, 0.68 * Math.exp(-0.9 * (S / H)))
-        : Math.min(0.72, 0.347 * Math.exp(-2.9 * (S / b)) + 0.14 * Math.exp(-0.85 * (S / H)));
-    zOdd = z0 * (1 - cFactor);
-    zEven = z0 * (1 + cFactor);
-  } else if (topology === 'Coplanar Differential') {
-    const hj = hammerstadJensenMicrostrip(W, H, T, er, 1000);
-    z0 = hj.z0 * 0.92;
-    erEff = hj.erEff;
-    const cFactor = Math.min(0.65, 0.45 * Math.exp(-0.92 * (S / H)));
-    zOdd = z0 * (1 - cFactor);
-    zEven = z0 * (1 + cFactor);
-  } else {
-    // Edge-Coupled Microstrip (IPC-2141A + Hammerstad-Jensen single-ended base)
-    const hj = hammerstadJensenMicrostrip(W, H, T, er, 1000);
-    z0 = hj.z0;
-    erEff = hj.erEff;
-    // IPC-2141A empirical microstrip coupling: Zdiff = 2*Z0*(1 - 0.48*exp(-0.96*S/H))
-    const cFactor = Math.min(0.72, 0.48 * Math.exp(-0.96 * (S / H)));
-    zOdd = z0 * (1 - cFactor);
-    zEven = z0 * (1 + cFactor);
-  }
+    let z0Val = 55;
+    let eEff = dkIn;
+    let cFactor = 0.1;
+    let isHomogeneous = false;
 
-  const zDiff = 2 * zOdd;
+    if (topology === 'Edge-Coupled Stripline') {
+      isHomogeneous = true;
+      eEff = dkIn;
+      z0Val = cohnStriplineZ0(wEff, hIn, tIn, dkIn);
+      cFactor = edgeCoupledStriplineFactor(sEff, hIn, hIn, tIn);
+    } else if (topology === 'Broadside Stripline') {
+      isHomogeneous = true;
+      eEff = dkIn;
+      const z1 = cohnStriplineZ0(wEff, hIn, tIn, dkIn);
+      const z2 = cohnStriplineZ0(wEff, hIn + sEff + tIn, tIn, dkIn);
+      z0Val = (2.0 * z1 * z2) / (z1 + z2);
+      cFactor = Math.min(0.78, 0.72 * Math.exp(-0.85 * (sEff / Math.max(0.5, hIn))) * (wEff / (wEff + 0.5 * sEff)));
+    } else if (topology === 'Coplanar Differential') {
+      const hj = hammerstadJensenMicrostrip(wEff, hIn, tIn, dkIn, 1000);
+      z0Val = hj.z0 * 0.92;
+      eEff = hj.erEff;
+      cFactor = Math.min(0.65, 0.45 * Math.exp(-0.92 * (sEff / hIn)));
+    } else {
+      const hj = hammerstadJensenMicrostrip(wEff, hIn, tIn, dkIn, 1000);
+      z0Val = hj.z0;
+      eEff = hj.erEff;
+      cFactor = Math.min(0.72, 0.48 * Math.exp(-0.96 * (sEff / hIn)));
+    }
+
+    const modeRatio = Math.sqrt((1 + cFactor) / Math.max(0.05, 1 - cFactor));
+    const zEvenVal = z0Val * modeRatio;
+    const zOddVal = z0Val / modeRatio;
+    const zDiffVal = 2 * zOddVal;
+    return { z0: z0Val, zEven: zEvenVal, zOdd: zOddVal, zDiff: zDiffVal, erEff: eEff, isHomogeneous, etch, sEff };
+  };
+
+  const nom = evalDiff({ W: W_raw, S: S_raw, H, er, T, ef: etchFactorInput });
+  const rect =
+    etchFactorInput > 0 ? evalDiff({ W: W_raw, S: S_raw, H, er, T, ef: 0 }) : nom;
+
+  const { z0, zEven, zOdd, zDiff, erEff, isHomogeneous } = nom;
   const zCommon = zEven / 2;
   const couplingK = (zEven - zOdd) / (zEven + zOdd);
+
+  const etchInfo = {
+    ...nom.etch,
+    sEffMils: nom.sEff,
+    zDiffNoEtch: rect.zDiff,
+    deltaZEtchOhms: zDiff - rect.zDiff,
+  };
+
+  const tolerance3Sigma = computeImpedanceTolerance3Sigma(
+    (p) => evalDiff({ W: p.W, S: p.S, H: p.H, er: p.er, T: p.T, ef: etchFactorInput }).zDiff,
+    { W: W_raw, S: S_raw, H, er, T },
+    inputs
+  );
 
   const vpMs = C_LIGHT / Math.sqrt(erEff);
   const tpdPsPerIn = (IN_TO_M / vpMs) * 1e12;
   const tdTotalNs = (tpdPsPerIn * coupledLenIn) / 1000;
   const satLenIn = (risetimeNs * 1000) / (2 * tpdPsPerIn);
 
-  // Crosstalk (NEXT & FEXT) using coupled-line mutual L/C and even/odd mode velocities
-  // Inductive coupling kL ~ couplingK * (1.05 in microstrip), capacitive kC ~ couplingK * (0.85 in microstrip)
-  const kL = isHomogeneous ? couplingK : Math.min(0.95, couplingK * 1.12);
-  const kC = isHomogeneous ? couplingK : Math.max(0.01, couplingK * 0.88);
+  // Crosstalk (NEXT & FEXT) derived from physical even/odd mode velocity inhomogeneity:
+  // In homogeneous media (Stripline) OR air (er -> 1), v_even == v_odd => kL == kC => FEXT -> 0.
+  // In inhomogeneous microstrip (er > 1), odd-mode E-field sits more in air (er_odd < er_even), so kL > kC.
+  const inhomDelta = isHomogeneous ? 0 : ((er - 1) / (er + 1)) * 0.42;
+  const kL = isHomogeneous ? couplingK : Math.min(0.95, couplingK * (1 + 0.5 * inhomDelta));
+  const kC = isHomogeneous ? couplingK : Math.max(0.0, couplingK * (1 - 0.5 * inhomDelta));
 
   const kb = 0.25 * (kC + kL);
   const nextScale = Math.min(1.0, (2 * tdTotalNs) / risetimeNs);
@@ -499,6 +712,8 @@ export function calcDifferentialPairs(inputs, globalOpts) {
     fextDb,
     mismatchPct,
     targetZdiff,
+    etchInfo,
+    tolerance3Sigma,
     status,
     statusText,
   };
@@ -516,16 +731,57 @@ export function calcErEffective(inputs, globalOpts) {
   const totalCopperMils = getBasePlusPlatingMils(globalOpts);
 
   const hj = hammerstadJensenMicrostrip(W, H, totalCopperMils, er, freqMHz);
+  const hjStatic = hammerstadJensenMicrostrip(W, H, totalCopperMils, er, 0);
 
-  // Build frequency dispersion curve (10 MHz to 20 GHz) for live chart
-  const freqPointsMHz = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 15000, 20000];
+  // Exact Quasi-TEM electric-field filling factor q: Er_eff = 1*(1-q) + Er_bulk*q
+  const whRatio = W / H;
+  const fillingFactorQ = Math.max(0, Math.min(1, (hj.erEff - 1.0) / Math.max(0.01, er - 1.0)));
+  const subFieldPct = fillingFactorQ * 100.0;
+  const airFieldPct = (1.0 - fillingFactorQ) * 100.0;
+
+  // Signal propagation physics derived directly from Er_eff
+  const velocityFactor = 1.0 / Math.sqrt(hj.erEff);
+  const phaseVelocityMmNs = (C_LIGHT * velocityFactor) / 1e6; // mm/ns
+  const tpdPsPerIn = (IN_TO_M / (C_LIGHT * velocityFactor)) * 1e12;
+  const tpdPsPerMm = tpdPsPerIn / 25.4;
+  const tpdStaticPsPerIn = (IN_TO_M / (C_LIGHT / Math.sqrt(hj.erEffStatic))) * 1e12;
+  const dispersionSkewPsPerIn = tpdPsPerIn - tpdStaticPsPerIn;
+  const lambdaEffMm = freqMHz > 0 ? ((C_LIGHT * velocityFactor) / (freqMHz * 1e6)) * 1000 : Infinity;
+
+  // Model deviation vs simplified IPC-2141A formula (both Dk error and propagation-delay error)
+  const ipc2141ErrorPct = ((hj.erEffIpc2141 - hj.erEff) / hj.erEff) * 100;
+  const ipc2141DelayErrorPct = ((Math.sqrt(hj.erEffIpc2141) - Math.sqrt(hj.erEff)) / Math.sqrt(hj.erEff)) * 100;
+
+  // First TE1 surface-wave cutoff frequency: f_TE1 = c / (4 * H * sqrt(Er - 1))
+  const hMeters = H * MIL_TO_M;
+  const cutoffSurfaceWaveGHz = C_LIGHT / (4.0 * hMeters * Math.sqrt(Math.max(0.01, er - 1.0))) / 1e9;
+
+  // Build frequency dispersion curve (10 MHz to 25 GHz) with Er_eff(f), Z0(f), tpd(f)
+  const freqPointsMHz = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 15000, 20000, 25000];
   const dispersionCurve = freqPointsMHz.map((fm) => {
     const res = hammerstadJensenMicrostrip(W, H, totalCopperMils, er, fm);
+    const vf = 1.0 / Math.sqrt(res.erEff);
+    const tpd = (IN_TO_M / (C_LIGHT * vf)) * 1e12;
     return {
       freqMHz: fm,
       label: fm >= 1000 ? `${fm / 1000}G` : `${fm}M`,
       erEff: Number(res.erEff.toFixed(4)),
       erBulk: er,
+      z0: Number(res.z0.toFixed(2)),
+      tpdPsPerIn: Number(tpd.toFixed(2)),
+    };
+  });
+
+  // Geometry sensitivity sweep: Er_eff, Substrate Field Share q%, and Z0 vs W/H ratio (0.15 .. 8.0)
+  const whSweepPts = [0.15, 0.3, 0.5, 0.8, 1.1, 1.5, 2.0, 2.6, 3.3, 4.2, 5.2, 6.5, 8.0];
+  const geometryCurve = whSweepPts.map((wh) => {
+    const res = hammerstadJensenMicrostrip(wh * H, H, totalCopperMils, er, freqMHz);
+    const q = Math.max(0, Math.min(1, (res.erEff - 1.0) / Math.max(0.01, er - 1.0)));
+    return {
+      wh,
+      erEff: Number(res.erEff.toFixed(4)),
+      subFieldPct: Number((q * 100).toFixed(1)),
+      z0: Number(res.z0.toFixed(1)),
     };
   });
 
@@ -540,6 +796,7 @@ export function calcErEffective(inputs, globalOpts) {
   return {
     widthMils: W,
     heightMils: H,
+    whRatio,
     freqMHz,
     erBulk: er,
     totalCopperMils,
@@ -547,8 +804,23 @@ export function calcErEffective(inputs, globalOpts) {
     erEffStatic: hj.erEffStatic,
     erEffIpc2141: hj.erEffIpc2141,
     z0Ohms: hj.z0,
+    z0StaticOhms: hjStatic.z0,
+    fillingFactorQ,
+    airFieldPct,
+    subFieldPct,
+    velocityFactor,
+    phaseVelocityMmNs,
+    tpdPsPerIn,
+    tpdPsPerMm,
+    tpdStaticPsPerIn,
+    dispersionSkewPsPerIn,
+    lambdaEffMm,
+    ipc2141ErrorPct,
+    ipc2141DelayErrorPct,
+    cutoffSurfaceWaveGHz,
     dispersionDeltaPct,
     dispersionCurve,
+    geometryCurve,
     status,
     statusText,
   };

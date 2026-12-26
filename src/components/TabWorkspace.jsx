@@ -23,6 +23,14 @@ import {
   XlXcTab,
 } from './tabs/GroupCTabs.jsx';
 import { ConversionTab, OhmsLawTab } from './tabs/GroupDTabs.jsx';
+import {
+  ExtDfmMaskRingTab,
+  ExtIecCreepageTab,
+  ExtLossRoughnessTab,
+  ExtStackupPlannerTab,
+  ExtStencilSpiTab,
+  ExtViaStitchingTab,
+} from './tabs/GroupETabs.jsx';
 
 const TAB_COMPONENTS = {
   bandwidth: BandwidthTab,
@@ -44,6 +52,12 @@ const TAB_COMPONENTS = {
   'xl-xc': XlXcTab,
   'ohms-law': OhmsLawTab,
   conversion: ConversionTab,
+  'ext-stackup-planner': ExtStackupPlannerTab,
+  'ext-via-stitching': ExtViaStitchingTab,
+  'ext-dfm-mask-ring': ExtDfmMaskRingTab,
+  'ext-loss-roughness': ExtLossRoughnessTab,
+  'ext-iec-creepage': ExtIecCreepageTab,
+  'ext-stencil-spi': ExtStencilSpiTab,
 };
 
 export default function TabWorkspace({
@@ -54,6 +68,10 @@ export default function TabWorkspace({
   programOpts,
   onChangeInput,
   onSendToWavelength,
+  activeFabId = null,
+  onApplyFabPreset = null,
+  onExportEda = null,
+  onOpenSignOff = null,
 }) {
   const Component = TAB_COMPONENTS[activeModule.id];
   if (!Component) return null;
@@ -66,6 +84,10 @@ export default function TabWorkspace({
       programOpts={programOpts}
       onChange={onChangeInput}
       onSendToWavelength={onSendToWavelength}
+      activeFabId={activeFabId}
+      onApplyFabPreset={onApplyFabPreset}
+      onExportEda={onExportEda}
+      onOpenSignOff={onOpenSignOff}
     />
   );
 }

@@ -1,5 +1,60 @@
 import { CU_RHO_20, MIL_TO_MM, clampPos } from '../units.js';
 
+// Standard E24 (5%/1%) & E96 (1%) resistor decade lookup helpers
+const E24_BASE = [
+  1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0,
+  3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1,
+];
+
+function findNearestE24(ohms) {
+  if (!Number.isFinite(ohms) || ohms <= 0) return 0;
+  const exp = Math.floor(Math.log10(ohms));
+  const pow = 10 ** exp;
+  let best = E24_BASE[0] * pow;
+  let bestErr = Math.abs(ohms - best);
+  for (const mult of [pow / 10, pow, pow * 10]) {
+    for (const b of E24_BASE) {
+      const cand = b * mult;
+      const err = Math.abs(ohms - cand);
+      if (err < bestErr) {
+        bestErr = err;
+        best = cand;
+      }
+    }
+  }
+  return Number(best.toPrecision(4));
+}
+
+function findNearestE96(ohms) {
+  if (!Number.isFinite(ohms) || ohms <= 0) return 0;
+  const exp = Math.floor(Math.log10(ohms));
+  const norm = ohms / 10 ** exp;
+  const k = Math.round(96 * Math.log10(norm));
+  const val = 10 ** (k / 96) * 10 ** exp;
+  return Number(val.toPrecision(3));
+}
+
+function recommendSmdResistorPkg(powerW) {
+  // 2x thermal derating per IPC-2221 / standard reliability practice
+  const reqW = powerW * 2;
+  if (reqW <= 0.0625) return { pkg: '0402', ratingW: 0.063, label: '0402 (1/16W)' };
+  if (reqW <= 0.1) return { pkg: '0603', ratingW: 0.1, label: '0603 (1/10W)' };
+  if (reqW <= 0.125) return { pkg: '0805', ratingW: 0.125, label: '0805 (1/8W)' };
+  if (reqW <= 0.25) return { pkg: '1206', ratingW: 0.25, label: '1206 (1/4W)' };
+  if (reqW <= 0.5) return { pkg: '1210', ratingW: 0.5, label: '1210 (1/2W)' };
+  if (reqW <= 1.0) return { pkg: '2512', ratingW: 1.0, label: '2512 (1W)' };
+  return { pkg: 'Power THT', ratingW: Math.ceil(reqW), label: `Power (${Math.ceil(reqW)}W+)` };
+}
+
+function classifyLedColorByVf(vf) {
+  if (vf < 1.65) return { name: 'IR / Deep Red', hex: '#dc2626', glow: '#f87171' };
+  if (vf <= 2.05) return { name: 'Red', hex: '#ef4444', glow: '#ff6b6b' };
+  if (vf <= 2.25) return { name: 'Amber / Yellow', hex: '#f59e0b', glow: '#fcd34d' };
+  if (vf <= 2.75) return { name: 'Green', hex: '#22c55e', glow: '#4ade80' };
+  if (vf <= 3.15) return { name: 'Blue', hex: '#3b82f6', glow: '#60a5fa' };
+  return { name: 'White / UV', hex: '#e0f2fe', glow: '#bae6fd' };
+}
+
 // ============================================================================
 // 18. Ohm's Law (E-I-R-P Wheel + All 9 Circuit Subtabs)
 // ============================================================================
@@ -66,7 +121,12 @@ export function calcOhmsLaw(inputs) {
     ledResistorPowerW = vDropRes * iA;
     ledPowerW = ledVf * iA;
   }
-  const ledBrightness = Math.min(1.5, Math.max(0, ledCurrentMa / 20)); // Normalized visual intensity
+  const ledBrightness = Math.min(1.5, Math.max(0, ledCurrentMa / 20));
+  const ledNearestE24 = findNearestE24(ledResistorOhms);
+  const ledActualCurrentMa = ledNearestE24 > 0 ? (vDropRes / ledNearestE24) * 1000 : 0;
+  const ledPkg = recommendSmdResistorPkg(ledResistorPowerW);
+  const ledColor = classifyLedColorByVf(ledVf);
+  const ledEfficiencyPct = ledSupplyV > 0 ? Math.min(100, (ledVf / ledSupplyV) * 100) : 0;
 
   // --- Subtab 2 & 3: R Series / R Parallel ---
   const rList = (Array.isArray(inputs.rValues) && inputs.rValues.length > 0
@@ -76,22 +136,31 @@ export function calcOhmsLaw(inputs) {
   const rSupplyV = clampPos(inputs.rSupplyV ?? 12, 0.1);
   const rSeriesTotal = rList.reduce((a, b) => a + b, 0);
   const rSeriesCurrentA = rSupplyV / rSeriesTotal;
-  const rSeriesDrops = rList.map((r) => ({
+  const rSeriesTotalPowerW = rSupplyV * rSeriesCurrentA;
+  const rSeriesDrops = rList.map((r, idx) => ({
+    name: `R${idx + 1}`,
     r,
     vDrop: rSeriesCurrentA * r,
+    vSharePct: (r / rSeriesTotal) * 100,
     powerW: rSeriesCurrentA * rSeriesCurrentA * r,
   }));
 
   const rParallelTotal = 1.0 / rList.reduce((acc, r) => acc + 1.0 / r, 0);
   const rParallelCurrentA = rSupplyV / rParallelTotal;
-  const rParallelBranches = rList.map((r) => ({
-    r,
-    iBranchA: rSupplyV / r,
-    powerW: (rSupplyV * rSupplyV) / r,
-  }));
+  const rParallelTotalPowerW = rSupplyV * rParallelCurrentA;
+  const rParallelBranches = rList.map((r, idx) => {
+    const iBranchA = rSupplyV / r;
+    return {
+      name: `R${idx + 1}`,
+      r,
+      iBranchA,
+      iSharePct: (iBranchA / rParallelCurrentA) * 100,
+      powerW: (rSupplyV * rSupplyV) / r,
+    };
+  });
 
   // --- Subtab 4 & 5: PI Attenuator & T Attenuator ---
-  const attenDb = clampPos(inputs.attenDb ?? 6, 0.1);
+  const attenDb = Math.min(200, clampPos(inputs.attenDb ?? 6, 0.1));
   const attenZ0 = clampPos(inputs.attenZ0 ?? 50, 1);
   const K = 10 ** (attenDb / 20);
   const piR1Shunt = attenZ0 * ((K + 1) / (K - 1));
@@ -123,10 +192,22 @@ export function calcOhmsLaw(inputs) {
   let statusText = `${volts.toFixed(2)}V / ${amps.toFixed(2)}A / ${ohms.toFixed(2)}Ω (${watts.toFixed(2)}W)`;
   if (activeSubtab === 'LED Bias' && ledSupplyV <= ledVf) {
     status = 'critical';
-    statusText = `Supply (+V=${ledSupplyV}V) ≤ LED Vf (${ledVf}V) — LED Off!`;
+    statusText = `Supply (${ledSupplyV}V) ≤ LED Vf (${ledVf}V) — LED Off`;
   } else if (activeSubtab === 'LED Bias' && ledResistorPowerW > 0.25) {
     status = 'warn';
-    statusText = `Resistor Power ${(ledResistorPowerW * 1000).toFixed(0)} mW (> 1/4W SMD 0805)`;
+    statusText = `R Power ${(ledResistorPowerW * 1000).toFixed(0)} mW (Use ${ledPkg.pkg})`;
+  } else if (activeSubtab === 'PI Atten' || activeSubtab === 'T Atten') {
+    statusText = `${activeSubtab}: ${attenDb} dB @ ${attenZ0}Ω (Vout ${(voltageRatio * 100).toFixed(1)}%)`;
+  } else if (activeSubtab === 'R Series') {
+    statusText = `R_ser = ${rSeriesTotal.toFixed(1)} Ω · I = ${(rSeriesCurrentA * 1000).toFixed(2)} mA`;
+  } else if (activeSubtab === 'R Parallel') {
+    statusText = `R_par = ${rParallelTotal.toFixed(2)} Ω · I = ${(rParallelCurrentA * 1000).toFixed(1)} mA`;
+  } else if (activeSubtab === 'C Series' || activeSubtab === 'C Parallel') {
+    const val = activeSubtab === 'C Series' ? cSeriesTotal : cParallelTotal;
+    statusText = `${activeSubtab} = ${val.toFixed(2)} ${cUnit}`;
+  } else if (activeSubtab === 'L Series' || activeSubtab === 'L Parallel') {
+    const val = activeSubtab === 'L Series' ? lSeriesTotal : lParallelTotal;
+    statusText = `${activeSubtab} = ${val.toFixed(2)} ${lUnit}`;
   }
 
   return {
@@ -139,10 +220,16 @@ export function calcOhmsLaw(inputs) {
     led: {
       supplyV: ledSupplyV,
       vf: ledVf,
+      vDropRes,
       currentMa: ledCurrentMa,
       resistorOhms: ledResistorOhms,
+      nearestE24Ohms: ledNearestE24,
+      actualCurrentMa: ledActualCurrentMa,
       resistorPowerW: ledResistorPowerW,
       ledPowerW,
+      recommendedPkg: ledPkg,
+      color: ledColor,
+      efficiencyPct: ledEfficiencyPct,
       brightness: ledBrightness,
       solveForCurrent: solveForLedCurrent,
     },
@@ -151,6 +238,7 @@ export function calcOhmsLaw(inputs) {
       supplyV: rSupplyV,
       totalOhms: rSeriesTotal,
       currentA: rSeriesCurrentA,
+      totalPowerW: rSeriesTotalPowerW,
       drops: rSeriesDrops,
     },
     rParallel: {
@@ -158,6 +246,7 @@ export function calcOhmsLaw(inputs) {
       supplyV: rSupplyV,
       totalOhms: rParallelTotal,
       currentA: rParallelCurrentA,
+      totalPowerW: rParallelTotalPowerW,
       branches: rParallelBranches,
     },
     atten: {
@@ -168,8 +257,12 @@ export function calcOhmsLaw(inputs) {
       powerRatio,
       piR1Shunt,
       piR2Series,
+      piR1E96: findNearestE96(piR1Shunt),
+      piR2E96: findNearestE96(piR2Series),
       tR1Series,
       tR2Shunt,
+      tR1E96: findNearestE96(tR1Series),
+      tR2E96: findNearestE96(tR2Shunt),
     },
     cap: {
       values: cList,
@@ -252,19 +345,20 @@ export function calcConversion(inputs) {
   };
 
   // 4. RF Power / Voltage (canonical: mW at z0)
-  const rfVal = Number(inputs.rfValue ?? 0);
+  const rfValRaw = Number(inputs.rfValue ?? 0);
+  const rfVal = Number.isFinite(rfValRaw) ? rfValRaw : 0;
   const rfUnit = inputs.rfUnit || 'dBm';
   const rfZ0 = clampPos(inputs.rfZ0 ?? 50, 1);
   let mw;
-  if (rfUnit === 'dBm') mw = 10 ** (rfVal / 10);
-  else if (rfUnit === 'dBW') mw = 10 ** ((rfVal + 30) / 10);
-  else if (rfUnit === 'W') mw = Math.max(1e-12, rfVal * 1000);
-  else if (rfUnit === 'Vrms') mw = Math.max(1e-12, ((rfVal * rfVal) / rfZ0) * 1000);
+  if (rfUnit === 'dBm') mw = 10 ** (Math.max(-300, Math.min(300, rfVal)) / 10);
+  else if (rfUnit === 'dBW') mw = 10 ** ((Math.max(-330, Math.min(270, rfVal)) + 30) / 10);
+  else if (rfUnit === 'W') mw = Math.min(1e30, Math.max(1e-12, rfVal * 1000));
+  else if (rfUnit === 'Vrms') mw = Math.min(1e30, Math.max(1e-12, ((rfVal * rfVal) / rfZ0) * 1000));
   else if (rfUnit === 'Vpp') {
     const vrms = rfVal / (2 * Math.SQRT2);
-    mw = Math.max(1e-12, ((vrms * vrms) / rfZ0) * 1000);
+    mw = Math.min(1e30, Math.max(1e-12, ((vrms * vrms) / rfZ0) * 1000));
   } else {
-    mw = Math.max(1e-12, rfVal);
+    mw = Math.min(1e30, Math.max(1e-12, rfVal));
   }
   const watts = mw / 1000;
   const vrms = Math.sqrt(watts * rfZ0);

@@ -154,45 +154,50 @@ export function calcPadstack(inputs, globalOpts) {
   const thermalClearanceMils = clampPos(inputs.thermalClearanceMils ?? 12, 4);
   const planeCuMils = globalOpts?.planeThicknessId === '2oz' ? 2.8 : 1.4;
 
-  // IPC-2222 hole clearance & IPC-2221 min annular ring & fab allowance by Density Level
+  // Exact IPC-2222 hole clearance + IPC-2221 Fabrication Allowance (0.60 / 0.50 / 0.40 mm = 24 / 20 / 16 mil)
+  // Pad = FinishedHole + 2 * MinAnnularRing (2 mil = 0.05 mm) + FabAllowance -> +28 / +24 / +20 mil
   const specMap = {
-    'Level A (Most)': { holeAdd: 10, minRing: 6, fabAllow: 16, antipadAdd: 24 },
-    'Level B (Nominal)': { holeAdd: 8, minRing: 4, fabAllow: 12, antipadAdd: 20 },
-    'Level C (Least)': { holeAdd: 6, minRing: 2, fabAllow: 8, antipadAdd: 16 },
+    'Level A (Most)': { holeAdd: 10, minRing: 2, fabAllow: 24, antipadAdd: 24 },
+    'Level B (Nominal)': { holeAdd: 8, minRing: 2, fabAllow: 20, antipadAdd: 20 },
+    'Level C (Least)': { holeAdd: 6, minRing: 2, fabAllow: 16, antipadAdd: 16 },
   };
   const spec = specMap[densityLevel] || specMap['Level B (Nominal)'];
 
+  const isNpth = holeType === 'NPTH';
   const finishedHoleMils =
     holeType === 'Via' ? leadDiamMils : leadDiamMils + spec.holeAdd;
-  const platingAllowanceMils = holeType === 'NPTH' ? 0 : 4.0; // ~2 mils/side drill oversize for PTH
+  const platingAllowanceMils = isNpth ? 0 : 4.0; // ~2 mils/side drill oversize for PTH plating
   const drillSizeMils = finishedHoleMils + platingAllowanceMils;
 
-  const padDiamMils =
-    holeType === 'NPTH'
-      ? drillSizeMils + 10
-      : finishedHoleMils + 2 * spec.minRing + spec.fabAllow;
+  // NPTH has no soldered copper pad — dimension represents minimum copper keepout clearance ring (+20 mil over drill)
+  const keepoutDiamMils = drillSizeMils + 20;
+  const padDiamMils = isNpth
+    ? keepoutDiamMils
+    : finishedHoleMils + 2 * spec.minRing + spec.fabAllow;
 
-  const actualAnnularRingMils = (padDiamMils - drillSizeMils) / 2;
+  const actualAnnularRingMils = isNpth ? 0 : (padDiamMils - drillSizeMils) / 2;
   const solderMaskOpeningMils = padDiamMils + 2 * solderMaskExpMils;
   const antipadDiamMils = padDiamMils + spec.antipadAdd;
 
-  // Thermal relief geometry on internal plane (NPTH has no plated barrel -> 0 A thermal connection)
+  // Thermal relief geometry on internal plane (IPC-2152 spoke ampacity; NPTH has no plated barrel -> 0 A)
   const thermalIdMils = padDiamMils;
   const thermalOdMils = thermalIdMils + 2 * thermalClearanceMils;
-  const effSpokes = holeType === 'NPTH' ? 0 : thermalSpokes;
+  const effSpokes = isNpth ? 0 : thermalSpokes;
   const spokeTotalAreaSqMils = effSpokes * spokeWidthMils * planeCuMils;
   const spokeCurrentCapAmps =
     effSpokes > 0
-      ? 0.032 * clampPos(globalOpts?.tempRiseC ?? 20, 1) ** 0.44 * spokeTotalAreaSqMils ** 0.725
+      ? 0.0454 * 1.06 * 1.18 * clampPos(globalOpts?.tempRiseC ?? 20, 1) ** 0.5453 * spokeTotalAreaSqMils ** 0.6533
       : 0;
   const aspectRatio = boardThicknessMils / drillSizeMils;
 
   let status = 'ok';
-  let statusText = `Ring ${actualAnnularRingMils.toFixed(1)} mils | AR ${aspectRatio.toFixed(1)}:1`;
-  if (actualAnnularRingMils < 3 && holeType !== 'NPTH') {
+  let statusText = isNpth
+    ? `NPTH Keepout Ø${keepoutDiamMils.toFixed(1)} mil | AR ${aspectRatio.toFixed(1)}:1`
+    : `Ring ${actualAnnularRingMils.toFixed(1)} mils | AR ${aspectRatio.toFixed(1)}:1`;
+  if (!isNpth && actualAnnularRingMils < 3) {
     status = 'critical';
     statusText = `Annular Ring Breakout Risk (< 3 mils)`;
-  } else if (aspectRatio > 10 || (thermalSpokes > 0 && spokeWidthMils < 6)) {
+  } else if (aspectRatio > 10 || (!isNpth && thermalSpokes > 0 && spokeWidthMils < 6)) {
     status = 'warn';
     statusText = `High AR (${aspectRatio.toFixed(1)}:1) or Narrow Spokes`;
   }
@@ -201,6 +206,8 @@ export function calcPadstack(inputs, globalOpts) {
     leadDiamMils,
     densityLevel,
     holeType,
+    isNpthKeepout: isNpth,
+    keepoutDiamMils,
     finishedHoleMils,
     drillSizeMils,
     padDiamMils,
@@ -224,13 +231,13 @@ export function calcPadstack(inputs, globalOpts) {
 }
 
 // ============================================================================
-// 9. Mechanical Information (Stackup, Aspect Ratio, Tolerances, Mass, Area)
+// 9. Mechanical Information (Standard Foil-Laminated Stackup, Aspect Ratio, Mass)
 // ============================================================================
 export function calcMechanical(inputs, globalOpts) {
   const boardLenIn = clampPos(inputs.boardLengthIn ?? 4.0, 0.2);
   const boardWidIn = clampPos(inputs.boardWidthIn ?? 3.0, 0.2);
   const layerCount = Math.max(2, Math.min(16, Math.round(Number(inputs.layerCount ?? 4) / 2) * 2));
-  const coreThickMils = clampPos(inputs.coreThicknessMils ?? 28, 2);
+  const coreThickMils = clampPos(inputs.coreThicknessMils ?? 40, 2);
   const prepregThickMils = clampPos(inputs.prepregThicknessMils ?? 8, 2);
   const solderMaskThickMils = clampPos(inputs.solderMaskMils ?? 0.8, 0.2);
   const minDrillMils = clampPos(inputs.minDrillMils ?? 8, 2);
@@ -240,9 +247,10 @@ export function calcMechanical(inputs, globalOpts) {
     getPlatingOption(globalOpts?.platingId ?? '1oz').mils;
   const innerCuMils = getCopperOption(inputs.innerCopperId ?? '0.5oz').mils;
 
-  const numCores = Math.max(1, layerCount / 2);
-  const numPrepregs = layerCount === 2 ? 0 : numCores - 1;
-  // Standard symmetrical core-laminated buildup: N/2 cores + (N/2 - 1) prepreg bonding layers
+  // Standard industry Foil-Laminated symmetric construction (synced with EXT-1 Stackup Planner):
+  // 2L: 1 Core; 4L: PP — Core — PP (1 Core + 2 Prepregs); 6L: PP — Core — PP — Core — PP (2 Cores + 3 Prepregs)
+  const numCores = layerCount === 2 ? 1 : layerCount / 2 - 1;
+  const numPrepregs = layerCount === 2 ? 0 : layerCount / 2;
   const dielectricMils =
     layerCount === 2
       ? coreThickMils
@@ -270,14 +278,16 @@ export function calcMechanical(inputs, globalOpts) {
   const totalMassG = fr4MassG + copperMassG;
   const totalMassOz = totalMassG / 28.3495;
 
-  // Build explicit layer stackup list for table & 3D exploded view
+  // Build explicit symmetric foil-laminated layer stackup list for table & 3D exploded view
   const stackupLayers = [];
   stackupLayers.push({ name: 'Top Solder Mask', type: 'mask', thicknessMils: solderMaskThickMils });
   stackupLayers.push({ name: 'L1 (Top Signal)', type: 'copper', thicknessMils: outerCuMils });
   for (let i = 1; i < layerCount; i++) {
-    const isCore = i % 2 === 1;
+    const isCore = layerCount === 2 ? true : i % 2 === 0;
     stackupLayers.push({
-      name: isCore ? `Core ${Math.ceil(i / 2)}` : `Prepreg ${Math.floor(i / 2)}`,
+      name: isCore
+        ? `Core ${layerCount === 2 ? 1 : Math.floor(i / 2)}`
+        : `Prepreg ${Math.ceil(i / 2)}`,
       type: isCore ? 'core' : 'prepreg',
       thicknessMils: isCore ? coreThickMils : prepregThickMils,
     });
@@ -350,17 +360,17 @@ const IPC2221_TABLE_MM = [
   [150,  0.20,  0.60,  3.20,  0.40,  0.40,  0.80,  0.40],
   [170,  0.20,  1.25,  3.20,  0.40,  0.40,  0.80,  0.40],
   [250,  0.20,  1.25,  6.40,  0.40,  0.40,  0.80,  0.40],
-  [300,  0.20,  1.25,  12.50, 0.40,  0.40,  0.80,  0.40],
+  [300,  0.20,  1.25,  12.50, 0.40,  0.40,  0.80,  0.80],
   [500,  0.25,  2.50,  12.50, 0.80,  0.80,  1.50,  0.80],
 ];
-// Above 500V: mm per additional volt per column
+// Above 500V: mm per additional volt per column (exact IPC-2221B Table 6-1)
 const IPC2221_PER_V_MM = {
   B1: 0.0025,
   B2: 0.005,
   B3: 0.025,
   B4: 0.00305,
   A5: 0.00305,
-  A6: 0.005,
+  A6: 0.00305,
   A7: 0.00305,
 };
 const COL_INDEX = { B1: 1, B2: 2, B3: 3, B4: 4, A5: 5, A6: 6, A7: 7 };
@@ -384,14 +394,35 @@ export function calcMinSpacing(inputs) {
 
   let minMm = 0.05;
   let effectiveCategory = category;
+  let ipc9592Regime = null;
+  let ipc9592RegimeNote = '';
   if (standard === 'IPC-9592B') {
-    // IPC-9592B Power Conversion Equipment spacing formula
-    if (category === 'B1') {
-      minMm = Math.max(0.1, 0.25 + voltage * 0.0025);
-    } else if (category === 'B4' || category === 'A5' || category === 'A7') {
-      minMm = Math.max(0.13, 0.6 + voltage * 0.005);
+    // IPC-9592B Power Conversion Equipment spacing:
+    // Linear power-conversion formula (0.6 + 0.005*V mm) applies above 100V; <= 100V uses IPC-9592B / IPC-2221B low-voltage brackets
+    if (voltage <= 100) {
+      ipc9592Regime = 'low-voltage';
+      ipc9592RegimeNote =
+        'IPC-9592B Low-Voltage Table (≤ 100 V). Above 100 V switches to linear power-conversion rule (0.6 + 0.005·V mm coated / 1.0 + 0.005·V mm uncoated).';
     } else {
-      minMm = Math.max(0.25, 1.5 + voltage * 0.005);
+      ipc9592Regime = 'hv-linear';
+      ipc9592RegimeNote =
+        category === 'B1'
+          ? 'IPC-9592B Internal > 100 V linear rule: 0.25 + 0.0025·V mm.'
+          : category === 'B4' || category === 'A5' || category === 'A7'
+          ? 'IPC-9592B Coated > 100 V linear rule: 0.60 + 0.005·V mm (step transition occurs at 100 V boundary).'
+          : 'IPC-9592B Uncoated > 100 V linear rule: 1.00 + 0.005·V mm (step transition occurs at 100 V boundary).';
+    }
+    if (category === 'B1') {
+      minMm = voltage <= 100 ? Math.max(0.10, 0.10 + voltage * 0.0015) : 0.25 + voltage * 0.0025;
+    } else if (category === 'B4' || category === 'A5' || category === 'A7') {
+      if (voltage <= 30) minMm = 0.13;
+      else if (voltage <= 50) minMm = 0.25;
+      else if (voltage <= 100) minMm = 0.40;
+      else minMm = 0.6 + voltage * 0.005;
+    } else {
+      if (voltage <= 30) minMm = 0.25;
+      else if (voltage <= 100) minMm = 0.60;
+      else minMm = 1.0 + voltage * 0.005;
     }
     if (altitudeM > 3050) {
       // Paschen altitude multiplier above 3050m
@@ -438,6 +469,8 @@ export function calcMinSpacing(inputs) {
     standard,
     category,
     effectiveCategory,
+    ipc9592Regime,
+    ipc9592RegimeNote,
     altitudeM,
     actualSpacingMils,
     actualSpacingMm: actualSpacingMils * MIL_TO_MM,

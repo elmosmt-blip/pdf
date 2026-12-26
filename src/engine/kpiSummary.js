@@ -201,29 +201,77 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         actions,
       };
 
-    case 'er-effective':
+    case 'er-effective': {
+      const erChecks = [];
+      const dispPct = res.dispersionDeltaPct ?? 0;
+      const fGHz = (res.freqMHz || 0) / 1000;
+      const fCut = res.cutoffSurfaceWaveGHz ?? 100;
+      const subPct = res.subFieldPct ?? 63;
+      const airPct = res.airFieldPct ?? 37;
+      const wh = res.whRatio ?? (res.widthMils / Math.max(0.1, res.heightMils));
+
+      // 1. Frequency Dispersion & Quasi-TEM Validity Check
+      erChecks.push({
+        level: dispPct > 5 || fGHz > fCut * 0.5 ? 'WARN' : dispPct > 2 ? 'INFO' : 'PASS',
+        title:
+          dispPct > 5
+            ? `Strong frequency dispersion (+${f(dispPct, 2)}% above static Er) — non-TEM mode onset`
+            : dispPct > 2
+            ? `Moderate dispersion at ${f(res.freqMHz, 0)} MHz (+${f(dispPct, 2)}% · skew +${f(res.dispersionSkewPsPerIn, 2)} ps/in)`
+            : `Clean Quasi-TEM regime at ${f(res.freqMHz, 0)} MHz (dispersion only +${f(dispPct, 3)}%)`,
+        detail: `First TE1 surface-wave cutoff f_TE1 ≈ ${f(fCut, 1)} GHz for H = ${f(dSmall(res.heightMils), 2)} ${sU} on ${globalOpts.substrateId} (Dk ${f(res.erBulk, 2)}).`,
+      });
+
+      // 2. Air vs Substrate Field Partition & Soldermask Sensitivity
+      erChecks.push({
+        level: airPct > 42 ? 'INFO' : 'PASS',
+        title: `E-field split: ${f(subPct, 1)}% in ${globalOpts.substrateId} (Dk ${f(res.erBulk, 2)}) · ${f(airPct, 1)}% in Air (Dk 1.0)`,
+        detail:
+          airPct > 42
+            ? `High air fringing (${f(airPct, 0)}%) makes this narrow trace (W/H = ${f(wh, 2)}) sensitive to LPI soldermask (Dk ≈ 3.5), which will raise Er_eff and lower Z0 by ~2–4 Ω.`
+            : `Balanced field confinement (W/H = ${f(wh, 2)}) keeps ${f(subPct, 0)}% of flux inside the core; soldermask coating shifts Z0 moderately (~1.5–3 Ω).`,
+      });
+
+      // 3. Propagation Delay & IPC-2141A Accuracy Comparison
+      erChecks.push({
+        level: Math.abs(res.ipc2141DelayErrorPct ?? 0) > 4 ? 'INFO' : 'PASS',
+        title: `Propagation delay t_pd = ${f(res.tpdPsPerIn, 1)} ps/in (${f(res.tpdPsPerMm, 2)} ps/mm) · v_p = ${f((res.velocityFactor ?? 0.55) * 100, 1)}% c`,
+        detail: `Simplified IPC-2141A predicts Er_eff = ${f(res.erEffIpc2141, 4)} (${f(res.ipc2141ErrorPct, 1)}% Dk error → ${f(res.ipc2141DelayErrorPct, 1)}% length-matching skew vs Hammerstad–Jensen).`,
+      });
+
+      // 4. Microstrip Characteristic Impedance Context
+      erChecks.push({
+        level: res.z0Ohms < 25 || res.z0Ohms > 120 ? 'WARN' : 'PASS',
+        title: `Implied microstrip Z0 = ${f(res.z0Ohms, 2)} Ω (W/H = ${f(wh, 2)}, Cu t = ${f(dSmall(res.totalCopperMils), 2)} ${sU})`,
+        detail:
+          Number.isFinite(res.lambdaEffMm)
+            ? `Effective wavelength λ_eff = ${res.lambdaEffMm >= 1000 ? `${f(res.lambdaEffMm / 1000, 3)} m` : `${f(res.lambdaEffMm, 1)} mm`} (λ/4 = ${f(res.lambdaEffMm / 4, 1)} mm) at ${f(res.freqMHz, 0)} MHz.`
+            : `DC static regime — set Frequency > 0 MHz to evaluate wavelength and Kirschning–Jansen dispersion.`,
+      });
+
       return {
         release,
         primary: {
-          label: 'ER EFFECTIVE (DISPERSION)',
+          label: 'ER EFFECTIVE (QUASI-TEM)',
           value: f(res.erEff, 4),
-          note: `Hammerstad–Jensen + Kirschning–Jansen @ ${res.freqMHz} MHz`,
+          note: `Air ${f(airPct, 1)}% (Dk 1) · Sub ${f(subPct, 1)}% (Dk ${f(res.erBulk, 2)})`,
         },
         secondary: {
           label: 'MICROSTRIP Z0',
           value: `${f(res.z0Ohms, 2)} Ω`,
-          note: `Static Er ${f(res.erEffStatic, 4)} · Dispersion +${f(res.dispersionDeltaPct, 3)}%`,
+          note: `t_pd ${f(res.tpdPsPerIn, 1)} ps/in · v_p ${f((res.velocityFactor ?? 0.55) * 100, 1)}% c`,
         },
         metrics: [
-          { label: 'BULK DK', value: f(res.erBulk, 2), note: globalOpts.substrateId },
-          { label: 'IPC-2141 ER', value: f(res.erEffIpc2141, 4), note: 'Simplified fit' },
-          { label: 'TRACE W', value: `${f(dSmall(res.widthMils), 2)} ${sU}`, note: 'Width' },
-          { label: 'HEIGHT H', value: `${f(dSmall(res.heightMils), 2)} ${sU}`, note: 'Dielectric H' },
-          { label: 'TOTAL CU T', value: `${f(dSmall(res.totalCopperMils), 2)} ${sU}`, note: 'Base + plating' },
-          { label: 'FREQ', value: `${f(res.freqMHz, 1)} MHz`, note: 'Dispersion point' },
+          { label: 'SUBSTRATE q', value: `${f(subPct, 1)}%`, note: `Air ${f(airPct, 1)}% · Dk ${f(res.erBulk, 2)}` },
+          { label: 'PROP DELAY', value: `${f(res.tpdPsPerIn, 1)} ps/in`, note: `${f(res.tpdPsPerMm, 2)} ps/mm` },
+          { label: 'PHASE VEL', value: `${f((res.velocityFactor ?? 0.55) * 100, 1)}% c`, note: `${f(res.phaseVelocityMmNs, 1)} mm/ns` },
+          { label: 'W / H RATIO', value: f(wh, 2), note: `${f(dSmall(res.widthMils), 1)} / ${f(dSmall(res.heightMils), 1)} ${sU}` },
+          { label: 'IPC-2141 ER', value: f(res.erEffIpc2141, 4), note: `${f(res.ipc2141ErrorPct, 1)}% vs H–J` },
+          { label: 'CUTOFF f_TE1', value: `${f(fCut, 1)} GHz`, note: `Disp +${f(dispPct, 2)}%` },
         ],
-        actions,
+        actions: erChecks,
       };
+    }
 
     case 'wavelength':
       return {
@@ -375,13 +423,63 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         actions,
       };
 
-    case 'thermal':
+    case 'thermal': {
+      const thChecks = [];
+      const tjMargin = res.maxTjC - res.junctionTempC;
+      const tgMargin = (res.substrateTgC ?? globalOpts.tg ?? 130) - res.boardTempC;
+      const dom = res.dominantStage || { label: 'Board-to-Ambient Cooling', dtC: res.tempRiseTotalC * 0.5, sharePct: 50 };
+
+      // 1. Junction Temp vs Max Spec + Max Safe Continuous Power
+      thChecks.push({
+        level: tjMargin < 0 ? 'WARN' : tjMargin < 15 ? 'WARN' : 'PASS',
+        title:
+          tjMargin < 0
+            ? `Junction overtemperature: Tj = ${f(res.junctionTempC, 1)}°C exceeds ${res.maxTjC}°C limit by ${f(-tjMargin, 1)}°C`
+            : tjMargin < 15
+            ? `Tight junction headroom: Tj = ${f(res.junctionTempC, 1)}°C (${f(tjMargin, 1)}°C below ${res.maxTjC}°C max)`
+            : `Junction thermal margin healthy: Tj = ${f(res.junctionTempC, 1)}°C (+${f(tjMargin, 1)}°C headroom)`,
+        detail: `Max safe continuous dissipation at current cooling (R_ja = ${f(res.rJaTotalCW, 2)} °C/W) is P_max = ${f(res.maxSafePowerW, 2)} W vs active ${f(res.powerW, 2)} W.`,
+      });
+
+      // 2. Laminate Glass Transition Tg Safety (IPC-4101 20°C rule)
+      const tgLim = res.substrateTgC ?? globalOpts.tg ?? 130;
+      thChecks.push({
+        level: tgMargin < 0 ? 'WARN' : tgMargin < 20 ? 'WARN' : 'PASS',
+        title:
+          tgMargin < 0
+            ? `Board exceeds laminate Tg: Tb = ${f(res.boardTempC, 1)}°C > Tg ${tgLim}°C (delamination risk)`
+            : tgMargin < 20
+            ? `Board within 20°C of laminate Tg: Tb = ${f(res.boardTempC, 1)}°C vs Tg ${tgLim}°C`
+            : `Laminate Tg margin safe: Tb = ${f(res.boardTempC, 1)}°C (${f(tgMargin, 1)}°C below Tg ${tgLim}°C)`,
+        detail: `Copper pad beneath package runs at Tc = ${f(res.copperTempC, 1)}°C on ${globalOpts.substrateId || 'FR-4 STD'} (k = ${f(res.kSub ?? 0.3, 2)} W/m·K, ${f(res.cuThickMils ?? 2.1, 2)} mils Cu).`,
+      });
+
+      // 3. Dominant Bottleneck & Thermal Via Array Impact
+      thChecks.push({
+        level: res.viaCount === 0 && res.rSubCW > 20 ? 'WARN' : 'INFO',
+        title:
+          res.viaCount === 0
+            ? `No thermal vias placed — bare substrate R_th = ${f(res.rSubCW, 1)} °C/W blocks bottom cooling`
+            : `#1 bottleneck: ${dom.label} (+${f(dom.dtC, 1)}°C · ${f(dom.sharePct, 0)}% of ΔT)`,
+        detail:
+          res.viaCount > 0
+            ? `${res.viaCount}× thermal vias (R_via = ${f(res.rViaArrayCW, 2)} °C/W) save ~${f(res.viaSavingsC, 1)}°C vs 0 vias. To lower Tj further, target the dominant stage above.`
+            : `Adding 9–16 plated thermal vias under the exposed pad dramatically reduces through-board thermal resistance and activates bottom-plane spreading.`,
+      });
+
+      // 4. Dual-Sided Heat Flux & Convection/Radiation Balance
+      thChecks.push({
+        level: 'INFO',
+        title: `Heat split: ${f((res.qTopFrac ?? 0.5) * 100, 0)}% Top (${f(res.qTopW, 2)} W) · ${f((res.qBotFrac ?? 0.5) * 100, 0)}% Bottom (${f(res.qBotW, 2)} W)`,
+        detail: `Surface rejection h_total = ${f(res.hTotal, 1)} W/m²K — ${f((res.convFrac ?? 0.5) * 100, 0)}% Convection (${f(res.hConv, 1)}) + ${f((res.radFrac ?? 0.5) * 100, 0)}% Radiation (${f(res.hRad, 1)}) in ${res.coolingMode}.`,
+      });
+
       return {
         release,
         primary: {
           label: 'JUNCTION TEMP T_J',
           value: `${f(res.junctionTempC, 1)} °C`,
-          note: `Max limit ${res.maxTjC}°C · Cooling: ${res.coolingMode}`,
+          note: `Max ${res.maxTjC}°C · P_max ${f(res.maxSafePowerW, 2)} W · ${res.coolingMode}`,
         },
         secondary: {
           label: 'TOTAL R_TH (J-A)',
@@ -389,51 +487,126 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
           note: `Power ${f(res.powerW, 2)} W · ΔT = +${f(res.tempRiseTotalC, 1)}°C`,
         },
         metrics: [
-          { label: 'BOARD TEMP', value: `${f(res.boardTempC, 1)} °C`, note: `Substrate Tg ${globalOpts.tg}°C` },
-          { label: 'COPPER PAD T', value: `${f(res.copperTempC, 1)} °C`, note: 'Under package' },
+          { label: 'BOARD TEMP', value: `${f(res.boardTempC, 1)} °C`, note: `Tg ${tgLim}°C (${f(tgMargin, 0)}° margin)` },
+          { label: 'COPPER PAD T', value: `${f(res.copperTempC, 1)} °C`, note: `TIM ${f(res.rTimCW ?? 0.6, 1)} °C/W` },
           {
             label: 'VIA ARRAY R_TH',
             value: Number.isFinite(res.rViaArrayCW) ? `${f(res.rViaArrayCW, 2)} °C/W` : 'No Vias',
-            note: `${res.viaCount}× thermal vias`,
+            note: res.viaCount > 0 ? `${res.viaCount}× vias (−${f(res.viaSavingsC, 1)}°C)` : 'Add vias under pad',
           },
-          { label: 'CONVECTION h', value: `${f(res.hTotal, 1)} W/m²K`, note: `Conv ${f(res.hConv, 1)} + Rad ${f(res.hRad, 1)}` },
-          { label: 'SPREADING R', value: `${f(res.rSpreadingCW, 1)} °C/W`, note: 'Copper plane' },
-          { label: 'MARGIN TO MAX', value: `${f(res.maxTjC - res.junctionTempC, 1)} °C`, note: 'Thermal headroom', tone: res.junctionTempC > res.maxTjC ? 'red' : 'green' },
+          { label: 'CONVECTION h', value: `${f(res.hTotal, 1)} W/m²K`, note: `${f((res.convFrac ?? 0.5) * 100, 0)}% conv · ${f((res.radFrac ?? 0.5) * 100, 0)}% rad` },
+          { label: 'HEAT SPLIT', value: `${f((res.qTopFrac ?? 0.5) * 100, 0)} / ${f((res.qBotFrac ?? 0.5) * 100, 0)}%`, note: 'Top ↑ vs Bottom ↓' },
+          { label: 'MARGIN TO MAX', value: `${f(tjMargin, 1)} °C`, note: `P_max = ${f(res.maxSafePowerW, 2)} W`, tone: tjMargin < 0 ? 'red' : tjMargin < 15 ? 'amber' : 'green' },
         ],
-        actions,
+        actions: thChecks,
+      };
+    }
+
+    case 'embedded-resistors': {
+      const embChecks = [];
+      const pm = res.processMeta || {
+        shortName: res.processType,
+        minFeatureMils: 15,
+        asFabTolPct: 15,
+        laserTrimTolPct: 2,
       };
 
-    case 'embedded-resistors':
+      // 1. Aspect Ratio / Annular Radial Crowding Check
+      if (res.isAnnular) {
+        embChecks.push({
+          level: res.aspectOutOfSpec ? 'WARN' : res.aspectSubOptimal ? 'INFO' : 'PASS',
+          title: res.aspectOutOfSpec
+            ? `Inner-edge current crowding risk (D_out/D_in = ${f(res.aspectRatio, 2)}:1)`
+            : `Coaxial radial ratio healthy (D_out/D_in = ${f(res.aspectRatio, 2)}:1)`,
+          detail: `Radial current J(r) ∝ 1/r produces ${f(res.crowdingFactor, 2)}× peak-to-average power density at inner ring D_in (J_in/J_out = ${f(res.aspectRatio, 2)}×). Keep 1.3 ≤ D_out/D_in ≤ 4.0 for uniform thermal spreading.`,
+        });
+      } else {
+        embChecks.push({
+          level: res.aspectOutOfSpec ? 'WARN' : res.aspectSubOptimal ? 'INFO' : 'PASS',
+          title: res.aspectOutOfSpec
+            ? `Extreme aspect ratio (${f(res.aspectRatio, 2)}:1) — IPC-2316 tolerance risk`
+            : res.aspectSubOptimal
+            ? `Moderate aspect ratio (${f(res.aspectRatio, 2)}:1) — acceptable with tight registration`
+            : `Optimal aspect ratio (${f(res.aspectRatio, 2)}:1 · ${f(res.squares, 2)} squares)`,
+          detail: `IPC-2316 recommends 0.5:1 to 5:1 for tightest as-fabricated accuracy (hard limit 0.1:1 to 10:1). Adjust sheet resistivity Ω/□ if aspect ratio exceeds limits.`,
+        });
+      }
+
+      // 2. Minimum Process Feature DFM Check
+      const isMet = globalOpts.units === 'Metric';
+      const minActualDisp = `${f(dSmall(res.minFeatureActualMils), isMet ? 2 : 1)} ${sU}`;
+      const minSpecDisp = `${f(dSmall(pm.minFeatureMils), isMet ? 2 : 1)} ${sU}`;
+      embChecks.push({
+        level: res.featureBelowMin ? 'WARN' : 'PASS',
+        title: res.featureBelowMin
+          ? `Feature below ${pm.shortName} fab floor (${minActualDisp} < ${minSpecDisp})`
+          : `Process DFM feature clearance OK (${minActualDisp} ≥ ${minSpecDisp})`,
+        detail: res.isAnnular
+          ? `Radial resistive span (D_out − D_in)/2 = ${minActualDisp}. ${pm.shortName} requires ≥ ${minSpecDisp} radial ring width.`
+          : `${pm.shortName} minimum controllable ${res.isSubtractive ? 'photo-etched' : 'screen-printed'} dimension is ${minSpecDisp} (${pm.minFeatureMils} mils).`,
+      });
+
+      // 3. Thermal Power Density & Applied Load Envelope
+      if (res.appliedVoltageV > 0) {
+        const util = res.powerUtilizationPct;
+        embChecks.push({
+          level: util > 80 ? 'WARN' : 'PASS',
+          title:
+            util > 100
+              ? `Thermal overload: ${f(res.appliedPowerMw, 1)} mW exceeds ${f(res.maxPowerMw, 1)} mW limit (${f(util, 0)}%)`
+              : util > 80
+              ? `Low thermal derating margin: ${f(res.appliedPowerMw, 1)} / ${f(res.maxPowerMw, 1)} mW (${f(util, 0)}%)`
+              : `Thermal load within safe derating: ${f(res.appliedPowerMw, 1)} / ${f(res.maxPowerMw, 1)} mW (${f(util, 0)}%)`,
+          detail: `At ${f(res.appliedVoltageV, 2)} V (${f(res.appliedCurrentMa, 1)} mA), film dissipates ${f(res.appliedPowerDensityWPerSqIn, 2)} W/in² vs ${f(res.powerDensityWPerSqIn, 1)} W/in² IPC-2316 limit. Max envelope: V_max=${f(res.maxVoltageV, 2)} V, I_max=${f(res.maxCurrentMa, 1)} mA.`,
+        });
+      } else {
+        embChecks.push({
+          level: 'PASS',
+          title: `Max continuous rating: ${f(res.maxPowerMw, 1)} mW @ ${f(res.powerDensityWPerSqIn, 1)} W/in²`,
+          detail: `Supports up to V_max = ${f(res.maxVoltageV, 2)} V RMS or I_max = ${f(res.maxCurrentMa, 1)} mA continuous across ${f(res.areaSqMils, 0)} mil² (${f(res.areaMm2, 3)} mm²). Enter an Operating Voltage to verify derating.`,
+        });
+      }
+
+      // 4. Fabrication Tolerance & Laser-Trim Guidance
+      embChecks.push({
+        level: 'INFO',
+        title: `Tolerance window: ±${pm.asFabTolPct}% as-fab (${f(res.rMinAsFab, 1)}–${f(res.rMaxAsFab, 1)} Ω) · ±${pm.laserTrimTolPct}% laser-trimmed`,
+        detail: `${pm.techName}. Trimmed range: ${f(res.rMinTrim, 2)}–${f(res.rMaxTrim, 2)} Ω (TCR ≈ ±${pm.tcrPpmPerC} ppm/°C). Design nominal 15–20% low if passive laser trimming is planned.`,
+      });
+
       return {
         release,
         primary: {
           label: 'CALCULATED RESISTANCE',
           value: `${f(res.ohms, 3)} Ω`,
-          note: `${res.processType} · ${res.sheetRes} Ω/□`,
+          note: `${pm.shortName} · ${f(res.sheetRes, 1)} Ω/□ · ±${pm.asFabTolPct}% as-fab`,
         },
         secondary: {
-          label: 'ELEMENT AREA',
-          value: `${f(res.areaSqMils, 2)} mil²`,
-          note: `${f(res.areaMm2, 3)} mm² · ${f(res.squares, 2)} squares`,
+          label: 'POWER & VOLTAGE ENVELOPE',
+          value: `${f(res.maxPowerMw, 1)} mW`,
+          note: `V_max ${f(res.maxVoltageV, 2)} V · I_max ${f(res.maxCurrentMa, 1)} mA · ${f(res.areaSqMils, 0)} mil²`,
         },
         metrics: [
-          { label: 'SHEET R', value: `${f(res.sheetRes, 1)} Ω/□`, note: 'Film resistivity' },
-          { label: 'SQUARES', value: f(res.squares, 3), note: 'Effective L / W' },
-          { label: 'MAX POWER', value: `${f(res.maxPowerW * 1000, 1)} mW`, note: `${f(res.maxPowerW, 4)} W rating` },
-          { label: 'ASPECT RATIO', value: `${f(res.aspectRatio, 2)}:1`, note: 'Geometry ratio' },
+          { label: 'SHEET R', value: `${f(res.sheetRes, 1)} Ω/□`, note: pm.shortName },
+          { label: 'SQUARES', value: f(res.squares, 3), note: res.isAnnular ? 'ln(Do/Di)/2π' : 'Effective L / W' },
+          { label: 'MAX POWER', value: `${f(res.maxPowerMw, 1)} mW`, note: `${f(res.powerDensityWPerSqIn, 1)} W/in² limit` },
+          { label: 'V_MAX / I_MAX', value: `${f(res.maxVoltageV, 2)} V`, note: `${f(res.maxCurrentMa, 1)} mA max` },
           {
-            label: res.processType === 'Embedded Annular Resistor' ? 'OUTER OD' : 'LENGTH',
-            value: `${f(dSmall(res.processType === 'Embedded Annular Resistor' ? res.outerDiamMils : res.lengthMils), 1)} ${sU}`,
-            note: 'Resistor span',
+            label: res.isAnnular ? 'CROWDING K' : 'ASPECT RATIO',
+            value: res.isAnnular ? `${f(res.crowdingFactor, 2)}×` : `${f(res.aspectRatio, 2)}:1`,
+            note: res.isAnnular ? 'Inner edge p_peak/p_avg' : 'Geometry L : W',
+            tone: res.aspectOutOfSpec ? 'amber' : 'teal',
           },
           {
-            label: res.processType === 'Embedded Annular Resistor' ? 'INNER ID' : 'WIDTH',
-            value: `${f(dSmall(res.processType === 'Embedded Annular Resistor' ? res.innerDiamMils : res.widthMils), 1)} ${sU}`,
-            note: 'Resistor width',
+            label: 'THERMAL LOAD',
+            value: res.appliedVoltageV > 0 ? `${f(res.powerUtilizationPct, 0)}%` : '0%',
+            note: res.appliedVoltageV > 0 ? `${f(res.appliedPowerMw, 1)} mW @ ${f(res.appliedVoltageV, 2)}V` : 'No V_op applied',
+            tone: res.powerUtilizationPct > 100 ? 'red' : res.powerUtilizationPct > 80 ? 'amber' : 'green',
           },
         ],
-        actions,
+        actions: embChecks,
       };
+    }
 
     case 'planar-inductors':
       return {
@@ -459,7 +632,40 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         actions,
       };
 
-    case 'ppm-xtal':
+    case 'ppm-xtal': {
+      const xtalActions = [];
+      if (res.strayExceedsCL) {
+        xtalActions.push({
+          level: 'WARN',
+          title: `C_stray (${f(res.strayCapPf, 1)} pF) exceeds Crystal CL (${f(res.loadCapPf, 1)} pF)`,
+          detail: 'Shorten XTAL traces, remove inner ground flood directly under crystal pads, or select a crystal with higher rated CL.',
+        });
+      } else {
+        xtalActions.push({
+          level: 'PASS',
+          title: `Pierce Load Caps: C1 = C2 = ${f(res.requiredLoadCapPf, 1)} pF (E24: ${f(res.nearestE24Pf, 1)} pF C0G/NP0)`,
+          detail: `Actual CL = ${f(res.actualClPf, 1)} pF with C_stray = ${f(res.strayCapPf, 1)} pF (pull offset ${res.loadPullErrorPpm >= 0 ? '+' : ''}${f(res.loadPullErrorPpm, 1)} ppm @ ~${f(res.pullSensitivityPpmPerPf, 1)} ppm/pF). Use ±1%/±5% C0G/NP0 dielectric only.`,
+        });
+      }
+      if (res.totalPpm > 50) {
+        xtalActions.push({
+          level: 'WARN',
+          title: `Budget ±${f(res.totalPpm, 1)} ppm exceeds IEEE 802.3 Ethernet / BLE (±50 ppm)`,
+          detail: `Primary contributor: ${res.dominantSource}. Tighten crystal grade or lower aging/temp spec if targeting Ethernet, BLE, or Wi-Fi RF.`,
+        });
+      } else if (res.totalPpm > 45) {
+        xtalActions.push({
+          level: 'INFO',
+          title: `Tight margin on ±50 ppm Ethernet/BLE limit (${f(50 - res.totalPpm, 1)} ppm left)`,
+          detail: `Primary contributor: ${res.dominantSource}. Consider ±10–15 ppm initial tolerance to preserve PCB load-pull margin over ${res.years} yr life.`,
+        });
+      } else {
+        xtalActions.push({
+          level: 'PASS',
+          title: `Passes Ethernet / BLE (±50 ppm) & CAN-FD (±100 ppm) with ${f(50 - res.totalPpm, 1)} ppm margin`,
+          detail: `Primary drift contributor: ${res.dominantSource}. Surround Y1, C1 & C2 with a stitched GND guard ring and keep traces symmetric.`,
+        });
+      }
       return {
         release,
         primary: {
@@ -469,8 +675,10 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         },
         secondary: {
           label: 'LOAD CAPS C1 = C2',
-          value: `${f(res.requiredLoadCapPf, 1)} pF`,
-          note: `For CL=${res.loadCapPf} pF, Cstray=${res.strayCapPf} pF`,
+          value: res.strayExceedsCL ? 'INVALID' : `${f(res.requiredLoadCapPf, 1)} pF`,
+          note: res.strayExceedsCL
+            ? `Cstray (${res.strayCapPf} pF) ≥ CL (${res.loadCapPf} pF)`
+            : `E24: ${f(res.nearestE24Pf, 1)} pF C0G (CL=${res.loadCapPf} pF)`,
         },
         metrics: [
           { label: 'PK-PK SPAN', value: `${f(res.peakToPeakHz, 1)} Hz`, note: 'Total band' },
@@ -480,8 +688,9 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
           { label: 'DRIFT / YEAR', value: `±${f(res.driftSecPerYear / 60, 2)} min`, note: `${f(res.driftSecPerYear, 0)} s/yr` },
           { label: 'AGING BUDGET', value: `±${f(res.agingPpmYr * res.years, 1)} ppm`, note: `${res.years} yr span` },
         ],
-        actions,
+        actions: xtalActions,
       };
+    }
 
     case 'xl-xc':
       return {
@@ -507,7 +716,66 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         actions,
       };
 
-    case 'ohms-law':
+    case 'ohms-law': {
+      const sub = res.activeSubtab || 'LED Bias';
+      const ohmActions = [];
+      if (sub === 'LED Bias') {
+        if (res.led.supplyV <= res.led.vf) {
+          ohmActions.push({
+            level: 'WARN',
+            title: `Supply (+${f(res.led.supplyV, 1)} V) ≤ LED Forward Voltage (${f(res.led.vf, 2)} V)`,
+            detail: 'LED will not conduct. Increase supply voltage above Vf or choose a lower-Vf LED.',
+          });
+        } else {
+          ohmActions.push({
+            level: res.led.resistorPowerW > 0.25 ? 'WARN' : 'PASS',
+            title: `LED Bias R = ${f(res.led.resistorOhms, 1)} Ω (E24: ${f(res.led.nearestE24Ohms, 0)} Ω) · Min Pkg: ${res.led.recommendedPkg.label}`,
+            detail: `Resistor drops ${f(res.led.vDropRes, 2)} V and dissipates ${f(res.led.resistorPowerW * 1000, 1)} mW (2× derated pkg). LED (${res.led.color.name}) runs at ${f(res.led.currentMa, 1)} mA (${f(res.led.efficiencyPct, 0)}% voltage efficiency).`,
+          });
+        }
+      } else if (sub === 'PI Atten' || sub === 'T Atten') {
+        const r1 = sub === 'PI Atten' ? res.atten.piR1Shunt : res.atten.tR1Series;
+        const r2 = sub === 'PI Atten' ? res.atten.piR2Series : res.atten.tR2Shunt;
+        const r1e = sub === 'PI Atten' ? res.atten.piR1E96 : res.atten.tR1E96;
+        const r2e = sub === 'PI Atten' ? res.atten.piR2E96 : res.atten.tR2E96;
+        ohmActions.push({
+          level: 'PASS',
+          title: `Matched ${f(res.atten.z0, 0)} Ω ${sub} (−${f(res.atten.attenDb, 1)} dB): R1=${f(r1, 2)} Ω, R2=${f(r2, 2)} Ω`,
+          detail: `Use 1% E96 thin-film RF resistors (R1≈${f(r1e, 1)} Ω, R2≈${f(r2e, 1)} Ω) with short low-inductance shunt vias to GND. Passes ${f(res.atten.powerRatio * 100, 1)}% RF power.`,
+        });
+      } else if (sub === 'R Series' || sub === 'R Parallel') {
+        const isSer = sub === 'R Series';
+        const net = isSer ? res.rSeries : res.rParallel;
+        const hot = (isSer ? net.drops : net.branches).reduce((a, b) => (b.powerW > a.powerW ? b : a));
+        ohmActions.push({
+          level: hot.powerW > 0.25 ? 'WARN' : 'PASS',
+          title: `${sub}: R_eq = ${f(net.totalOhms, 2)} Ω · I_tot = ${f(net.currentA * 1000, 2)} mA`,
+          detail: `Hottest element is ${hot.name} (${f(hot.r, 1)} Ω) dissipating ${f(hot.powerW * 1000, 1)} mW out of ${f(net.totalPowerW * 1000, 1)} mW total.`,
+        });
+      } else {
+        const isCap = sub.startsWith('C ');
+        const val = isCap
+          ? sub === 'C Series'
+            ? res.cap.seriesTotal
+            : res.cap.parallelTotal
+          : sub === 'L Series'
+          ? res.ind.seriesTotal
+          : res.ind.parallelTotal;
+        const unitStr = isCap ? res.cap.unit : res.ind.unit;
+        ohmActions.push({
+          level: 'PASS',
+          title: `${sub} Equivalent = ${f(val, 3)} ${unitStr}`,
+          detail: isCap
+            ? 'Series capacitors reduce net C (increase voltage rating); parallel capacitors sum directly (lower ESR/ESL).'
+            : 'Series inductors sum directly; parallel inductors divide net L (higher saturation current capacity).',
+        });
+      }
+      ohmActions.push({
+        level: 'INFO',
+        title: `Ohm's Law Solver: E = ${f(res.volts, 3)} V, I = ${f(res.amps, 3)} A, R = ${f(res.ohms, 3)} Ω, P = ${f(res.watts, 3)} W`,
+        detail: `Active sub-circuit: ${sub}. Hover over any 3D board component to inspect node voltages, branch currents, and power.`,
+      });
+
       return {
         release,
         primary: {
@@ -518,18 +786,19 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         secondary: {
           label: 'POWER DISSIPATION',
           value: `${f(res.watts, 4)} W`,
-          note: `Active circuit tab: ${res.activeSubtab}`,
+          note: `Active circuit tab: ${sub}`,
         },
         metrics: [
           { label: 'VOLTAGE E', value: `${f(res.volts, 4)} V`, note: 'Solved E' },
           { label: 'CURRENT I', value: `${f(res.amps, 4)} A`, note: 'Solved I' },
           { label: 'RESISTANCE R', value: `${f(res.ohms, 4)} Ω`, note: 'Solved R' },
-          { label: 'LED BIAS R', value: `${f(res.led.resistorOhms, 1)} Ω`, note: `${f(res.led.resistorPowerW, 4)} W` },
+          { label: 'LED BIAS R', value: `${f(res.led.resistorOhms, 1)} Ω`, note: `${f(res.led.resistorPowerW * 1000, 1)} mW` },
           { label: 'R SERIES', value: `${f(res.rSeries.totalOhms, 1)} Ω`, note: `I=${f(res.rSeries.currentA * 1000, 2)} mA` },
-          { label: 'R PARALLEL', value: `${f(res.rParallel.totalOhms, 1)} Ω`, note: 'Equivalent req' },
+          { label: 'R PARALLEL', value: `${f(res.rParallel.totalOhms, 1)} Ω`, note: `I=${f(res.rParallel.currentA * 1000, 1)} mA` },
         ],
-        actions,
+        actions: ohmActions,
       };
+    }
 
     case 'conversion': {
       const awgLabel =
@@ -557,6 +826,272 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         actions,
       };
     }
+
+      case 'ext-stackup-planner': {
+        const extActions = [];
+        if (res.achievable) {
+          extActions.push({
+            level: 'PASS',
+            title: `Impedance converged: ${f(res.solvedImpedance, 2)} Ω (err ${f(res.errorPct, 2)}%)`,
+            detail: `${res.lineType} W=${f(dSmall(res.solvedWidthMils), 2)} ${sU}${
+              res.isDiff ? `, S=${f(dSmall(res.solvedSpacingMils), 2)} ${sU}` : ''
+            }, H=${f(dSmall(res.solvedHeightMils), 2)} ${sU}.`,
+          });
+        } else {
+          extActions.push({
+            level: 'WARN',
+            title: `Target ${f(res.targetImpedance, 1)} Ω unreachable within fab bounds`,
+            detail: `Closest achievable: ${f(res.solvedImpedance, 2)} Ω (${f(res.errorPct, 1)}% error). Adjust Prepreg H or Er.`,
+          });
+        }
+        extActions.push(
+          res.symmetry?.isSymmetric
+            ? {
+                level: 'PASS',
+                title: 'Centerline stackup symmetry verified',
+                detail: `${res.copperLayerCount} Cu layers, total thickness ${f(dSmall(res.totalThicknessMils), 2)} ${sU}, zero bow/twist skew.`,
+              }
+            : {
+                level: 'WARN',
+                title: `Stackup asymmetry detected (${res.symmetry?.asymmetricIndices?.length || 0} layers)`,
+                detail: `Centerline thickness skew ${f(res.symmetry?.skewPct || 0, 1)}% — balance mirror prepreg/copper pairs to prevent reflow warp.`,
+              }
+        );
+        return {
+          release,
+          primary: {
+            label: res.isDiff ? 'SOLVED Z_DIFF' : 'SOLVED Z_0',
+            value: `${f(res.solvedImpedance, 2)} Ω`,
+            note: `Target ${f(res.targetImpedance, 1)} Ω · err ${f(res.errorPct, 2)}%`,
+          },
+          secondary: {
+            label: 'SOLVED GEOMETRY',
+            value: `W=${f(dSmall(res.solvedWidthMils), globalOpts.units === 'Metric' ? 3 : 2)} ${sU}`,
+            note: res.isDiff
+              ? `S=${f(dSmall(res.solvedSpacingMils), 2)} ${sU} · H=${f(dSmall(res.solvedHeightMils), 2)} ${sU}`
+              : `H=${f(dSmall(res.solvedHeightMils), 2)} ${sU} · Er_eff=${f(res.erEff, 3)}`,
+          },
+          metrics: [
+            { label: 'COPPER LAYERS', value: `${res.copperLayerCount}L`, note: `${(res.layers || []).length} stack entries` },
+            { label: 'TOTAL THICKNESS', value: `${f(dSmall(res.totalThicknessMils), 2)} ${sU}`, note: `${f(res.totalThicknessMm, 2)} mm` },
+            { label: 'SYMMETRY', value: res.symmetry?.isSymmetric ? 'Balanced' : 'Asymmetric', note: `Skew ${f(res.symmetry?.skewPct || 0, 1)}%`, tone: res.symmetry?.isSymmetric ? 'green' : 'red' },
+            { label: 'SOLVER', value: res.solverMethod, note: res.achievable ? 'Within fab limits' : 'Clamped' },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-via-stitching': {
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' || w.severity === 'WARN' ? 'WARN' : 'INFO',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (extActions.length === 0) {
+          extActions.push({
+            level: 'PASS',
+            title: 'Return path & stub resonance within EM limits',
+            detail: `${res.stitchCount} GND stitching vias @ R=${f(dSmall(res.stitchRadiusMils), 1)} ${sU} (${res.stitchCompliance}); backdrill ${res.backdrillRecommendation}.`,
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: 'STUB RESONANCE f_q',
+            value: res.stubQuarterWaveGHz !== null ? `${f(res.stubQuarterWaveGHz, 2)} GHz` : 'No Stub',
+            note: `f_knee = ${f(res.effectiveFreqGHz, 2)} GHz · Backdrill: ${res.backdrillRecommendation}`,
+          },
+          secondary: {
+            label: 'RETURN LOOP L / |X_L|',
+            value: `${f(res.returnInductanceNh, 3)} nH`,
+            note: `|X_L|=${f(res.returnReactanceOhms, 1)} Ω · λ/10=${f(dSmall(res.pitchLambda10Mils), 1)} ${sU}`,
+          },
+          metrics: [
+            { label: 'λ/10 PITCH', value: `${f(dSmall(res.pitchLambda10Mils), 1)} ${sU}`, note: `λ/20 = ${f(dSmall(res.pitchLambda20Mils), 1)} ${sU}` },
+            { label: 'STITCH RING', value: `${res.stitchCount} vias`, note: `R=${f(dSmall(res.stitchRadiusMils), 1)} ${sU}` },
+            { label: 'EFF. STUB', value: `${f(dSmall(res.effectiveStubMils), 1)} ${sU}`, note: res.backdrillEnabled ? 'Backdrilled' : 'Full through' },
+            { label: 'ANTI-PAD', value: `Ø${f(dSmall(res.antiPadMils), 1)} ${sU}`, note: res.antiPadStatus },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-dfm-mask-ring': {
+        const extActions = (res.checks || []).map((c) => ({
+          level: c.status === 'OK' ? 'PASS' : 'WARN',
+          title: `${c.name}: ${c.status} (${c.marginMils >= 0 ? '+' : ''}${f(c.marginMils, 2)} mil / ${f(c.marginUm, 0)} µm)`,
+          detail: c.message,
+        }));
+        return {
+          release,
+          primary: {
+            label: 'ANNULAR RING',
+            value: `${f(res.annularRingMils, 2)} mil`,
+            note: `${f(res.annularRingUm, 0)} µm · Min ${f(res.minAnnularRingMils, 1)} mil (Class ${res.ipcClass})`,
+          },
+          secondary: {
+            label: 'SOLDER MASK WEB',
+            value: `${f(res.maskWebMils, 2)} mil`,
+            note: `${f(res.maskWebUm, 0)} µm · Tombstone ${res.tombstoneRiskPct}%`,
+          },
+          metrics: [
+            { label: 'AR MARGIN', value: `${res.arMarginMils >= 0 ? '+' : ''}${f(res.arMarginMils, 2)} mil`, note: `${f(res.arMarginUm, 0)} µm`, tone: res.arMarginMils < 0 ? 'red' : 'green' },
+            { label: 'WEB MARGIN', value: `${res.webMarginMils >= 0 ? '+' : ''}${f(res.webMarginMils, 2)} mil`, note: `${f(res.webMarginUm, 0)} µm`, tone: res.webMarginMils < 0 ? 'red' : 'green' },
+            { label: 'BRIDGING RISK', value: `${res.bridgingRiskPct}%`, note: `Gap ${f(res.padToPadGapMils, 1)} mil` },
+            { label: `SMD ${res.smdPackage}`, value: `${res.tombstoneRiskPct}%`, note: `Imbalance ${res.padImbalancePct}%` },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-loss-roughness': {
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' || w.severity === 'WARN' ? 'WARN' : 'INFO',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (extActions.length === 0) {
+          extActions.push({
+            level: 'PASS',
+            title: `Insertion loss within channel budget (${f(res.totalLossDb, 2)} dB)`,
+            detail: `δ(${f(res.selectedFreqGHz, 1)} GHz)=${f(res.skinDepthUm, 3)} µm, ${res.roughnessModel} K=${f(res.kRough, 2)}×.`,
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: `TOTAL LOSS @ ${f(res.selectedFreqGHz, 1)} GHz`,
+            value: `${f(res.totalLossDb, 2)} dB`,
+            note: `α=${f(res.alphaTotalDbPerIn, 3)} dB/in (${f(res.alphaTotalDbPerM, 1)} dB/m)`,
+          },
+          secondary: {
+            label: 'SKIN DEPTH & K_ROUGH',
+            value: `δ=${f(res.skinDepthUm, 3)} µm`,
+            note: `${res.roughnessModel} · K=${f(res.kRough, 2)}× (+${f(res.roughnessPenaltyPct, 0)}%)`,
+          },
+          metrics: [
+            { label: 'α_COND SMOOTH', value: `${f(res.alphaCondSmoothDbPerIn, 4)} dB/in`, note: `${f(res.alphaCondSmoothDbPerM, 1)} dB/m` },
+            { label: 'α_COND ROUGH', value: `${f(res.alphaCondRoughDbPerIn, 4)} dB/in`, note: `${f(res.alphaCondRoughDbPerM, 1)} dB/m` },
+            { label: 'α_DIELECTRIC', value: `${f(res.alphaDielDbPerIn, 4)} dB/in`, note: `tanδ=${f(res.tanD, 4)}` },
+            { label: 'LINE Z0', value: `${f(res.z0Ohms, 2)} Ω`, note: `Er_eff=${f(res.erEff, 3)}` },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-iec-creepage': {
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' ? 'WARN' : w.severity === 'WARN' ? 'WARN' : 'INFO',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (res.clearancePass && res.creepagePass) {
+          extActions.unshift({
+            level: 'PASS',
+            title: `${res.standardMode} ${res.insulationType} Insulation Certified PASS`,
+            detail: `Clearance ${f(res.actualClearanceMm, 2)} ≥ ${f(res.requiredClearanceMm, 2)} mm (U_imp=${f(res.effectiveImpulseV / 1000, 2)} kV, k_alt=${f(res.altitudeFactor, 2)}×) · Creepage ${f(res.actualCreepageMm, 2)} ≥ ${f(res.requiredCreepageMm, 2)} mm.`,
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: 'REQ. CREEPAGE / ACTUAL',
+            value: `${f(res.requiredCreepageMm, 2)} / ${f(res.actualCreepageMm, 2)} mm`,
+            note: `PD${res.effectivePd} · Group ${res.materialGroup} · ${res.insulationType}`,
+          },
+          secondary: {
+            label: 'REQ. CLEARANCE / ACTUAL',
+            value: `${f(res.requiredClearanceMm, 2)} / ${f(res.actualClearanceMm, 2)} mm`,
+            note: `U_imp ${f(res.effectiveImpulseV / 1000, 2)} kV · Alt ${f(res.altitudeFactor, 2)}×`,
+          },
+          metrics: [
+            {
+              label: 'IMPULSE U_IMP',
+              value: `${f(res.effectiveImpulseV / 1000, 2)} kV`,
+              note: `OVC ${res.overvoltageCategory} (Base ${f(res.baseImpulseV / 1000, 2)} kV)`,
+            },
+            {
+              label: 'ALTITUDE FACTOR',
+              value: `${f(res.altitudeFactor, 2)}×`,
+              note: `${res.altitudeM} m ASL`,
+            },
+            {
+              label: 'SLOT MIN WIDTH X',
+              value: `${f(res.minSlotWidthXMm, 2)} mm`,
+              note: res.slotCountsForCreepage
+                ? `Active (+${f(res.slotCreepageGainMm, 2)} mm gain)`
+                : res.barrierType === 'None'
+                ? 'No Slot'
+                : 'Bridged / Inactive',
+            },
+            {
+              label: 'CREEPAGE MARGIN',
+              value: `${res.creepageMarginMm >= 0 ? '+' : ''}${f(res.creepageMarginMm, 2)} mm`,
+              note: `${res.creepageMarginPct >= 0 ? '+' : ''}${f(res.creepageMarginPct, 1)}%`,
+            },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-stencil-spi': {
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' ? 'WARN' : w.severity === 'WARN' ? 'WARN' : 'INFO',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (extActions.length === 0) {
+          extActions.push({
+            level: 'PASS',
+            title: `IPC-7525B Clean Paste Release (AR = ${f(res.areaRatio, 3)})`,
+            detail: `TE ≈ ${f(res.transferEfficiencyPct, 1)}% (${f(res.predictedVolumeNl, 1)} nL), ${res.selectedPowder} fits ${f(res.ballsAcrossWidth, 1)} balls across width.`,
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: 'AREA RATIO (AR)',
+            value: f(res.areaRatio, 3),
+            note: `Min ≥ ${f(res.arMinRequired, 2)} (${res.stencilTech.split(' ')[0]})`,
+          },
+          secondary: {
+            label: 'TRANSFER EFF. / VOL',
+            value: `${f(res.transferEfficiencyPct, 1)}% · ${f(res.predictedVolumeNl, 1)} nL`,
+            note: `CoV ±${f(res.estimatedCovPct, 1)}% · h=${f(res.predictedDepositHeightUm, 0)} µm`,
+          },
+          metrics: [
+            {
+              label: 'ASPECT RATIO',
+              value: `${f(res.aspectRatio, 2)}:1`,
+              note: `Min ≥ ${f(res.aspectMinRequired, 2)}:1`,
+            },
+            {
+              label: 'J-STD-005 POWDER',
+              value: res.selectedPowder,
+              note: `${f(res.ballsAcrossWidth, 1)} balls (≥5 req)`,
+            },
+            {
+              label: 'MAX SAFE FOIL T',
+              value: `${f(res.stepAnalysis.maxSafeThicknessMm, 3)} mm`,
+              note: `${f(res.stepAnalysis.maxSafeThicknessMils, 2)} mil @ AR_min`,
+            },
+            {
+              label: res.qfnWindow ? 'QFN COVERAGE' : 'STEP STENCIL',
+              value: res.qfnWindow
+                ? `${f(res.qfnWindow.actualCoveragePct, 1)}%`
+                : res.stepAnalysis.stepNeeded
+                ? `K1 ≥ ${f(res.stepAnalysis.requiredK1Mm, 2)} mm`
+                : 'Flat Foil OK',
+              note: res.qfnWindow
+                ? `${res.qfnWindow.gridX}×${res.qfnWindow.gridY} · Void ${res.qfnWindow.voidingRisk}`
+                : res.stepAnalysis.stepNeeded
+                ? `ΔT=${f(res.stepAnalysis.stepDeltaMm, 3)} mm`
+                : 'Single thickness',
+            },
+          ],
+          actions: extActions,
+        };
+      }
 
     default:
       return {

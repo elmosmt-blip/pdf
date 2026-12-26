@@ -5,6 +5,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildExtStackupPlannerScene } from './scenes/ext_stackup_planner.js';
+import { buildExtViaStitchingScene } from './scenes/ext_via_stitching.js';
+import { buildExtDfmMaskRingScene } from './scenes/ext_dfm_mask_ring.js';
+import { buildExtLossRoughnessScene } from './scenes/ext_loss_roughness.js';
+import { buildExtIecCreepageScene } from './scenes/ext_iec_creepage.js';
+import { buildExtStencilSpiScene } from './scenes/ext_stencil_spi.js';
+import { buildPpmXtalScene } from './scenes/ppm_xtal_scene.js';
+import { buildXlXcScene } from './scenes/xl_xc_scene.js';
+import { buildOhmsLawScene } from './scenes/ohms_law_scene.js';
+import { buildEmbeddedResistorsScene } from './scenes/embedded_resistors_scene.js';
+import { buildThermalScene } from './scenes/thermal_scene.js';
+import { buildErEffectiveScene } from './scenes/er_effective_scene.js';
 
 function createFr4Texture() {
   const canvas = document.createElement('canvas');
@@ -445,38 +457,38 @@ function createInstrumentScreenTexture({
   return tex;
 }
 
-function createCadDimensionLabel(text, color = '#cfd7e3') {
+function createCadDimensionLabel(text, color = '#d8e3ee', scaleX = 1.18) {
   const canvas = document.createElement('canvas');
-  canvas.width = 360;
-  canvas.height = 68;
+  canvas.width = 512;
+  canvas.height = 72;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = '600 26px "JetBrains Mono", Consolas, monospace';
-  const tw = Math.min(330, Math.ceil(ctx.measureText(text).width) + 24);
+  ctx.font = '600 28px "IBM Plex Mono", "JetBrains Mono", Consolas, monospace';
+  const tw = Math.min(488, Math.ceil(ctx.measureText(text).width) + 28);
   const x0 = Math.floor((canvas.width - tw) / 2);
-  ctx.fillStyle = 'rgba(20, 22, 26, 0.84)';
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
-  ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(11, 17, 25, 0.78)';
+  ctx.strokeStyle = 'rgba(146, 165, 185, 0.30)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(x0, 10, tw, 48, 5);
+  ctx.roundRect(x0, 10, tw, 52, 6);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width / 2, 35, tw - 12);
+  ctx.fillText(text, canvas.width / 2, 37, tw - 14);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({
     map: tex,
     transparent: true,
-    depthTest: false,
+    depthTest: true,
     depthWrite: false,
   });
   const sp = new THREE.Sprite(mat);
-  sp.scale.set(1.25, 0.235, 1);
-  sp.renderOrder = 15;
+  sp.scale.set(scaleX, scaleX * (72 / 512), 1);
+  sp.renderOrder = 8;
   return sp;
 }
 
@@ -704,12 +716,53 @@ export class SceneManager {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
+    this.renderer.localClippingEnabled = true;
     container.appendChild(this.renderer.domElement);
 
-    // Scene & Studio Environment (Classic Graphite CAD Viewport)
+    // Subtle non-occluding CAD Raycast Hover-Probe
+    this._raycaster = new THREE.Raycaster();
+    this._pointer = new THREE.Vector2();
+    this._onHoverProbe = null;
+    this._lastProbeKey = null;
+    this._handlePointerMove = (ev) => {
+      if (!this._onHoverProbe || this.disposed) return;
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      this._pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      this._pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      this._raycaster.setFromCamera(this._pointer, this.camera);
+      const hits = this._raycaster.intersectObjects(this.activeGroup.children, true);
+      let found = null;
+      for (const hit of hits) {
+        let node = hit.object;
+        while (node && node !== this.activeGroup) {
+          if (node.userData && node.userData.probe) {
+            found = node.userData.probe;
+            break;
+          }
+          node = node.parent;
+        }
+        if (found) break;
+      }
+      const nextKey = found ? `${found.label}|${found.value}` : '';
+      if (nextKey !== this._lastProbeKey) {
+        this._lastProbeKey = nextKey;
+        this._onHoverProbe(found);
+      }
+    };
+    this._handlePointerLeave = () => {
+      if (this._lastProbeKey) {
+        this._lastProbeKey = '';
+        this._onHoverProbe?.(null);
+      }
+    };
+    this.renderer.domElement.addEventListener('pointermove', this._handlePointerMove);
+    this.renderer.domElement.addEventListener('pointerleave', this._handlePointerLeave);
+
+    // Scene & Studio Environment (SMTInsider Deep Ink-900 CAD Viewport)
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#1b1d21');
-    this.scene.fog = new THREE.Fog('#1b1d21', 18, 42);
+    this.scene.background = new THREE.Color('#0b1119');
+    this.scene.fog = new THREE.Fog('#0b1119', 18, 42);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -754,8 +807,8 @@ export class SceneManager {
     copperFill.position.set(3, -3, -5);
     this.scene.add(copperFill);
 
-    // Lab reference floor grid (Classic Graphite Studio)
-    const grid = new THREE.GridHelper(18, 24, '#3a3d45', '#292c32');
+    // Lab reference floor grid (SMTInsider Circuit Studio)
+    const grid = new THREE.GridHelper(18, 24, '#243244', '#151e2b');
     grid.position.y = -1.65;
     this.scene.add(grid);
 
@@ -1101,18 +1154,86 @@ export class SceneManager {
     return '#34d399';
   }
 
+  setHoverProbeCallback(cb) {
+    this._onHoverProbe = typeof cb === 'function' ? cb : null;
+  }
+
+  _addLineSegments(points, colorHex = '#94a3b8', opacity = 0.72) {
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+    const lines = new THREE.LineSegments(geo, mat);
+    this.activeGroup.add(lines);
+    return lines;
+  }
+
+  _addCadDimension(p0Arr, p1Arr, caption, labelOffset = [0, 0.22, 0], colorHex = '#6edcd8') {
+    const p0 = new THREE.Vector3(...p0Arr);
+    const p1 = new THREE.Vector3(...p1Arr);
+    const dir = p1.clone().sub(p0);
+    const len = dir.length();
+    if (len < 1e-4) return;
+    const tick = new THREE.Vector3(0, 0.08, 0);
+    if (Math.abs(dir.y) > Math.abs(dir.x) && Math.abs(dir.y) > Math.abs(dir.z)) {
+      tick.set(0.08, 0, 0);
+    }
+    this._addLineSegments(
+      [
+        p0, p1,
+        p0.clone().sub(tick), p0.clone().add(tick),
+        p1.clone().sub(tick), p1.clone().add(tick),
+      ],
+      colorHex,
+      0.78
+    );
+    const mid = p0.clone().add(p1).multiplyScalar(0.5);
+    const sp = createCadDimensionLabel(caption, '#d8e3ee');
+    sp.position.set(mid.x + labelOffset[0], mid.y + labelOffset[1], mid.z + labelOffset[2]);
+    this.activeGroup.add(sp);
+  }
+
+  _addCadTag(posArr, caption, color = '#d8e3ee', scaleX = 1.45, alwaysOnTop = false) {
+    const sp = createCadDimensionLabel(caption, color, scaleX);
+    if (alwaysOnTop) {
+      sp.material.depthTest = false;
+      sp.renderOrder = 14;
+    }
+    sp.position.set(...posArr);
+    this.activeGroup.add(sp);
+    return sp;
+  }
+
+  _createExtSceneContext() {
+    return {
+      root: this.activeGroup,
+      mats: this.mats,
+      coreTex: this.coreTex,
+      fr4Tex: this.fr4Tex,
+      cutaway: this.cutaway,
+      showFields: this.showFields,
+      addMesh: (...args) => this._addMesh(...args),
+      addCurvedFieldLine: (...args) => this._addCurvedFieldLine(...args),
+      addLineSegments: (...args) => this._addLineSegments(...args),
+      addCadDimension: (...args) => this._addCadDimension(...args),
+      addCadTag: (...args) => this._addCadTag(...args),
+      addAnimator: (fn) => this.animators.push(fn),
+    };
+  }
+
   updateScene(sceneKey, inputs, result, globalOpts, resetCamIfNew = true) {
     this._lastUpdateArgs = [sceneKey, inputs, result, globalOpts];
     const isNewScene = this.sceneKey !== sceneKey;
     this.sceneKey = sceneKey;
+    this._lastProbeKey = '';
+    this._onHoverProbe?.(null);
     this._clearActiveGroup();
 
+    const extCtx = this._createExtSceneContext();
     const builders = {
       bandwidth: () => this._buildBandwidth(inputs, result),
       'conductor-impedance': () => this._buildConductorImpedance(inputs, result),
       'conductor-properties': () => this._buildConductorProperties(inputs, result),
       'differential-pairs': () => this._buildDifferentialPairs(inputs, result),
-      'er-effective': () => this._buildErEffective(inputs, result),
+      'er-effective': () => this._buildErEffective(inputs, result, globalOpts),
       wavelength: () => this._buildWavelength(inputs, result),
       'via-properties': () => this._buildViaProperties(inputs, result),
       padstack: () => this._buildPadstack(inputs, result),
@@ -1120,13 +1241,19 @@ export class SceneManager {
       'min-spacing': () => this._buildMinSpacing(inputs, result),
       pdn: () => this._buildPdn(inputs, result),
       'fusing-current': () => this._buildFusingCurrent(inputs, result),
-      thermal: () => this._buildThermal(inputs, result),
+      thermal: () => this._buildThermal(inputs, result, globalOpts),
       'embedded-resistors': () => this._buildEmbeddedResistors(inputs, result, globalOpts),
       'planar-inductors': () => this._buildPlanarInductors(inputs, result),
       'ppm-xtal': () => this._buildPpmXtal(inputs, result),
       'xl-xc': () => this._buildXlXc(inputs, result),
       'ohms-law': () => this._buildOhmsLaw(inputs, result),
       conversion: () => this._buildConversion(inputs, result),
+      'ext-stackup-planner': () => buildExtStackupPlannerScene(extCtx, inputs, result, globalOpts),
+      'ext-via-stitching': () => buildExtViaStitchingScene(extCtx, inputs, result, globalOpts),
+      'ext-dfm-mask-ring': () => buildExtDfmMaskRingScene(extCtx, inputs, result, globalOpts),
+      'ext-loss-roughness': () => buildExtLossRoughnessScene(extCtx, inputs, result, globalOpts),
+      'ext-iec-creepage': () => buildExtIecCreepageScene(extCtx, inputs, result, globalOpts),
+      'ext-stencil-spi': () => buildExtStencilSpiScene(extCtx, inputs, result, globalOpts),
     };
 
     const fn = builders[sceneKey] || builders['via-properties'];
@@ -1454,72 +1581,10 @@ export class SceneManager {
   }
 
   // ==========================================================================
-  // 5. Er Effective — Dielectric Slice with Air vs FR-4 E-Field Partition
+  // 5. Er Effective — Quasi-TEM Microstrip Field Partition & Dispersion Studio
   // ==========================================================================
-  _buildErEffective(inputs, res) {
-    const wVis = Math.min(2.6, Math.max(0.5, (inputs.widthMils || 17) * 0.08));
-    const hVis = Math.min(1.6, Math.max(0.45, (inputs.heightMils || 10) * 0.095));
-    const tVis = Math.min(0.28, Math.max(0.09, (res.totalCopperMils || 2.1) * 0.07));
-    const len = 4.6;
-
-    // Ground plane + FR-4 dielectric slice
-    this._addMesh(new THREE.BoxGeometry(5.8, 0.16, len), this.mats.copperDark, [0, -hVis / 2 - 0.08, 0]);
-    const dielMat = new THREE.MeshPhysicalMaterial({
-      map: this.fr4Tex,
-      color: '#259652',
-      roughness: 0.35,
-      transparent: true,
-      opacity: this.cutaway ? 0.68 : 0.96,
-    });
-    this._addMesh(new THREE.BoxGeometry(5.8, hVis, len), dielMat, [0, 0, 0]);
-
-    // Microstrip copper trace
-    const traceY = hVis / 2 + tVis / 2;
-    this._addMesh(new THREE.BoxGeometry(wVis, tVis, len), this.mats.copper, [0, traceY, 0]);
-
-    // Air E-field loops (cyan) vs Dielectric E-field lines (emerald/yellow)
-    const dots = [];
-    if (this.showFields) {
-      for (const z of [-1.4, 0, 1.4]) {
-        // Dense vertical dielectric field lines directly under trace
-        for (let i = -2; i <= 2; i++) {
-          const x = (i / 2.4) * (wVis * 0.45);
-          const pts = [
-            new THREE.Vector3(x, hVis / 2, z),
-            new THREE.Vector3(x * 1.15, 0, z),
-            new THREE.Vector3(x * 1.3, -hVis / 2, z),
-          ];
-          const f = this._addCurvedFieldLine(pts, '#4ade80', 0.85, 0.018);
-          if (f && z === 0) {
-            const d = this._addMesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: '#bbf7d0' }), [0, 0, 0], [0, 0, 0], false);
-            dots.push({ dot: d, curve: f.curve, phase: (i + 2) * 0.15 });
-          }
-        }
-        // Fringing air-to-substrate field arches (visually depicting Er_eff < Er!)
-        for (const side of [-1, 1]) {
-          const ptsAir = [
-            new THREE.Vector3(side * wVis * 0.48, traceY + tVis * 0.4, z),
-            new THREE.Vector3(side * (wVis * 0.9 + 0.55), traceY + 0.95, z),
-            new THREE.Vector3(side * (wVis * 1.2 + 1.0), hVis / 2, z),
-            new THREE.Vector3(side * (wVis * 1.2 + 0.8), -hVis / 2, z),
-          ];
-          const fa = this._addCurvedFieldLine(ptsAir, '#38bdf8', 0.8, 0.022);
-          if (fa && z === 0) {
-            const d = this._addMesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: '#e0f2fe' }), [0, 0, 0], [0, 0, 0], false);
-            dots.push({ dot: d, curve: fa.curve, phase: side > 0 ? 0.2 : 0.7 });
-          }
-        }
-      }
-    }
-
-    this.animators.push((t) => {
-      for (const item of dots) {
-        const u = (t * 0.65 + item.phase) % 1.0;
-        item.dot.position.copy(item.curve.getPoint(u));
-      }
-    });
-
-    return { pos: [3.2, 2.8, 6.0], target: [0, 0.25, 0] };
+  _buildErEffective(inputs, res, globalOpts) {
+    return buildErEffectiveScene(this._createExtSceneContext(), inputs, res, globalOpts);
   }
 
   // ==========================================================================
@@ -2049,95 +2114,10 @@ export class SceneManager {
   }
 
   // ==========================================================================
-  // 13. Thermal Management — Heatmap PCB + QFN + Via Array + Convection Plumes
+  // 13. Thermal Management — FLIR Cutaway PCB + Die + Via Array + Cooling Studio
   // ==========================================================================
-  _buildThermal(inputs, res) {
-    const heatNorm = Math.min(1.0, Math.max(0.15, (res.junctionTempC - 22) / 110));
-    const heatTex = createHeatmapTexture(heatNorm);
-    const boardTopMat = new THREE.MeshStandardMaterial({
-      map: heatTex,
-      roughness: 0.42,
-      metalness: 0.12,
-    });
-
-    const side = Math.min(6.0, Math.max(3.6, Math.sqrt(res.boardAreaSqIn || 9) * 1.65));
-    // PCB board with heatmap surface
-    this._addMesh(new THREE.BoxGeometry(side, 0.36, side), this.mats.fr4Core, [0, -0.2, 0]);
-    this._addMesh(new THREE.PlaneGeometry(side, side), boardTopMat, [0, -0.01, 0], [-Math.PI / 2, 0, 0]);
-
-    // Thermal Via Array underneath IC
-    const vCount = Math.min(25, Math.max(0, res.viaCount || 0));
-    if (vCount > 0) {
-      const gridN = Math.ceil(Math.sqrt(vCount));
-      const step = 0.9 / Math.max(gridN - 1, 1);
-      let idx = 0;
-      for (let r = 0; r < gridN && idx < vCount; r++) {
-        for (let c = 0; c < gridN && idx < vCount; c++) {
-          const x = gridN === 1 ? 0 : -0.45 + c * step;
-          const z = gridN === 1 ? 0 : -0.45 + r * step;
-          this._addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.44, 10), this.mats.copper, [x, -0.2, z]);
-          idx++;
-        }
-      }
-    }
-
-    // QFN / Power IC Package
-    const icSide = Math.min(1.8, Math.max(0.7, Math.sqrt(res.sourceAreaMm2 || 36) * 0.18));
-    this._addMesh(new THREE.BoxGeometry(icSide, 0.28, icSide), this.mats.icEpoxy, [0, 0.14, 0]);
-    // Glowing hot die indicator on IC top
-    this._addMesh(
-      new THREE.BoxGeometry(icSide * 0.5, 0.02, icSide * 0.5),
-      new THREE.MeshBasicMaterial({ color: this._statusColor(res.status) }),
-      [0, 0.29, 0],
-      [0, 0, 0],
-      false
-    );
-
-    // Optional Finned Aluminum Heatsink when Cooling Mode = Heatsink
-    if (res.coolingMode === 'Heatsink') {
-      this._addMesh(new THREE.BoxGeometry(icSide * 1.4, 0.14, icSide * 1.4), this.mats.aluminum, [0, 0.35, 0]);
-      for (let f = -3; f <= 3; f++) {
-        this._addMesh(
-          new THREE.BoxGeometry(icSide * 1.38, 0.72, 0.07),
-          this.mats.aluminum,
-          [0, 0.75, f * (icSide * 0.19)]
-        );
-      }
-    }
-
-    // Animated rising thermal convection plumes (angled in Forced Air mode)
-    const plumes = [];
-    const forced = res.coolingMode === 'Forced Air';
-    for (let i = 0; i < 28; i++) {
-      const col = heatNorm > 0.75 ? '#ff5533' : heatNorm > 0.45 ? '#fb923c' : '#38bdf8';
-      const p = this._addMesh(
-        new THREE.SphereGeometry(0.065, 8, 8),
-        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75 }),
-        [0, 0.4, 0],
-        [0, 0, 0],
-        false
-      );
-      plumes.push({
-        mesh: p,
-        phase: i / 28,
-        ox: ((i * 7) % 11 - 5) * 0.16,
-        oz: ((i * 13) % 11 - 5) * 0.16,
-      });
-    }
-
-    this.animators.push((t) => {
-      const spd = forced ? 0.8 + Math.min(1.2, (res.airflowMs || 2) * 0.25) : 0.45;
-      for (const pl of plumes) {
-        const u = (t * spd + pl.phase) % 1.0;
-        const x = forced ? -2.2 + u * 4.8 + pl.ox * 0.5 : pl.ox + Math.sin(t * 2 + pl.phase * 10) * 0.18 * u;
-        const y = (res.coolingMode === 'Heatsink' ? 1.1 : 0.35) + u * (forced ? 1.1 : 2.3);
-        const z = pl.oz + Math.cos(t * 1.8 + pl.phase * 8) * 0.14 * u;
-        pl.mesh.position.set(x, y, z);
-        pl.mesh.material.opacity = Math.sin(u * Math.PI) * 0.8;
-      }
-    });
-
-    return { pos: [5.0, 4.4, 5.2], target: [0, 0.45, 0] };
+  _buildThermal(inputs, res, globalOpts) {
+    return buildThermalScene(this._createExtSceneContext(), inputs, res, globalOpts);
   }
 
   // ==========================================================================
@@ -2146,510 +2126,7 @@ export class SceneManager {
   //     (Cu etched window over continuous resistive foil) vs Coaxial Annular
   // ==========================================================================
   _buildEmbeddedResistors(inputs, res, globalOpts) {
-    const isMetric = globalOpts?.units === 'Metric';
-    const fmtLen = (mils) =>
-      isMetric ? `${(mils * 0.0254).toFixed(2)} mm` : `${Number(mils).toFixed(1)} mils`;
-
-    const isAnnular = res.processType === 'Embedded Annular Resistor';
-    const isSubtractive = res.processType === 'Subtractive copper nickel';
-
-    // Board proportions adapt cleanly to resistor dimensions
-    const lVis = isAnnular ? 3.2 : Math.min(3.9, Math.max(1.15, (res.lengthMils || 100) * 0.028));
-    const wVis = isAnnular ? 3.2 : Math.min(2.35, Math.max(0.58, (res.widthMils || 50) * 0.03));
-    const padLen = 0.66;
-    const overlap = Math.min(0.32, lVis * 0.24);
-    const viaOffsetX = isAnnular ? 0 : lVis / 2 + padLen + 0.52;
-
-    const boardL = isAnnular ? 7.0 : Math.max(6.8, viaOffsetX * 2 + 1.85);
-    const boardW = isAnnular ? 5.6 : Math.max(4.6, wVis + 2.4);
-
-    const coreH = 0.46;
-    const gndH = 0.065;
-    const botMaskH = 0.035;
-    const prepregH = 0.36;
-    const topMaskH = 0.032;
-
-    // ------------------------------------------------------------------------
-    // 1. Lower Multilayer PCB Base (Bottom Mask -> L4 GND Plane -> FR-4 Core)
-    // ------------------------------------------------------------------------
-    this._addMesh(
-      new THREE.BoxGeometry(boardL, botMaskH, boardW),
-      this.mats.fr4Mask,
-      [0, -coreH - gndH - botMaskH / 2, 0]
-    );
-    this._addMesh(
-      new THREE.BoxGeometry(boardL + 0.01, gndH, boardW + 0.01),
-      this.mats.copperDark,
-      [0, -coreH - gndH / 2, 0]
-    );
-    this._addMesh(
-      new THREE.BoxGeometry(boardL, coreH, boardW),
-      this.mats.fr4Core,
-      [0, -coreH / 2, 0]
-    );
-
-    // Subtle helper to add crisp CAD lines & hairline dimensions
-    const addLineSegs = (pts, colorHex = '#9aa5b4', opacity = 0.72) => {
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
-      const ls = new THREE.LineSegments(geo, mat);
-      this.activeGroup.add(ls);
-      return ls;
-    };
-
-    const addCadDim = (p1Arr, p2Arr, label, labelOffset = [0, 0.16, 0]) => {
-      const p1 = new THREE.Vector3(...p1Arr);
-      const p2 = new THREE.Vector3(...p2Arr);
-      const dir = p2.clone().sub(p1);
-      if (dir.lengthSq() < 1e-5) return;
-      dir.normalize();
-      const perp = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(0.11);
-      const tick = dir.clone().multiplyScalar(0.06).add(perp.clone().multiplyScalar(0.6));
-      addLineSegs(
-        [
-          p1, p2,
-          p1.clone().sub(perp), p1.clone().add(perp),
-          p2.clone().sub(perp), p2.clone().add(perp),
-          p1.clone().sub(tick), p1.clone().add(tick),
-          p2.clone().sub(tick), p2.clone().add(tick),
-        ],
-        '#94a3b8',
-        0.78
-      );
-      const sp = createCadDimensionLabel(label);
-      const mid = p1.clone().add(p2).multiplyScalar(0.5);
-      sp.position.set(mid.x + labelOffset[0], mid.y + labelOffset[1], mid.z + labelOffset[2]);
-      this.activeGroup.add(sp);
-    };
-
-    const addBlindMicrovia = (vx, vz, baseY, topY, traceDirX) => {
-      // Laser-drilled tapered microvia barrel connecting Top Layer 1 ENIG pad to Buried Layer 2 Cu
-      const h = topY - baseY;
-      this._addMesh(
-        new THREE.CylinderGeometry(0.135, 0.088, h, 20),
-        this.mats.copper,
-        [vx, baseY + h / 2, vz]
-      );
-      // Inner drilled cavity accent on top ENIG land
-      this._addMesh(
-        new THREE.CylinderGeometry(0.26, 0.26, 0.042, 24),
-        this.mats.gold,
-        [vx, topY + 0.021, vz]
-      );
-      this._addMesh(
-        new THREE.CylinderGeometry(0.095, 0.095, 0.048, 16),
-        this.mats.icEpoxy,
-        [vx, topY + 0.022, vz]
-      );
-      // Short Layer 1 50-ohm exit trace to board edge
-      const exitLen = Math.max(0.45, boardL / 2 - Math.abs(vx) - 0.14);
-      if (exitLen > 0.15 && traceDirX !== 0) {
-        this._addMesh(
-          new THREE.BoxGeometry(exitLen, 0.036, 0.2),
-          this.mats.copper,
-          [vx + traceDirX * (exitLen / 2 + 0.12), topY + 0.018, vz]
-        );
-      }
-      // Capture pad on Buried Layer 2
-      this._addMesh(
-        new THREE.CylinderGeometry(0.22, 0.22, 0.068, 22),
-        this.mats.copper,
-        [vx, baseY + 0.034, vz]
-      );
-    };
-
-    // ------------------------------------------------------------------------
-    // 2. Embedded Layer 2 Geometry — Distinct Physical Construction per Process
-    // ------------------------------------------------------------------------
-    const heatNorm = Math.min(1.0, Math.max(0.22, (res.maxPowerW || 0.075) * 4.0 + (res.status === 'warn' ? 0.35 : 0)));
-    let fieldShader = null;
-    const topL1Y = prepregH + topMaskH;
-
-    if (isAnnular) {
-      const rOut = Math.min(1.62, Math.max(0.75, (res.outerDiamMils || 100) * 0.0145));
-      const rIn = Math.max(0.26, Math.min(rOut - 0.32, (res.innerDiamMils || 40) * 0.0145));
-      const mkRingGeo = (ri, ro, h, segs = 48) => {
-        const sh = new THREE.Shape();
-        sh.absarc(0, 0, ro, 0, Math.PI * 2, false);
-        const hp = new THREE.Path();
-        hp.absarc(0, 0, ri, 0, Math.PI * 2, true);
-        sh.holes.push(hp);
-        const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: segs });
-        g.rotateX(-Math.PI / 2);
-        return g;
-      };
-
-      // Center Cu capture disc + Inner Overlap + Resistive Annular Ring + Outer Overlap + Outer Cu Ring
-      const cuH = 0.062;
-      const filmH = 0.048;
-      this._addMesh(new THREE.CylinderGeometry(rIn + 0.06, rIn + 0.06, cuH, 32), this.mats.copper, [0, cuH / 2, 0]);
-      this._addMesh(mkRingGeo(rOut - 0.06, rOut + 0.36, cuH), this.mats.copper, [0, 0, 0]);
-
-      // Resistive film body between rIn and rOut
-      this._addMesh(mkRingGeo(rIn, rOut, filmH), this.mats.ptfResistor, [0, 0.002, 0]);
-      // Stepped PTF termination overlap rings rising over inner & outer Cu pads
-      this._addMesh(mkRingGeo(Math.max(0.14, rIn - 0.08), rIn + 0.07, 0.038), this.mats.ptfOverlap, [0, cuH, 0]);
-      this._addMesh(mkRingGeo(rOut - 0.07, rOut + 0.09, 0.038), this.mats.ptfOverlap, [0, cuH, 0]);
-
-      // Outer Cu runner trace extending right to external blind microvia on the laminated ledge
-      const annularSideW = 1.15;
-      const outerViaX = boardL / 2 - annularSideW * 0.55;
-      const runnerLen = Math.max(0.3, outerViaX - (rOut + 0.22));
-      this._addMesh(
-        new THREE.BoxGeometry(runnerLen, cuH, 0.24),
-        this.mats.copper,
-        [rOut + 0.22 + runnerLen / 2, cuH / 2, 0]
-      );
-
-      // Center Plated Through-Via passing DOWN through the FR-4 core (zero floating geometry!)
-      const viaBarrelH = this.cutaway ? coreH + gndH + cuH + 0.04 : coreH + gndH + topL1Y + 0.04;
-      const viaCenterY = this.cutaway ? (-coreH - gndH + cuH) / 2 : (-coreH - gndH + topL1Y) / 2;
-      this._addMesh(
-        new THREE.CylinderGeometry(0.145, 0.145, viaBarrelH, 24),
-        this.mats.copper,
-        [0, viaCenterY, 0]
-      );
-      // Drill bore dark center + ENIG annular ring at exposed top of center via
-      const topViaY = this.cutaway ? cuH : topL1Y;
-      this._addMesh(
-        new THREE.CylinderGeometry(0.24, 0.24, 0.036, 24),
-        this.mats.gold,
-        [0, topViaY + 0.018, 0]
-      );
-      this._addMesh(
-        new THREE.CylinderGeometry(0.095, 0.095, viaBarrelH + 0.045, 18),
-        this.mats.icEpoxy,
-        [0, viaCenterY, 0]
-      );
-
-      // Subtle concentric equipotential guide rings on the resistive annulus
-      const guidePts = [];
-      for (const frac of [0.33, 0.66]) {
-        const rg = rIn + (rOut - rIn) * frac;
-        const segs = 36;
-        for (let k = 0; k < segs; k++) {
-          const a0 = (k / segs) * Math.PI * 2;
-          const a1 = ((k + 1) / segs) * Math.PI * 2;
-          guidePts.push(
-            new THREE.Vector3(Math.cos(a0) * rg, filmH + 0.008, Math.sin(a0) * rg),
-            new THREE.Vector3(Math.cos(a1) * rg, filmH + 0.008, Math.sin(a1) * rg)
-          );
-        }
-      }
-      addLineSegs(guidePts, '#cbd5e1', 0.34);
-
-      // Radial Current Density Field J(r) ~ 1/r Shader Overlay
-      if (this.showFields) {
-        fieldShader = createEmbeddedResistorFieldMaterial({
-          isAnnular: true,
-          isSubtractive: false,
-          heatLevel: heatNorm,
-          rInNorm: rIn,
-          rOutNorm: rOut,
-        });
-        const ringField = new THREE.RingGeometry(rIn + 0.01, rOut - 0.01, 48, 1);
-        ringField.rotateX(-Math.PI / 2);
-        this._addMesh(ringField, fieldShader, [0, filmH + 0.01, 0], [0, 0, 0], false, false);
-      }
-
-      // Outer blind microvia seated solidly on right laminated ledge
-      addBlindMicrovia(outerViaX, 0, 0, topL1Y, 1);
-
-      // Hairline CAD diameter callouts
-      addCadDim([-rOut, 0.08, rOut + 0.42], [rOut, 0.08, rOut + 0.42], `D_out = ${fmtLen(res.outerDiamMils)}`, [0, 0.16, 0.08]);
-      addCadDim([-rIn, 0.18, -rOut - 0.24], [rIn, 0.18, -rOut - 0.24], `D_in = ${fmtLen(res.innerDiamMils)}`, [0, 0.16, -0.06]);
-    } else if (isSubtractive) {
-      // ======================================================================
-      // SUBTRACTIVE COPPER-NICKEL (OhmegaPly NiP / Ticer NiCr):
-      // Continuous thin NiP resistive foil ON BOTTOM; thick Cu foil ON TOP
-      // with chemically etched window exposing exact length L!
-      // ======================================================================
-      const filmH = 0.03;
-      const cuH = 0.072;
-      const padW = wVis + 0.28;
-      const totalFoilL = lVis + padLen * 2;
-
-      // 1. Continuous buried NiP/NiCr resistive foil directly on FR-4 Core (extends UNDER copper!)
-      this._addMesh(
-        new THREE.BoxGeometry(totalFoilL, filmH, wVis),
-        this.mats.nicrResistor,
-        [0, filmH / 2, 0]
-      );
-
-      // 2. Chemically etched Copper electrodes ON TOP of NiP foil with realistic trapezoidal etch bevels
-      const mkEtchedElectrode = (sign) => {
-        const bevel = 0.065;
-        const innerX = sign * (lVis / 2);
-        const outerX = sign * (lVis / 2 + padLen);
-        const shape = new THREE.Shape();
-        if (sign < 0) {
-          shape.moveTo(outerX, 0);
-          shape.lineTo(innerX, 0);
-          shape.lineTo(innerX - bevel, cuH);
-          shape.lineTo(outerX, cuH);
-        } else {
-          shape.moveTo(innerX, 0);
-          shape.lineTo(outerX, 0);
-          shape.lineTo(outerX, cuH);
-          shape.lineTo(innerX + bevel, cuH);
-        }
-        shape.closePath();
-        const geo = new THREE.ExtrudeGeometry(shape, { depth: padW, bevelEnabled: false });
-        geo.translate(0, filmH, -padW / 2);
-        geo.computeVertexNormals();
-        this._addMesh(geo, this.mats.copper, [0, 0, 0]);
-
-        // Inner buried copper trace connecting electrode to blind microvia
-        const traceLen = Math.max(0.2, viaOffsetX - (lVis / 2 + padLen));
-        this._addMesh(
-          new THREE.BoxGeometry(traceLen + 0.1, cuH, 0.24),
-          this.mats.copper,
-          [sign * (lVis / 2 + padLen + traceLen / 2), filmH + cuH / 2, 0]
-        );
-      };
-      mkEtchedElectrode(-1);
-      mkEtchedElectrode(1);
-
-      // Subtle square-count dividers (N_sq = L / W) etched on the exposed NiP window
-      const sqCount = Math.max(0.25, res.squares || 1);
-      const sqPts = [];
-      if (sqCount >= 1.25 && sqCount <= 14) {
-        const stepX = lVis / sqCount;
-        for (let k = 1; k < sqCount - 0.05; k++) {
-          const x = -lVis / 2 + k * stepX;
-          sqPts.push(
-            new THREE.Vector3(x, filmH + 0.006, -wVis / 2),
-            new THREE.Vector3(x, filmH + 0.006, wVis / 2)
-          );
-        }
-      }
-      if (sqPts.length > 0) addLineSegs(sqPts, '#e2e8f0', 0.42);
-
-      // Current Density / Thermal Field Shader on exposed NiP window
-      if (this.showFields) {
-        fieldShader = createEmbeddedResistorFieldMaterial({
-          isAnnular: false,
-          isSubtractive: true,
-          heatLevel: heatNorm,
-        });
-        const fGeo = new THREE.PlaneGeometry(lVis - 0.02, wVis - 0.02, 24, 8);
-        fGeo.rotateX(-Math.PI / 2);
-        this._addMesh(fGeo, fieldShader, [0, filmH + 0.008, 0], [0, 0, 0], false, false);
-      }
-
-      addBlindMicrovia(-viaOffsetX, 0, 0, topL1Y, -1);
-      addBlindMicrovia(viaOffsetX, 0, 0, topL1Y, 1);
-
-      addCadDim([-lVis / 2, 0.08, wVis / 2 + 0.42], [lVis / 2, 0.08, wVis / 2 + 0.42], `L = ${fmtLen(res.lengthMils)} (${res.squares.toFixed(2)} sq)`, [0, 0.16, 0.1]);
-      addCadDim([lVis / 2 + padLen * 0.55, 0.16, -wVis / 2], [lVis / 2 + padLen * 0.55, 0.16, wVis / 2], `W = ${fmtLen(res.widthMils)}`, [0.35, 0.22, 0]);
-    } else {
-      // ======================================================================
-      // ADDITIVE SCREENED PROCESS (PTF — Polymer Thick Film Carbon Paste):
-      // Copper contact pads ON BOTTOM; screen-printed carbon paste rises UP
-      // and OVER both copper terminations with true stepped overlap meniscus!
-      // ======================================================================
-      const cuH = 0.064;
-      const pasteH = 0.052;
-      const padW = wVis + 0.32;
-      const ramp = 0.085;
-
-      // 1. Left & Right Copper Contact Pads + inner buried routing traces to microvias
-      for (const sign of [-1, 1]) {
-        const padCenterX = sign * (lVis / 2 + padLen / 2);
-        this._addMesh(
-          new THREE.BoxGeometry(padLen, cuH, padW),
-          this.mats.copper,
-          [padCenterX, cuH / 2, 0]
-        );
-        const traceLen = Math.max(0.2, viaOffsetX - (lVis / 2 + padLen));
-        this._addMesh(
-          new THREE.BoxGeometry(traceLen + 0.1, cuH, 0.24),
-          this.mats.copper,
-          [sign * (lVis / 2 + padLen + traceLen / 2), cuH / 2, 0]
-        );
-      }
-
-      // 2. True Stepped Profile of Screen-Printed PTF Paste (climbs over Cu pads at both overlap ends!)
-      const halfL = lVis / 2;
-      const ptfShape = new THREE.Shape();
-      ptfShape.moveTo(-halfL - overlap, cuH);
-      ptfShape.lineTo(-halfL, cuH);
-      ptfShape.lineTo(-halfL, 0.002);
-      ptfShape.lineTo(halfL, 0.002);
-      ptfShape.lineTo(halfL, cuH);
-      ptfShape.lineTo(halfL + overlap, cuH);
-      ptfShape.lineTo(halfL + overlap - 0.025, cuH + pasteH);
-      ptfShape.lineTo(halfL - 0.01, cuH + pasteH);
-      ptfShape.lineTo(halfL - ramp, pasteH);
-      ptfShape.lineTo(-halfL + ramp, pasteH);
-      ptfShape.lineTo(-halfL + 0.01, cuH + pasteH);
-      ptfShape.lineTo(-halfL - overlap + 0.025, cuH + pasteH);
-      ptfShape.closePath();
-
-      const ptfGeo = new THREE.ExtrudeGeometry(ptfShape, { depth: wVis, bevelEnabled: false });
-      ptfGeo.translate(0, 0, -wVis / 2);
-      ptfGeo.computeVertexNormals();
-      this._addMesh(ptfGeo, this.mats.ptfResistor, [0, 0, 0]);
-
-      // Subtle distinct termination overlap cap tint on the elevated overlap strips
-      for (const sign of [-1, 1]) {
-        this._addMesh(
-          new THREE.BoxGeometry(overlap - 0.03, 0.008, wVis + 0.006),
-          this.mats.ptfOverlap,
-          [sign * (halfL + overlap / 2), cuH + pasteH + 0.003, 0]
-        );
-      }
-
-      // Engineering Square-Count Grid (Number of Squares = L / W) on active body L
-      const sqCount = Math.max(0.25, res.squares || 1);
-      const sqPts = [];
-      if (sqCount >= 1.25 && sqCount <= 14) {
-        const stepX = lVis / sqCount;
-        for (let k = 1; k < sqCount - 0.05; k++) {
-          const x = -halfL + k * stepX;
-          sqPts.push(
-            new THREE.Vector3(x, pasteH + 0.007, -wVis / 2),
-            new THREE.Vector3(x, pasteH + 0.007, wVis / 2)
-          );
-        }
-      }
-      if (sqPts.length > 0) addLineSegs(sqPts, '#cbd5e1', 0.45);
-
-      // Physical Current Density & Joule Heating Shader directly on the active PTF surface
-      if (this.showFields) {
-        fieldShader = createEmbeddedResistorFieldMaterial({
-          isAnnular: false,
-          isSubtractive: false,
-          heatLevel: heatNorm,
-        });
-        const fGeo = new THREE.PlaneGeometry(Math.max(0.2, lVis - ramp * 2), wVis - 0.03, 24, 8);
-        fGeo.rotateX(-Math.PI / 2);
-        this._addMesh(fGeo, fieldShader, [0, pasteH + 0.009, 0], [0, 0, 0], false, false);
-      }
-
-      addBlindMicrovia(-viaOffsetX, 0, 0, topL1Y, -1);
-      addBlindMicrovia(viaOffsetX, 0, 0, topL1Y, 1);
-
-      addCadDim([-halfL, 0.08, wVis / 2 + 0.42], [halfL, 0.08, wVis / 2 + 0.42], `L = ${fmtLen(res.lengthMils)} (${res.squares.toFixed(2)} sq)`, [0, 0.16, 0.1]);
-      addCadDim([halfL + padLen * 0.55, 0.17, -wVis / 2], [halfL + padLen * 0.55, 0.17, wVis / 2], `W = ${fmtLen(res.widthMils)}`, [0.35, 0.22, 0]);
-    }
-
-    // ------------------------------------------------------------------------
-    // 3. Upper Buried Prepreg + Top Soldermask (Cutaway Inspection Window vs Full Lamination)
-    // ------------------------------------------------------------------------
-    const prepregGlass = new THREE.MeshPhysicalMaterial({
-      color: '#9aa464',
-      roughness: 0.52,
-      metalness: 0.02,
-      transparent: true,
-      opacity: this.cutaway ? 0.56 : 0.42,
-      depthWrite: false,
-    });
-    const topMaskLayerMat = this.cutaway
-      ? this.mats.fr4Mask
-      : new THREE.MeshPhysicalMaterial({
-          map: this.fr4Tex,
-          color: '#1b5c37',
-          roughness: 0.58,
-          transparent: true,
-          opacity: 0.58,
-          depthWrite: false,
-        });
-
-    if (this.cutaway) {
-      // U-shaped cutaway upper laminate: exposes buried resistor cleanly from front & top
-      // while preserving full 4-layer thickness along back (-Z) and microvia ledges (left/right)!
-      const backDepth = Math.max(0.68, (boardW - wVis) * 0.34);
-      const sideWidth = isAnnular ? 1.15 : Math.max(1.05, boardL / 2 - (lVis / 2 + padLen + 0.08));
-      const frontSpanZ = boardW - backDepth;
-
-      // Back laminated rim (-Z edge)
-      this._addMesh(
-        new THREE.BoxGeometry(boardL, prepregH, backDepth),
-        prepregGlass,
-        [0, prepregH / 2, -boardW / 2 + backDepth / 2],
-        [0, 0, 0],
-        false
-      );
-      this._addMesh(
-        new THREE.BoxGeometry(boardL, topMaskH, backDepth),
-        topMaskLayerMat,
-        [0, prepregH + topMaskH / 2, -boardW / 2 + backDepth / 2]
-      );
-
-      // Left & Right laminated via-ledges (support Layer 1 ENIG pads & blind microvias)
-      for (const sign of [-1, 1]) {
-        const ledgeX = sign * (boardL / 2 - sideWidth / 2);
-        const ledgeZ = backDepth / 2;
-        this._addMesh(
-          new THREE.BoxGeometry(sideWidth, prepregH, frontSpanZ),
-          prepregGlass,
-          [ledgeX, prepregH / 2, ledgeZ],
-          [0, 0, 0],
-          false
-        );
-        this._addMesh(
-          new THREE.BoxGeometry(sideWidth, topMaskH, frontSpanZ),
-          topMaskLayerMat,
-          [ledgeX, prepregH + topMaskH / 2, ledgeZ]
-        );
-      }
-
-      // Crisp hairline outline tracing the machined cutaway opening on top soldermask
-      const winHalfX = boardL / 2 - sideWidth;
-      const winBackZ = -boardW / 2 + backDepth;
-      const winFrontZ = boardW / 2;
-      const yRim = prepregH + topMaskH + 0.006;
-      addLineSegs(
-        [
-          new THREE.Vector3(-winHalfX, yRim, winFrontZ),
-          new THREE.Vector3(-winHalfX, yRim, winBackZ),
-          new THREE.Vector3(-winHalfX, yRim, winBackZ),
-          new THREE.Vector3(winHalfX, yRim, winBackZ),
-          new THREE.Vector3(winHalfX, yRim, winBackZ),
-          new THREE.Vector3(winHalfX, yRim, winFrontZ),
-        ],
-        '#d1d5db',
-        0.5
-      );
-    } else {
-      // Full laminated 4-layer board with translucent buried preview + silkscreen reference outline
-      this._addMesh(
-        new THREE.BoxGeometry(boardL, prepregH, boardW),
-        prepregGlass,
-        [0, prepregH / 2, 0],
-        [0, 0, 0],
-        false
-      );
-      this._addMesh(
-        new THREE.BoxGeometry(boardL, topMaskH, boardW),
-        topMaskLayerMat,
-        [0, prepregH + topMaskH / 2, 0],
-        [0, 0, 0],
-        false
-      );
-      const ySilk = prepregH + topMaskH + 0.008;
-      const sx = (isAnnular ? 1.7 : lVis / 2 + overlap) + 0.16;
-      const sz = (isAnnular ? 1.7 : wVis / 2) + 0.16;
-      addLineSegs(
-        [
-          new THREE.Vector3(-sx, ySilk, -sz), new THREE.Vector3(sx, ySilk, -sz),
-          new THREE.Vector3(sx, ySilk, -sz), new THREE.Vector3(sx, ySilk, sz),
-          new THREE.Vector3(sx, ySilk, sz), new THREE.Vector3(-sx, ySilk, sz),
-          new THREE.Vector3(-sx, ySilk, sz), new THREE.Vector3(-sx, ySilk, -sz),
-        ],
-        '#e5e7eb',
-        0.72
-      );
-    }
-
-    if (fieldShader) {
-      this.animators.push((t) => {
-        fieldShader.uniforms.uTime.value = t;
-      });
-    }
-
-    return { pos: [3.6, 4.1, 5.4], target: [0, 0.05, 0] };
+    return buildEmbeddedResistorsScene(this._createExtSceneContext(), inputs, res, globalOpts);
   }
 
   // ==========================================================================
@@ -2734,244 +2211,24 @@ export class SceneManager {
   }
 
   // ==========================================================================
-  // 16. PPM-XTAL Calculator — SMD Quartz Crystal Cutaway + Frequency Drift Scale
+  // 16. PPM-XTAL Calculator — Dedicated Pierce Quartz Crystal Oscillator 3D Lab
   // ==========================================================================
   _buildPpmXtal(inputs, res) {
-    // PCB + SMD crystal solder pads
-    this._addMesh(new THREE.BoxGeometry(6.4, 0.38, 4.4), this.mats.fr4Mask, [0, -0.2, 0]);
-    for (const sx of [-1.45, 1.45]) {
-      for (const sz of [-0.95, 0.95]) {
-        this._addMesh(new THREE.BoxGeometry(0.75, 0.06, 0.65), this.mats.gold, [sx, 0.03, sz]);
-      }
-    }
-
-    // Ceramic base + cutaway metallic lid
-    this._addMesh(new THREE.BoxGeometry(3.4, 0.35, 2.3), this.mats.icEpoxy, [0, 0.2, 0]);
-    const lidMat = new THREE.MeshStandardMaterial({
-      color: '#cfd6de',
-      roughness: 0.18,
-      metalness: 0.92,
-      transparent: true,
-      opacity: this.cutaway ? 0.28 : 0.95,
-    });
-    this._addMesh(new THREE.BoxGeometry(3.25, 0.72, 2.15), lidMat, [0, 0.72, 0], [0, 0, 0], false);
-
-    // Internal vibrating Piezo Quartz Blank + Gold Electrodes
-    const quartzGroup = new THREE.Group();
-    quartzGroup.position.set(0, 0.62, 0);
-    const qBlank = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.12, 32), this.mats.quartz);
-    qBlank.rotation.x = Math.PI / 2;
-    const qElec = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.14, 24), this.mats.gold);
-    qElec.rotation.x = Math.PI / 2;
-    quartzGroup.add(qBlank, qElec);
-    this.activeGroup.add(quartzGroup);
-
-    // 3D Frequency Drift Arc Gauge hovering behind crystal
-    const gaugeRadius = 1.9;
-    this._addMesh(
-      new THREE.TorusGeometry(gaugeRadius, 0.045, 10, 48, Math.PI),
-      this.mats.steel,
-      [0, 0.9, -1.65]
-    );
-    // Tolerance zone arc (colored by status)
-    const tolAngle = Math.min(Math.PI * 0.85, Math.max(0.18, ((res.totalPpm || 40) / 120) * Math.PI * 0.8));
-    this._addMesh(
-      new THREE.TorusGeometry(gaugeRadius, 0.07, 10, 32, tolAngle),
-      new THREE.MeshBasicMaterial({ color: this._statusColor(res.status) }),
-      [0, 0.9, -1.64],
-      [0, 0, Math.PI / 2 - tolAngle / 2],
-      false
-    );
-    // Pivoting drift pointer needle
-    const needlePivot = new THREE.Group();
-    needlePivot.position.set(0, 0.9, -1.6);
-    const needle = new THREE.Mesh(
-      new THREE.ConeGeometry(0.06, gaugeRadius * 0.88, 10),
-      new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.7 })
-    );
-    needle.position.y = gaugeRadius * 0.44;
-    needlePivot.add(needle);
-    this.activeGroup.add(needlePivot);
-
-    this.animators.push((t) => {
-      // High-speed piezo crystal shear vibration
-      const vib = 1.0 + 0.035 * Math.sin(t * 28.0);
-      quartzGroup.scale.set(vib, 1 / vib, 1);
-      // Drift needle sweeps across ±tolerance window
-      needlePivot.rotation.z = Math.sin(t * 1.9) * (tolAngle * 0.48);
-    });
-
-    return { pos: [3.8, 3.6, 5.6], target: [0, 0.75, -0.3] };
+    return buildPpmXtalScene(this._createExtSceneContext(), inputs, res);
   }
 
   // ==========================================================================
-  // 17. XL-XC Reactance — 3D Electrolytic Cap + MLCC + Wirewound Chip Inductor
+  // 17. XL-XC Reactance — Dedicated Physically Accurate E-Field vs B-Field 3D Lab
   // ==========================================================================
   _buildXlXc(inputs, res) {
-    // PCB + Copper pads
-    this._addMesh(new THREE.BoxGeometry(7.0, 0.36, 4.0), this.mats.fr4Mask, [0, -0.2, 0]);
-    this._addMesh(new THREE.BoxGeometry(2.2, 0.06, 0.9), this.mats.gold, [-1.7, 0.02, 0]);
-    this._addMesh(new THREE.BoxGeometry(2.2, 0.06, 0.9), this.mats.gold, [1.7, 0.02, 0]);
-    this._addMesh(new THREE.BoxGeometry(1.4, 0.05, 0.24), this.mats.copper, [0, 0.02, 0]);
-
-    // Left: SMD Aluminum Electrolytic Capacitor (matching Screenshot 11!)
-    const capX = -1.7;
-    this._addMesh(new THREE.BoxGeometry(1.85, 0.24, 1.85), this.mats.icEpoxy, [capX, 0.14, 0]);
-    this._addMesh(new THREE.CylinderGeometry(0.84, 0.84, 1.55, 32), this.mats.aluminum, [capX, 1.0, 0]);
-    // Blue cathode stripe crescent on top
-    this._addMesh(
-      new THREE.CylinderGeometry(0.845, 0.845, 0.05, 24, 1, false, -0.9, 1.8),
-      this.mats.alBlueStripe,
-      [capX, 1.78, 0]
-    );
-
-    // Right: SMD Wirewound Chip Inductor (ceramic core + helical copper turns!)
-    const indX = 1.7;
-    this._addMesh(new THREE.BoxGeometry(1.85, 0.85, 0.95), new THREE.MeshPhysicalMaterial({ color: '#58b4e8', roughness: 0.22, clearcoat: 0.5 }), [indX, 0.65, 0]);
-    this._addMesh(new THREE.BoxGeometry(0.32, 0.88, 1.02), this.mats.solder, [indX - 0.82, 0.52, 0]);
-    this._addMesh(new THREE.BoxGeometry(0.32, 0.88, 1.02), this.mats.solder, [indX + 0.82, 0.52, 0]);
-    // Real 3D helical copper windings around inductor core
-    const helixPts = [];
-    const turns = 7;
-    for (let i = 0; i <= 110; i++) {
-      const u = i / 110;
-      const ang = u * turns * Math.PI * 2;
-      const x = indX - 0.58 + u * 1.16;
-      const y = 0.65 + Math.sin(ang) * 0.48;
-      const z = Math.cos(ang) * 0.52;
-      helixPts.push(new THREE.Vector3(x, y, z));
-    }
-    const coilGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 120, 0.045, 8, false);
-    this._addMesh(coilGeo, this.mats.copper, [0, 0, 0]);
-
-    // Animated reactive energy halos (Cyan electric field on C, Amber magnetic field on L)
-    const capHalo = this._addMesh(
-      new THREE.TorusGeometry(1.05, 0.04, 10, 36),
-      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.6 }),
-      [capX, 1.0, 0],
-      [Math.PI / 2, 0, 0],
-      false
-    );
-    const indHalo = this._addMesh(
-      new THREE.TorusGeometry(0.82, 0.04, 10, 36),
-      new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.6 }),
-      [indX, 0.65, 0],
-      [0, Math.PI / 2, 0],
-      false
-    );
-
-    const isRes = res.dominantMode === 'Resonant';
-    this.animators.push((t) => {
-      const w = isRes ? t * 6.5 : t * 2.8;
-      const cPulse = 0.35 + 0.55 * Math.abs(Math.sin(w));
-      const lPulse = 0.35 + 0.55 * Math.abs(Math.cos(w));
-      capHalo.material.opacity = cPulse;
-      capHalo.scale.setScalar(0.95 + 0.14 * cPulse);
-      indHalo.material.opacity = lPulse;
-      indHalo.scale.setScalar(0.95 + 0.14 * lPulse);
-    });
-
-    return { pos: [3.6, 3.4, 5.8], target: [0, 0.65, 0] };
+    return buildXlXcScene(this._createExtSceneContext(), inputs, res);
   }
 
   // ==========================================================================
-  // 18. Ohm's Law — Dynamic PCB Circuit Strip + Glowing LED / Resistor Network
+  // 18. Ohm's Law — Dedicated Interactive 9-Circuit Laboratory PCB Scene
   // ==========================================================================
   _buildOhmsLaw(inputs, res) {
-    const sub = res.activeSubtab || 'LED Bias';
-    // Narrow green PCB strip (matching Screenshot 5!)
-    this._addMesh(new THREE.BoxGeometry(7.6, 0.34, 2.2), this.mats.fr4Mask, [0, -0.18, 0]);
-    // Copper trace bus
-    this._addMesh(new THREE.BoxGeometry(6.6, 0.05, 0.24), this.mats.copper, [0, 0.02, 0]);
-    // +V and GND end terminals
-    this._addMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 20), this.mats.gold, [-3.3, 0.05, 0]);
-    this._addMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 20), this.mats.gold, [3.3, 0.05, 0]);
-
-    let ledLight = null;
-    let ledMat = null;
-
-    if (sub === 'LED Bias') {
-      // SMD 0805 Resistor ("102")
-      this._addMesh(new THREE.BoxGeometry(1.1, 0.26, 0.56), this.mats.icEpoxy, [-1.3, 0.15, 0]);
-      this._addMesh(new THREE.BoxGeometry(0.22, 0.28, 0.58), this.mats.solder, [-1.8, 0.15, 0]);
-      this._addMesh(new THREE.BoxGeometry(0.22, 0.28, 0.58), this.mats.solder, [-0.8, 0.15, 0]);
-
-      // Glowing 3D SMD LED with real dynamic PointLight!
-      const bright = res.led?.brightness ?? 0.5;
-      const ledColor = bright > 0.05 ? '#22c55e' : '#14532d';
-      ledMat = new THREE.MeshPhysicalMaterial({
-        color: ledColor,
-        emissive: '#22c55e',
-        emissiveIntensity: bright * 2.4,
-        roughness: 0.15,
-        transmission: 0.35,
-        transparent: true,
-        opacity: 0.92,
-      });
-      this._addMesh(new THREE.BoxGeometry(0.95, 0.24, 0.65), this.mats.solder, [1.2, 0.13, 0]);
-      this._addMesh(new THREE.SphereGeometry(0.36, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.6), ledMat, [1.2, 0.22, 0]);
-      ledLight = new THREE.PointLight('#4ade80', bright * 5.0, 6.0);
-      ledLight.position.set(1.2, 0.9, 0);
-      this.activeGroup.add(ledLight);
-    } else if (sub === 'PI Atten' || sub === 'T Atten') {
-      // 3-resistor RF attenuator pad
-      const addSmd = (x, z, rotY = 0) => {
-        this._addMesh(new THREE.BoxGeometry(0.95, 0.24, 0.48), this.mats.icEpoxy, [x, 0.14, z], [0, rotY, 0]);
-        const dx = Math.cos(rotY) * 0.42;
-        const dz = -Math.sin(rotY) * 0.42;
-        this._addMesh(new THREE.BoxGeometry(0.18, 0.26, 0.5), this.mats.solder, [x - dx, 0.14, z - dz], [0, rotY, 0]);
-        this._addMesh(new THREE.BoxGeometry(0.18, 0.26, 0.5), this.mats.solder, [x + dx, 0.14, z + dz], [0, rotY, 0]);
-      };
-      if (sub === 'PI Atten') {
-        addSmd(-1.6, 0.45, Math.PI / 2); // R1 shunt
-        addSmd(0, 0, 0); // R2 series
-        addSmd(1.6, 0.45, Math.PI / 2); // R1 shunt
-      } else {
-        addSmd(-1.5, 0, 0); // R1 series
-        addSmd(0, 0.48, Math.PI / 2); // R2 shunt
-        addSmd(1.5, 0, 0); // R1 series
-      }
-    } else {
-      // Series or Parallel bank of 4 SMD R / C / L components
-      const isParallel = sub.includes('Parallel');
-      const compMat = sub.startsWith('C ')
-        ? this.mats.ceramic
-        : sub.startsWith('L ')
-        ? this.mats.copper
-        : this.mats.icEpoxy;
-      const count = 4;
-      for (let i = 0; i < count; i++) {
-        const x = isParallel ? -1.8 + i * 1.2 : -2.1 + i * 1.4;
-        const rot = isParallel ? Math.PI / 2 : 0;
-        this._addMesh(new THREE.BoxGeometry(0.82, 0.24, 0.44), compMat, [x, 0.14, 0], [0, rot, 0]);
-      }
-    }
-
-    // Animated current flow spheres along the PCB strip
-    const dots = [];
-    const dMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
-    for (let i = 0; i < 10; i++) {
-      dots.push({
-        mesh: this._addMesh(new THREE.SphereGeometry(0.055, 8, 8), dMat, [0, 0.35, 0], [0, 0, 0], false),
-        phase: i / 10,
-      });
-    }
-
-    this.animators.push((t) => {
-      const spd = 0.3 + Math.min(1.5, (res.amps || 1) * 0.2);
-      for (const d of dots) {
-        const u = (t * spd + d.phase) % 1.0;
-        d.mesh.position.x = -3.1 + u * 6.2;
-      }
-      if (ledLight && ledMat) {
-        const b = res.led?.brightness ?? 0.5;
-        const flicker = 0.94 + 0.06 * Math.sin(t * 7);
-        ledLight.intensity = b * 5.0 * flicker;
-        ledMat.emissiveIntensity = b * 2.4 * flicker;
-      }
-    });
-
-    return { pos: [3.2, 3.2, 5.6], target: [0, 0.25, 0] };
+    return buildOhmsLawScene(this._createExtSceneContext(), inputs, res);
   }
 
   // ==========================================================================
@@ -3682,10 +2939,25 @@ export class SceneManager {
     this.renderer.render(this.scene, this.camera);
   }
 
+  captureSnapshotDataUrl(mimeType = 'image/png') {
+    if (this.disposed || !this.renderer || !this.renderer.domElement) return null;
+    try {
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+      return this.renderer.domElement.toDataURL(mimeType);
+    } catch {
+      return null;
+    }
+  }
+
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this._raf);
     this.resizeObserver.disconnect();
+    if (this.renderer.domElement) {
+      this.renderer.domElement.removeEventListener('pointermove', this._handlePointerMove);
+      this.renderer.domElement.removeEventListener('pointerleave', this._handlePointerLeave);
+    }
     this._clearActiveGroup();
     for (const m of Object.values(this.mats)) m.dispose();
     this.fr4Tex.dispose();

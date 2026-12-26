@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -30,6 +32,7 @@ import {
   SelectField,
   SliderField,
 } from '../FieldWidgets.jsx';
+import { ImpedanceEtchToleranceCard } from '../ImpedanceEtchToleranceCard.jsx';
 
 // ----------------------------------------------------------------------------
 // 1. Bandwidth & Max Conductor Length (IPC-2251 + Frequency Domain)
@@ -79,11 +82,11 @@ export function BandwidthTab({ inputs, result, globalOpts, programOpts, onChange
             onClick={() => setShowLightInfo((s) => !s)}
             className="smt-btn w-full py-1.5 px-2.5 text-[11.5px] flex items-center justify-center gap-1.5"
           >
-            <Info className="w-3.5 h-3.5 text-emerald-400" />
+            <Info className="w-3.5 h-3.5 text-[#53d1cc]" />
             Speed of Light
           </button>
           {showLightInfo ? (
-            <div className="mt-1.5 text-[10.5px] font-mono text-emerald-400 bg-[#1c1d1f] border border-[#3c3e42] rounded p-1.5">
+            <div className="mt-1.5 text-[10.5px] font-mono text-[#53d1cc] bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded p-1.5">
               c = {C_LIGHT.toLocaleString()} m/s (11.803 in/ns)
             </div>
           ) : (
@@ -305,6 +308,18 @@ export function ConductorImpedanceTab({ inputs, result, globalOpts, programOpts,
           />
         </div>
       </GroupBox>
+
+      <ImpedanceEtchToleranceCard
+        inputs={inputs}
+        etchInfo={result.etchInfo}
+        tolerance3Sigma={result.tolerance3Sigma}
+        isDifferential={false}
+        units={units}
+        sep={sep}
+        onChange={onChange}
+        zLabel="Z₀"
+        className="2xl:col-span-2"
+      />
     </div>
   );
 }
@@ -575,13 +590,32 @@ export function DifferentialPairsTab({ inputs, result, globalOpts, programOpts, 
           />
         </div>
       </GroupBox>
+
+      <ImpedanceEtchToleranceCard
+        inputs={inputs}
+        etchInfo={result.etchInfo}
+        tolerance3Sigma={result.tolerance3Sigma}
+        isDifferential={true}
+        units={units}
+        sep={sep}
+        onChange={onChange}
+        zLabel="Z_diff"
+        className="2xl:col-span-2"
+      />
     </div>
   );
 }
 
 // ----------------------------------------------------------------------------
-// 5. Er Effective (Hammerstad & Jensen + Dispersion + Send to Wavelength)
+// 5. Er Effective (Hammerstad & Jensen — Quasi-TEM Field Split & Dispersion)
 // ----------------------------------------------------------------------------
+const ER_EFF_PRESETS = [
+  { id: 'std50', label: '50Ω FR-4 Std (17/10 mil)', patch: { widthMils: 17, heightMils: 10, freqMHz: 500 } },
+  { id: 'hdi50', label: '50Ω HDI Thin (7.5/4.5 mil)', patch: { widthMils: 7.5, heightMils: 4.5, freqMHz: 2500 } },
+  { id: 'highz', label: 'High-Z Narrow (5/12 mil)', patch: { widthMils: 5, heightMils: 12, freqMHz: 1000 } },
+  { id: 'wide', label: 'Wide Bus (55/10 mil)', patch: { widthMils: 55, heightMils: 10, freqMHz: 500 } },
+];
+
 export function ErEffectiveTab({
   inputs,
   result,
@@ -590,123 +624,445 @@ export function ErEffectiveTab({
   onChange,
   onSendToWavelength,
 }) {
-  const [showInfo, setShowInfo] = useState(false);
+  const [chartView, setChartView] = useState('dispersion');
   const sep = programOpts.decimalSeparator;
   const units = globalOpts.units;
+  const isMetric = units === 'Metric';
   const sUnit = smallLenUnit(units);
+  const subName = globalOpts?.substrateId || 'FR-4 STD';
+
+  const airPct = Math.max(0, Math.min(100, result.airFieldPct ?? 37));
+  const subPct = Math.max(0, Math.min(100, result.subFieldPct ?? 63));
+  const wh = result.whRatio ?? (inputs.widthMils / Math.max(0.1, inputs.heightMils));
+  const dispPct = result.dispersionDeltaPct ?? 0;
+
+  // Insert active freqMHz into dispersion curve when between 10 MHz and 25 GHz so operating marker always aligns
+  const { dispData, activeFreqLabel, dispMinY, dispMaxY } = useMemo(() => {
+    const base = Array.isArray(result.dispersionCurve) ? result.dispersionCurve : [];
+    const fm = Number(inputs.freqMHz ?? 500);
+    const fmtLabel = (f) =>
+      f >= 1000
+        ? `${Number((f / 1000).toFixed(2))}G`
+        : `${Number(f.toFixed(1))}M`;
+
+    let merged = base.map((pt) => ({ ...pt }));
+    let activeLbl = null;
+    if (fm >= 10 && fm <= 25000) {
+      const existing = merged.find((pt) => Math.abs(pt.freqMHz - fm) < Math.max(1, fm * 0.005));
+      if (existing) {
+        activeLbl = existing.label;
+      } else {
+        activeLbl = fmtLabel(fm);
+        merged.push({
+          freqMHz: fm,
+          label: activeLbl,
+          erEff: Number((result.erEff ?? 3.28).toFixed(4)),
+          erBulk: result.erBulk ?? 4.6,
+          z0: Number((result.z0Ohms ?? 50).toFixed(2)),
+          tpdPsPerIn: Number((result.tpdPsPerIn ?? 153).toFixed(2)),
+        });
+        merged.sort((a, b) => a.freqMHz - b.freqMHz);
+      }
+    }
+
+    const erVals = merged.map((d) => d.erEff).filter(Number.isFinite);
+    const minVal = erVals.length ? Math.min(...erVals, result.erEffStatic ?? 3) : 2.5;
+    const maxVal = erVals.length ? Math.max(...erVals, result.erEff ?? 3.3) : 4.0;
+    const pad = Math.max(0.03, (maxVal - minVal) * 0.25);
+    return {
+      dispData: merged,
+      activeFreqLabel: activeLbl,
+      dispMinY: Number(Math.max(1, minVal - pad).toFixed(3)),
+      dispMaxY: Number((maxVal + pad).toFixed(3)),
+    };
+  }, [result.dispersionCurve, result.erEff, result.erEffStatic, result.erBulk, result.z0Ohms, result.tpdPsPerIn, inputs.freqMHz]);
+
+  const geomData = Array.isArray(result.geometryCurve) ? result.geometryCurve : [];
+  const applyPreset = (patch) => {
+    Object.entries(patch).forEach(([k, v]) => onChange(k, v));
+  };
 
   return (
-    <div className="flex-1 flex flex-col 2xl:grid 2xl:grid-cols-12 gap-3">
-      <GroupBox title="Er Effective — Hammerstad & Jensen" className="2xl:col-span-5 shrink-0">
-        <div className="flex flex-col gap-2.5">
-          <div className="flex items-end justify-between gap-2">
-            <NumField
-              label="Conductor Width (W)"
-              value={Number(toDisplaySmallLen(inputs.widthMils, units).toFixed(3))}
-              onChange={(v) => onChange('widthMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-              className="flex-1"
-            />
-            <button
-              type="button"
-              onClick={() => setShowInfo((v) => !v)}
-              className="smt-btn px-2.5 py-1.5 text-[11px] shrink-0"
-            >
-              Er Effective Info
-            </button>
-          </div>
+    <div className="flex-1 flex flex-col gap-3">
+      {/* 1. Microstrip Geometry, Presets & Operating Frequency */}
+      <GroupBox title="Microstrip Geometry & Operating Frequency" className="shrink-0">
+        {/* Quick Microstrip Presets */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-2.5 pb-2 border-b border-[rgba(146,165,185,0.14)]">
+          <span className="text-[10px] font-mono uppercase tracking-wide text-slate-400 mr-1">
+            Presets:
+          </span>
+          {ER_EFF_PRESETS.map((pr) => {
+            const matched =
+              Math.abs((inputs.widthMils || 0) - pr.patch.widthMils) < 0.2 &&
+              Math.abs((inputs.heightMils || 0) - pr.patch.heightMils) < 0.2;
+            return (
+              <button
+                key={pr.id}
+                type="button"
+                onClick={() => applyPreset(pr.patch)}
+                className={`px-2 py-0.5 rounded text-[10.5px] font-mono border transition-colors cursor-pointer ${
+                  matched
+                    ? 'bg-[#53d1cc]/18 border-[#53d1cc]/60 text-[#6edcd8]'
+                    : 'bg-[#0b1119] border-[rgba(146,165,185,0.2)] text-slate-300 hover:border-[#53d1cc]/45 hover:text-white'
+                }`}
+              >
+                {pr.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Clean 3-Column Inputs */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <NumField
-            label="Conductor Height (H)"
+            label="Conductor Width (W)"
+            value={Number(toDisplaySmallLen(inputs.widthMils, units).toFixed(3))}
+            onChange={(v) => onChange('widthMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Dielectric Height (H)"
             value={Number(toDisplaySmallLen(inputs.heightMils, units).toFixed(3))}
             onChange={(v) => onChange('heightMils', fromDisplaySmallLen(v, units))}
             unit={sUnit}
           />
           <NumField
-            label="Frequency (MHz)"
+            label="Operating Frequency"
             value={inputs.freqMHz}
-            onChange={(v) => onChange('freqMHz', v)}
+            onChange={(v) => onChange('freqMHz', Math.max(0, v))}
             unit="MHz"
             step={100}
+            min={0}
           />
+        </div>
 
-          <div className="text-[11px] text-slate-400 bg-[#232427] border border-[#3c3e42] rounded p-2 leading-snug">
-            <strong className="text-slate-100">Note:</strong> This calculator uses the complex
-            Hammerstad &amp; Jensen (1980) model with copper thickness &amp; Kirschning–Jansen
-            frequency dispersion, not the simplified IPC-2141A formula (
-            <span className="font-mono text-amber-300">
-              {formatNum(result.erEffIpc2141, 4, sep)}
+        {/* Geometry Context Strip + Send to Wavelength CTA */}
+        <div className="mt-2.5 pt-2 border-t border-[rgba(146,165,185,0.14)] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-mono text-slate-300">
+            <span>
+              W/H = <strong className="text-[#6edcd8]">{formatNum(wh, 2, sep)}</strong>
             </span>
-            ).
-            {showInfo && (
-              <div className="mt-1.5 pt-1.5 border-t border-[#3c3e42] text-emerald-400 font-mono text-[10.5px]">
-                Static Er_eff = {formatNum(result.erEffStatic, 4, sep)} · Microstrip Z0 ≈{' '}
-                {formatNum(result.z0Ohms, 2, sep)} Ω · Total Cu ={' '}
-                {formatNum(toDisplaySmallLen(result.totalCopperMils, units), units === 'Metric' ? 3 : 2, sep)} {sUnit}
-              </div>
-            )}
+            <span>
+              Cu t ={' '}
+              <strong className="text-[#f5b076]">
+                {formatNum(toDisplaySmallLen(result.totalCopperMils, units), isMetric ? 3 : 2, sep)} {sUnit}
+              </strong>
+            </span>
+            <span>
+              Core: <strong className="text-white">{subName}</strong>{' '}
+              <span className="text-slate-400">(Dk {formatNum(result.erBulk, 2, sep)})</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onSendToWavelength(result.erEff, inputs.freqMHz)}
+            className="smt-btn smt-btn-primary py-1 px-3 text-[11px] flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>Send to Wavelength</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </GroupBox>
+
+      {/* 2. Quasi-TEM Electric-Field Partition & Model Comparison */}
+      <GroupBox title="Quasi-TEM E-Field Partition & Propagation Physics" className="shrink-0">
+        {/* Visual Air vs Substrate Energy Weighting Panel */}
+        <div className="bg-[#080d14] border border-[rgba(146,165,185,0.22)] rounded-md p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono mb-2">
+            <span className="text-slate-300 font-semibold">
+              FIELD WEIGHTING:{' '}
+              <span className="text-sky-300">1.00 × {formatNum(airPct, 1, sep)}%</span> +{' '}
+              <span className="text-amber-300">
+                {formatNum(result.erBulk, 2, sep)} × {formatNum(subPct, 1, sep)}%
+              </span>{' '}
+              ={' '}
+              <span className="text-[#6edcd8] font-bold">
+                {formatNum(result.erEff, 4, sep)}
+              </span>
+            </span>
+            <span className="text-slate-400">
+              Filling Factor q = <strong className="text-white">{formatNum(result.fillingFactorQ ?? 0.63, 3, sep)}</strong>
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-end pt-1">
-            <ReadoutField
-              label="Er Effective"
-              value={result.erEff}
-              decimals={4}
-              sep={sep}
-              highlight="emerald"
-            />
-            <button
-              type="button"
-              onClick={() => onSendToWavelength(result.erEff, inputs.freqMHz)}
-              className="smt-btn smt-btn-primary py-1.5 px-3 text-[11.5px] flex items-center justify-center gap-1.5"
+          {/* Bold Two-Tone Proportional Split Bar */}
+          <div className="h-6 w-full rounded overflow-hidden border border-[rgba(146,165,185,0.25)] flex bg-[#111923] font-mono text-[10.5px] font-bold">
+            <div
+              style={{ width: `${airPct}%` }}
+              className="h-full bg-gradient-to-r from-sky-600 to-sky-400 text-[#06131f] flex items-center justify-center px-1.5 overflow-hidden whitespace-nowrap"
+              title={`Air Fringing Field: ${airPct.toFixed(1)}% (Dk = 1.0)`}
             >
-              <span>Send to Wavelength Calculator</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+              {airPct >= 22 ? `Air ${formatNum(airPct, 1, sep)}%` : ''}
+            </div>
+            <div
+              style={{ width: `${subPct}%` }}
+              className="h-full bg-gradient-to-r from-amber-500 to-orange-400 text-[#1b0e02] flex items-center justify-center px-1.5 overflow-hidden whitespace-nowrap"
+              title={`${subName} Substrate Field: ${subPct.toFixed(1)}% (Dk = ${result.erBulk})`}
+            >
+              {subPct >= 22 ? `${subName} ${formatNum(subPct, 1, sep)}%` : ''}
+            </div>
+          </div>
+
+          <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono">
+            <span className="text-sky-300">
+              ↑ Air Fringing (Dk 1.00): <strong>{formatNum(airPct, 1, sep)}%</strong>
+            </span>
+            <span className="text-amber-300">
+              ↓ Core Confinement (Dk {formatNum(result.erBulk, 2, sep)}): <strong>{formatNum(subPct, 1, sep)}%</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* 4 Core SI/RF Readout Cards */}
+        <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <ReadoutField
+            label="Er Effective"
+            value={result.erEff}
+            decimals={4}
+            sep={sep}
+            highlight={result.status === 'warn' ? 'amber' : 'emerald'}
+          />
+          <ReadoutField
+            label="Microstrip Z0"
+            value={result.z0Ohms}
+            decimals={2}
+            unit="Ω"
+            sep={sep}
+          />
+          <ReadoutField
+            label="Prop Delay (t_pd)"
+            value={isMetric ? result.tpdPsPerMm : result.tpdPsPerIn}
+            decimals={isMetric ? 2 : 1}
+            unit={isMetric ? 'ps/mm' : 'ps/in'}
+            sep={sep}
+          />
+          <ReadoutField
+            label="Phase Vel (v_p)"
+            rawText={`${formatNum((result.velocityFactor ?? 0.55) * 100, 1, sep)}% c`}
+          />
+        </div>
+
+        {/* 4-Column Model Comparison Strip (Why Hammerstad–Jensen Beats IPC-2141A) */}
+        <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10.5px] font-mono">
+          <div className="bg-[#0e1f26] border border-[#53d1cc]/45 rounded px-2 py-1.5">
+            <div className="text-[9px] text-[#6edcd8] uppercase">Hammerstad–Jensen</div>
+            <div className="text-[13px] font-bold text-white">{formatNum(result.erEff, 4, sep)}</div>
+            <div className="text-[9px] text-slate-300">+{formatNum(dispPct, 2, sep)}% disp</div>
+          </div>
+          <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded px-2 py-1.5">
+            <div className="text-[9px] text-slate-400 uppercase">Static (DC)</div>
+            <div className="text-[13px] font-bold text-slate-100">{formatNum(result.erEffStatic, 4, sep)}</div>
+            <div className="text-[9px] text-slate-400">
+              Skew +{formatNum(result.dispersionSkewPsPerIn ?? 0, 2, sep)} ps/in
+            </div>
+          </div>
+          <div className="bg-[#1b150d] border border-amber-500/35 rounded px-2 py-1.5">
+            <div className="text-[9px] text-amber-300 uppercase">IPC-2141A Fit</div>
+            <div className="text-[13px] font-bold text-amber-200">{formatNum(result.erEffIpc2141, 4, sep)}</div>
+            <div className="text-[9px] text-amber-300/85">
+              {formatNum(result.ipc2141DelayErrorPct ?? 0, 1, sep)}% t_pd err
+            </div>
+          </div>
+          <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded px-2 py-1.5">
+            <div className="text-[9px] text-slate-400 uppercase">Bulk Core / f_TE1</div>
+            <div className="text-[13px] font-bold text-slate-100">{formatNum(result.erBulk, 2, sep)}</div>
+            <div className="text-[9px] text-slate-400">
+              f_TE1 {formatNum(result.cutoffSurfaceWaveGHz ?? 0, 1, sep)} GHz
+            </div>
           </div>
         </div>
       </GroupBox>
 
-      <GroupBox
-        title="Frequency Dispersion Curve — Er_eff(f) (10 MHz – 20 GHz)"
-        className="flex-1 flex flex-col 2xl:col-span-7"
-      >
-        <div className="relative flex-1 min-h-[210px] w-full">
-          <div className="absolute inset-0">
-            <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={result.dispersionCurve} margin={{ top: 10, right: 16, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-              <XAxis dataKey="label" stroke="#64748b" tick={{ fontSize: 10 }} />
-              <YAxis
-                stroke="#64748b"
-                tick={{ fontSize: 10 }}
-                domain={[
-                  (d) => Math.max(1, Number((d - 0.15).toFixed(2))),
-                  () => Number((result.erBulk + 0.15).toFixed(2)),
-                ]}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#0a0f17', borderRadius: '8px',
-                  borderColor: 'rgba(148,163,184,0.22)',
-                  fontSize: '11px',
-                }}
-              />
-              <ReferenceLine
-                y={result.erBulk}
-                stroke="#e69f28"
-                strokeDasharray="4 4"
-                label={{ value: `Bulk Er (${result.erBulk})`, fill: '#e69f28', fontSize: 10, position: 'insideTopRight' }}
-              />
-              <Line
-                type="monotone"
-                dataKey="erEff"
-                name="Er Effective"
-                stroke="#5fd4cf"
-                strokeWidth={2.5}
-                dot={{ r: 3, fill: '#8b7bff' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+      {/* 3. Switchable Engineering Charts: Frequency Dispersion vs W/H Geometry Sensitivity */}
+      <GroupBox title="Dispersion & Geometry Sensitivity Curves" className="flex-1 flex flex-col">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="inline-flex rounded-md bg-[#0b1119] p-0.5 border border-[rgba(146,165,185,0.2)]">
+            <button
+              type="button"
+              onClick={() => setChartView('dispersion')}
+              className={`px-2.5 py-1 rounded text-[10.5px] font-mono transition-colors cursor-pointer ${
+                chartView === 'dispersion'
+                  ? 'bg-[#53d1cc]/20 text-[#6edcd8] font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Frequency Dispersion (10M–25G)
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartView('geometry')}
+              className={`px-2.5 py-1 rounded text-[10.5px] font-mono transition-colors cursor-pointer ${
+                chartView === 'geometry'
+                  ? 'bg-[#53d1cc]/20 text-[#6edcd8] font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Geometry Sweep (Er_eff vs W/H)
+            </button>
+          </div>
+          <span className="text-[10px] font-mono text-slate-400">
+            {chartView === 'dispersion'
+              ? `@ ${formatNum(inputs.freqMHz, 0, sep)} MHz · ΔEr = +${formatNum(dispPct, 2, sep)}% · Z0 = ${formatNum(result.z0Ohms, 1, sep)} Ω`
+              : `Active W/H = ${formatNum(wh, 2, sep)} · Core Share = ${formatNum(subPct, 1, sep)}%`}
+          </span>
+        </div>
+
+        <div className="flex-1 min-h-[195px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded p-2 flex flex-col">
+          <div className="relative flex-1 min-h-[170px] w-full">
+            <div className="absolute inset-0">
+              <ResponsiveContainer width="100%" height="100%">
+                {chartView === 'dispersion' ? (
+                  <LineChart data={dispData} margin={{ top: 8, right: 8, left: -12, bottom: 2 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
+                    <XAxis dataKey="label" stroke="#64748b" tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                    <YAxis
+                      yAxisId="left"
+                      stroke="#5fd4cf"
+                      tick={{ fill: '#9ca3af', fontSize: 10 }}
+                      domain={[dispMinY, dispMaxY]}
+                      tickFormatter={(v) => Number(v).toFixed(2)}
+                    />
+                    <YAxis
+                      yAxisId="right"
+                      orientation="right"
+                      stroke="#ddbb83"
+                      tick={{ fill: '#d6bc88', fontSize: 10 }}
+                      domain={['dataMin - 1', 'dataMax + 1']}
+                      tickFormatter={(v) => `${Number(v).toFixed(0)}Ω`}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0a0f17',
+                        borderRadius: '8px',
+                        borderColor: 'rgba(148,163,184,0.28)',
+                        fontSize: '11px',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 10, paddingTop: 2 }} />
+                    <ReferenceLine
+                      yAxisId="left"
+                      y={Number((result.erEffStatic ?? 3.27).toFixed(4))}
+                      stroke="#64748b"
+                      strokeDasharray="3 3"
+                      label={{ value: 'Static Er', fill: '#94a3b8', fontSize: 9, position: 'insideBottomLeft' }}
+                    />
+                    {activeFreqLabel && (
+                      <ReferenceLine
+                        yAxisId="left"
+                        x={activeFreqLabel}
+                        stroke="#fde047"
+                        strokeDasharray="3 3"
+                      />
+                    )}
+                    <Line
+                      yAxisId="left"
+                      type="monotone"
+                      dataKey="erEff"
+                      name="Er_eff(f)"
+                      stroke="#5fd4cf"
+                      strokeWidth={2.4}
+                      dot={{ r: 2.5, fill: '#5fd4cf' }}
+                    />
+                    <Line
+                      yAxisId="right"
+                      type="monotone"
+                      dataKey="z0"
+                      name="Z0(f) [Ω]"
+                      stroke="#ddbb83"
+                      strokeWidth={1.7}
+                      strokeDasharray="4 2"
+                      dot={false}
+                    />
+                    {activeFreqLabel && (
+                      <ReferenceDot
+                        yAxisId="left"
+                        x={activeFreqLabel}
+                        y={Number((result.erEff ?? 3.28).toFixed(4))}
+                        r={4.5}
+                        fill="#fde047"
+                        stroke="#0b1119"
+                        strokeWidth={1.5}
+                      />
+                    )}
+                  </LineChart>
+                ) : (
+                  <LineChart data={geomData} margin={{ top: 8, right: 8, left: -12, bottom: 2 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
+                    <XAxis
+                      dataKey="wh"
+                      type="number"
+                      domain={[0, 8]}
+                      stroke="#64748b"
+                      tick={{ fill: '#9ca3af', fontSize: 10 }}
+                    />
+                    <YAxis
+                      yAxisId="left"
+                      stroke="#5fd4cf"
+                      tick={{ fill: '#9ca3af', fontSize: 10 }}
+                      domain={[
+                        (d) => Math.max(1, Number((d - 0.15).toFixed(2))),
+                        () => Number((result.erBulk + 0.15).toFixed(2)),
+                      ]}
+                    />
+                    <YAxis
+                      yAxisId="right"
+                      orientation="right"
+                      stroke="#f59e0b"
+                      tick={{ fill: '#fbbf24', fontSize: 10 }}
+                      domain={[0, 100]}
+                      unit="%"
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0a0f17',
+                        borderRadius: '8px',
+                        borderColor: 'rgba(148,163,184,0.28)',
+                        fontSize: '11px',
+                      }}
+                      labelFormatter={(l) => `Aspect Ratio W/H: ${l}`}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 10, paddingTop: 2 }} />
+                    <ReferenceLine
+                      yAxisId="left"
+                      y={result.erBulk}
+                      stroke="#e69f28"
+                      strokeDasharray="4 4"
+                      label={{ value: `Bulk Dk (${result.erBulk})`, fill: '#e69f28', fontSize: 9.5, position: 'insideTopRight' }}
+                    />
+                    <Line
+                      yAxisId="left"
+                      type="monotone"
+                      dataKey="erEff"
+                      name="Er_eff(W/H)"
+                      stroke="#5fd4cf"
+                      strokeWidth={2.4}
+                      dot={{ r: 2.5 }}
+                    />
+                    <Line
+                      yAxisId="right"
+                      type="monotone"
+                      dataKey="subFieldPct"
+                      name="Core Field Share q (%)"
+                      stroke="#f59e0b"
+                      strokeWidth={1.8}
+                      strokeDasharray="4 2"
+                      dot={false}
+                    />
+                    {wh <= 8 && (
+                      <ReferenceDot
+                        yAxisId="left"
+                        x={Number(wh.toFixed(2))}
+                        y={Number((result.erEff ?? 3.28).toFixed(4))}
+                        r={4.5}
+                        fill="#fde047"
+                        stroke="#0b1119"
+                        strokeWidth={1.5}
+                      />
+                    )}
+                  </LineChart>
+                )}
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
       </GroupBox>
@@ -739,7 +1095,7 @@ export function WavelengthTab({ inputs, result, globalOpts, programOpts, onChang
             options={['Hz', 'KHz', 'MHz', 'GHz']}
           />
 
-          <div className="col-span-2 flex items-center justify-between bg-[#232427] border border-[#3c3e42] rounded px-2.5 py-1.5">
+          <div className="col-span-2 flex items-center justify-between bg-[#10161e] border border-[rgba(146,165,185,0.18)] rounded px-2.5 py-1.5">
             <label className="flex items-center gap-2 text-[11.5px] cursor-pointer">
               <input
                 type="checkbox"
@@ -760,7 +1116,7 @@ export function WavelengthTab({ inputs, result, globalOpts, programOpts, onChang
                 if (Number.isFinite(v) && v >= 1) onChange('customEr', v);
               }}
               className={`smt-input w-24 px-2 py-0.5 text-[12px] text-right ${
-                !inputs.useCustomEr ? 'opacity-50' : 'border-emerald-500/70'
+                !inputs.useCustomEr ? 'opacity-50' : 'border-[#53d1cc]/65'
               }`}
             />
           </div>

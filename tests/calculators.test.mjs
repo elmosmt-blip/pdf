@@ -28,25 +28,27 @@ function assertNear(actual, expected, tol, label = '') {
 }
 
 // ============================================================================
-// 1. Registry Integrity & Smoke Test Across All 19 Modules
+// 1. Registry Integrity & Smoke Test Across All 25 Modules (19 Base + 6 Ext)
 // ============================================================================
-test('Registry contains exactly 19 synchronized modules across 3 tab rows (5 + 7 + 7)', () => {
-  assert.equal(MODULES.length, 19);
-  assert.equal(new Set(MODULE_IDS).size, 19);
-  assert.equal(new Set(MODULES.map((m) => m.tabLabel)).size, 19);
-  assert.equal(new Set(MODULES.map((m) => m.menuLabel)).size, 19);
-  assert.equal(new Set(MODULES.map((m) => m.sceneKey)).size, 19);
+test('Registry contains exactly 25 synchronized modules across 4 tab rows (5 + 7 + 7 + 6)', () => {
+  assert.equal(MODULES.length, 25);
+  assert.equal(new Set(MODULE_IDS).size, 25);
+  assert.equal(new Set(MODULES.map((m) => m.tabLabel)).size, 25);
+  assert.equal(new Set(MODULES.map((m) => m.menuLabel)).size, 25);
+  assert.equal(new Set(MODULES.map((m) => m.sceneKey)).size, 25);
 
   const row1 = MODULES.filter((m) => m.tabRow === 1);
   const row2 = MODULES.filter((m) => m.tabRow === 2);
   const row3 = MODULES.filter((m) => m.tabRow === 3);
+  const row4 = MODULES.filter((m) => m.tabRow === 4);
   assert.equal(row1.length, 5);
   assert.equal(row2.length, 7);
   assert.equal(row3.length, 7);
+  assert.equal(row4.length, 6);
   assert.ok(UNSUPPORTED_FUNCTIONS.length >= 3);
 });
 
-test('Smoke test: every single one of the 19 registry calculators executes cleanly in Imperial and Metric', () => {
+test('Smoke test: every single one of the 25 registry calculators executes cleanly in Imperial and Metric', () => {
   const initialInputs = createInitialModuleInputs();
   for (const mod of MODULES) {
     for (const units of ['Imperial', 'Metric']) {
@@ -470,4 +472,106 @@ test('Deep engineering physics: Cohn stripline, asym/CBCPW/embedded limits, skin
   const awg22 = MODULE_MAP['conversion'].calculator({ awgNum: 22 });
   assert.ok(awg10.awg.maxChassisAmps >= 25 && awg10.awg.maxChassisAmps <= 50, 'AWG 10 chassis ampacity');
   assert.ok(awg22.awg.maxChassisAmps >= 3 && awg22.awg.maxChassisAmps <= 7, 'AWG 22 chassis ampacity');
+});
+
+test('Modern 2026 IPC / JEDEC / IEEE Standards Compliance across all remediated modules', () => {
+  const g = DEFAULT_GLOBAL_OPTIONS;
+  const p = DEFAULT_PROGRAM_OPTIONS;
+
+  // 1. IPC-2152 Conductor Properties: Equal-copper internal trace cools >= external + self-consistent R(T)
+  const cpEqExt = MODULE_MAP['conductor-properties'].calculator(
+    { widthMils: 10, lengthInches: 1, currentAmps: 1.5, freqMHz: 100 },
+    { ...g, baseCopperId: '1oz', platingId: 'Bare PCB', conductorLayer: 'External Layer' }
+  );
+  const cpEqInt = MODULE_MAP['conductor-properties'].calculator(
+    { widthMils: 10, lengthInches: 1, currentAmps: 1.5, freqMHz: 100 },
+    { ...g, baseCopperId: '1oz', platingId: 'Bare PCB', conductorLayer: 'Internal Layer' }
+  );
+  assert.ok(cpEqInt.maxCurrentAmps >= cpEqExt.maxCurrentAmps, 'IPC-2152: Internal trace I_max >= External at equal copper');
+  const cpHot = MODULE_MAP['conductor-properties'].calculator(
+    { widthMils: 10, lengthInches: 1, currentAmps: 3.5, freqMHz: 100 },
+    { ...g, conductorLayer: 'External Layer' }
+  );
+  assert.ok(cpHot.rDcOhms > cpEqExt.rDcOhms * 0.5 && cpHot.conductorTempC > 60, 'Self-consistent R_dc rises with actual trace temp');
+  assert.ok(cpEqInt.capTotalPf > cpEqExt.capTotalPf * 1.4, 'Internal stripline capacitance > external microstrip capacitance');
+
+  // 2. Differential Pairs: Exact geometric identity sqrt(Zeven*Zodd)==Z0 & Air microstrip FEXT -> 0
+  const dpMs = MODULE_MAP['differential-pairs'].calculator(
+    { topology: 'Edge-Coupled Microstrip', widthMils: 7, spacingMils: 7, heightMils: 5 },
+    g
+  );
+  const dpAir = MODULE_MAP['differential-pairs'].calculator(
+    { topology: 'Edge-Coupled Microstrip', widthMils: 7, spacingMils: 7, heightMils: 5 },
+    { ...g, er: 1.0001 }
+  );
+  assertNear(Math.sqrt(dpMs.zEven * dpMs.zOdd), dpMs.z0, 1e-6, 'Exact mode impedance sqrt(Zeven*Zodd)==Z0');
+  assert.ok(Math.abs(dpAir.fextMv) < Math.abs(dpMs.fextMv) * 0.02, 'Microstrip FEXT vanishes in homogeneous air (Er->1)');
+
+  // 3. Thermal Management: Flat-plate Nusselt monotonic up to 40 m/s + JEDEC JESD51 parallel top heatsink
+  const th2 = MODULE_MAP['thermal'].calculator({ ...MODULE_MAP['thermal'].defaultInputs, coolingMode: 'Forced Air', airflowMs: 2 }, g);
+  const th15 = MODULE_MAP['thermal'].calculator({ ...MODULE_MAP['thermal'].defaultInputs, coolingMode: 'Forced Air', airflowMs: 15 }, g);
+  const th40 = MODULE_MAP['thermal'].calculator({ ...MODULE_MAP['thermal'].defaultInputs, coolingMode: 'Forced Air', airflowMs: 40 }, g);
+  assert.ok(th40.hConv > th15.hConv && th15.hConv > th2.hConv, 'Flat-plate Nusselt h_conv strictly increases with airflow');
+  const thHs = MODULE_MAP['thermal'].calculator({ ...MODULE_MAP['thermal'].defaultInputs, coolingMode: 'Heatsink', airflowMs: 2 }, g);
+  assert.ok(thHs.pHeatsinkW > 0.5 && thHs.pPcbW > 0.5, 'JEDEC dual-path heatsink shares heat between top fins and PCB');
+  assertNear(thHs.pHeatsinkW + thHs.pPcbW, thHs.powerW, 1e-6, 'Thermal energy conservation P_hs + P_pcb == P');
+  assertNear(
+    thHs.dtDieToCaseC + thHs.dtTimSolderC + thHs.dtPadToBoardC + thHs.dtBoardToAmbC,
+    thHs.tempRiseTotalC,
+    1e-6,
+    'Thermal waterfall exact sum in Heatsink mode'
+  );
+  assert.ok(thHs.junctionTempC > thHs.copperTempC && thHs.copperTempC >= thHs.boardTempC && thHs.boardTempC > thHs.ambientTempC);
+
+  // 4. Planar Inductors: FR-4 dielectric tan(delta) + proximity losses realistically cap Q vs low-loss substrate
+  const piFr4 = MODULE_MAP['planar-inductors'].calculator({ ...MODULE_MAP['planar-inductors'].defaultInputs, freqMHz: 100 }, g, p);
+  const piLowDf = MODULE_MAP['planar-inductors'].calculator(
+    { ...MODULE_MAP['planar-inductors'].defaultInputs, freqMHz: 100 },
+    { ...g, er: 4.6, df: 0.001 },
+    p
+  );
+  assert.ok(piFr4.qFactor > 20 && piFr4.qFactor < 95, 'FR-4 100 MHz spiral Q realistically bounded by proximity + tan(delta)');
+  assert.ok(piLowDf.qFactor > piFr4.qFactor, 'Low-loss dielectric improves planar inductor Q');
+
+  // 5. Embedded Annular Resistor: NIST PDR inner-edge crowding triggers critical burnout before area-averaged P_max
+  const erAnn = MODULE_MAP['embedded-resistors'].calculator(
+    {
+      processType: 'Embedded Annular Resistor',
+      sheetRes: 25,
+      outerDiamMils: 200,
+      innerDiamMils: 40,
+      powerDensityWPerSqIn: 10,
+      appliedVoltageV: 1.0,
+    },
+    g,
+    p
+  );
+  assert.ok(erAnn.appliedPowerW < erAnn.maxPowerW && erAnn.appliedPowerW > erAnn.effectiveMaxPowerW, 'Annular power between P_eff and P_avg');
+  assert.equal(erAnn.status, 'critical', 'Annular inner-edge burnout caught even when P < average P_max');
+
+  // 6. Mechanical 4L Foil Construction: Prepreg-Core-Prepreg ~1.60 mm standard thickness
+  const mech4 = MODULE_MAP['mechanical'].calculator(MODULE_MAP['mechanical'].defaultInputs, g);
+  assert.equal(mech4.stackupLayers[2].type, 'prepreg', '4L foil construction puts Prepreg 1 between L1 and L2');
+  assert.equal(mech4.stackupLayers[4].type, 'core', '4L foil construction puts central Core between L2 and L3');
+  assert.equal(mech4.stackupLayers[6].type, 'prepreg', '4L foil construction puts Prepreg 2 between L3 and L4');
+  assert.ok(mech4.totalThicknessMm > 1.5 && mech4.totalThicknessMm < 1.7, 'Default 4L PCB matches standard 1.6 mm thickness');
+
+  // 7. Min Spacing: Exact IPC-2221B Table 6-1 fixes (300V A7 = 0.80mm, >500V A6 = 0.00305 mm/V) & IPC-9592B low-V floor
+  const sp300A7 = MODULE_MAP['min-spacing'].calculator({ voltagePeak: 300, standard: 'IPC-2221B', category: 'A7', altitudeM: 2000, actualSpacingMils: 40 });
+  assertNear(sp300A7.minMm, 0.80, 1e-6, 'IPC-2221B Table 6-1: 300V A7 == 0.80 mm');
+  const sp1000A6 = MODULE_MAP['min-spacing'].calculator({ voltagePeak: 1000, standard: 'IPC-2221B', category: 'A6', altitudeM: 2000, actualSpacingMils: 150 });
+  assertNear(sp1000A6.minMm, 1.50 + 500 * 0.00305, 1e-6, 'IPC-2221B Table 6-1: >500V A6 uses 0.00305 mm/V');
+  const sp9592Low = MODULE_MAP['min-spacing'].calculator({ voltagePeak: 12, standard: 'IPC-9592B', category: 'B2', altitudeM: 2000, actualSpacingMils: 15 });
+  assert.ok(sp9592Low.minMm <= 0.30, 'IPC-9592B 12V low-voltage bracket does not demand >1.5 mm');
+
+  // 8. Padstack: IPC-2221 FabAllowance (24/20/16 mil) & NPTH copper keepout
+  const psA = MODULE_MAP['padstack'].calculator({ leadDiamMils: 28, densityLevel: 'Level A (Most)', holeType: 'PTH' }, g);
+  const psB = MODULE_MAP['padstack'].calculator({ leadDiamMils: 28, densityLevel: 'Level B (Nominal)', holeType: 'PTH' }, g);
+  const psC = MODULE_MAP['padstack'].calculator({ leadDiamMils: 28, densityLevel: 'Level C (Least)', holeType: 'PTH' }, g);
+  assertNear(psA.padDiamMils - psA.finishedHoleMils, 28, 1e-6, 'IPC-2221 Level A: Pad = Hole + 28 mil');
+  assertNear(psB.padDiamMils - psB.finishedHoleMils, 24, 1e-6, 'IPC-2221 Level B: Pad = Hole + 24 mil');
+  assertNear(psC.padDiamMils - psC.finishedHoleMils, 20, 1e-6, 'IPC-2221 Level C: Pad = Hole + 20 mil');
+  const psNpth = MODULE_MAP['padstack'].calculator({ leadDiamMils: 100, densityLevel: 'Level B (Nominal)', holeType: 'NPTH' }, g);
+  assert.equal(psNpth.isNpthKeepout, true, 'NPTH flagged as copper keepout');
+  assert.equal(psNpth.actualAnnularRingMils, 0, 'NPTH has 0 mil plated annular ring');
 });

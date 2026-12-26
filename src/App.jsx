@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { GripVertical, ShieldCheck, AlertTriangle, Info } from 'lucide-react';
 import {
   DEFAULT_GLOBAL_OPTIONS,
@@ -13,6 +13,20 @@ import {
   createInitialModuleInputs,
 } from './registry/modules.js';
 import { buildModuleKpiSummary } from './engine/kpiSummary.js';
+import {
+  captureDesignSnapshot,
+  decodeProjectHash,
+  encodeProjectHash,
+} from './engine/projectState.js';
+import { buildFabPresetPatch, FAB_PRESET_MAP } from './engine/fabPresets.js';
+import {
+  exportAltiumStackupXml,
+  exportIpc2581Xml,
+  exportKiCadDru,
+  exportKiCadStackupJson,
+  exportStackupBomCsv,
+} from './engine/exporters/edaExporters.js';
+import { buildSignOffReportHtml } from './engine/exporters/signOffReport.js';
 import TopMenuAndTabs from './components/TopMenuAndTabs.jsx';
 import OptionsSidebar from './components/OptionsSidebar.jsx';
 import Viewport3D from './components/Viewport3D.jsx';
@@ -27,7 +41,45 @@ export default function App() {
   const [moduleInputs, setModuleInputs] = useState(createInitialModuleInputs);
   const [solvePulse, setSolvePulse] = useState(0);
   const [activeModal, setActiveModal] = useState(null);
+  const [designA, setDesignA] = useState(null);
+  const [activeFabId, setActiveFabId] = useState(null);
+  const [snapshotDataUrl, setSnapshotDataUrl] = useState(null);
   const [toast, setToast] = useState(null);
+  const snapshotGetterRef = useRef(null);
+
+  // Restore shareable #cfg= URL hash on first load
+  useEffect(() => {
+    const validIds = new Set(MODULES.map((m) => m.id));
+    const decoded = decodeProjectHash(window.location.hash, validIds);
+    if (!decoded) return;
+    if (decoded.globalOpts) {
+      setGlobalOpts((prev) => ({ ...prev, ...decoded.globalOpts }));
+    }
+    if (decoded.activeInputs) {
+      setModuleInputs((prev) => ({
+        ...prev,
+        [decoded.activeModuleId]: {
+          ...(prev[decoded.activeModuleId] || {}),
+          ...decoded.activeInputs,
+        },
+      }));
+    }
+    setActiveModuleId(decoded.activeModuleId);
+    setSolvePulse((p) => p + 1);
+    setToast(`Loaded shared configuration (${MODULE_MAP[decoded.activeModuleId]?.tabLabel || decoded.activeModuleId})`);
+  }, []);
+
+  // Global Ctrl+K / Cmd+K Command Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setActiveModal((cur) => (cur === 'command-palette' ? null : 'command-palette'));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Resizable Right Studio Column width percentage (default 48% -> balanced landscape 3D Studio)
   const [viewportPct, setViewportPct] = useState(48);
@@ -42,7 +94,20 @@ export default function App() {
   const activeInputs = moduleInputs[activeModule.id] || activeModule.defaultInputs;
 
   const updateGlobal = useCallback((patch) => {
-    setGlobalOpts((prev) => ({ ...prev, ...patch }));
+    setGlobalOpts((prev) => {
+      const next = { ...prev, ...patch };
+      // Synchronize substrate tanD / Er into active extension modules when user picks a new global substrate
+      if (patch.substrateId && patch.df !== undefined) {
+        setModuleInputs((prevInputs) => ({
+          ...prevInputs,
+          'ext-loss-roughness': {
+            ...prevInputs['ext-loss-roughness'],
+            tanD: Number(patch.df),
+          },
+        }));
+      }
+      return next;
+    });
   }, []);
 
   const updateProgramOpts = useCallback((patch) => {
@@ -72,6 +137,19 @@ export default function App() {
     () => activeModule.calculator(activeInputs, globalOpts, programOpts),
     [activeModule, activeInputs, globalOpts, programOpts]
   );
+
+  // Keep live EXT-1 Stackup & EXT-5 IEC Creepage solved results ready for EDA / DRC / Sign-Off exports
+  const stackupResultForExport = useMemo(() => {
+    const mod = MODULE_MAP['ext-stackup-planner'];
+    if (!mod) return null;
+    return mod.calculator(moduleInputs['ext-stackup-planner'] || mod.defaultInputs, globalOpts, programOpts);
+  }, [moduleInputs, globalOpts, programOpts]);
+
+  const iecResultForExport = useMemo(() => {
+    const mod = MODULE_MAP['ext-iec-creepage'];
+    if (!mod) return null;
+    return mod.calculator(moduleInputs['ext-iec-creepage'] || mod.defaultInputs, globalOpts, programOpts);
+  }, [moduleInputs, globalOpts, programOpts]);
 
   // Live telemetry & engineering verification checks across all 19 modules
   const kpiSummary = useMemo(
@@ -125,9 +203,16 @@ export default function App() {
   );
 
   const handleSolve = useCallback(() => {
+    if (activeModule.id === 'ext-stackup-planner' && result?.achievable) {
+      updateModuleInputs('ext-stackup-planner', {
+        widthMils: Number(result.solvedWidthMils.toFixed(2)),
+        spacingMils: Number(result.solvedSpacingMils.toFixed(2)),
+        prepregHeightMils: Number(result.solvedHeightMils.toFixed(2)),
+      });
+    }
     setSolvePulse((p) => p + 1);
     showToast(`Solved ${activeModule.tabLabel}`);
-  }, [activeModule.tabLabel, showToast]);
+  }, [activeModule.id, activeModule.tabLabel, result, updateModuleInputs, showToast]);
 
   const handleExportJSON = useCallback(() => {
     const payload = {
@@ -184,13 +269,192 @@ export default function App() {
     setGlobalOpts({ ...DEFAULT_GLOBAL_OPTIONS });
     setProgramOpts({ ...DEFAULT_PROGRAM_OPTIONS });
     setModuleInputs(createInitialModuleInputs());
+    setActiveFabId(null);
     setSolvePulse((p) => p + 1);
     showToast('Restored default PCB parameters');
   }, [showToast]);
 
-  const handlePrint = useCallback(() => {
-    setActiveModal('print');
+  const captureViewportSnapshot = useCallback(() => {
+    const snap = snapshotGetterRef.current?.() ?? null;
+    setSnapshotDataUrl(snap);
+    return snap;
   }, []);
+
+  const handlePrint = useCallback(() => {
+    captureViewportSnapshot();
+    setActiveModal('print');
+  }, [captureViewportSnapshot]);
+
+  const handleRegisterSnapshot = useCallback((getter) => {
+    snapshotGetterRef.current = getter;
+  }, []);
+
+  const handleApplyFabPreset = useCallback(
+    (presetId) => {
+      const built = buildFabPresetPatch(presetId);
+      if (!built) return;
+      setActiveFabId(presetId);
+      setGlobalOpts((prev) => ({ ...prev, ...built.globalPatch }));
+      setModuleInputs((prev) => {
+        const next = { ...prev };
+        for (const [modId, patch] of Object.entries(built.modulePatches)) {
+          if (next[modId]) next[modId] = { ...next[modId], ...patch };
+        }
+        return next;
+      });
+      setSolvePulse((p) => p + 1);
+      showToast(`Applied ${built.preset.vendor} ${built.preset.code} stackup & DFM rules`);
+    },
+    [showToast]
+  );
+
+  const handleExportEda = useCallback(
+    (format) => {
+      const fabPreset = activeFabId ? FAB_PRESET_MAP[activeFabId] : null;
+      const layers = moduleInputs['ext-stackup-planner']?.layers || [];
+      const baseCode = (fabPreset?.code || `${layers.filter((l) => l.type === 'Signal' || l.type === 'Plane').length}L-custom`)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-');
+      const params = {
+        layers,
+        globalOpts,
+        fabPreset,
+        stackupResult: stackupResultForExport,
+      };
+      let content = '';
+      let mime = 'text/plain;charset=utf-8';
+      let filename = `stackup-${baseCode}.txt`;
+
+      if (format === 'ipc2581') {
+        content = exportIpc2581Xml(params);
+        mime = 'application/xml;charset=utf-8';
+        filename = `stackup-${baseCode}.ipc2581.xml`;
+      } else if (format === 'altium') {
+        content = exportAltiumStackupXml(params);
+        mime = 'application/xml;charset=utf-8';
+        filename = `stackup-${baseCode}.stackupx`;
+      } else if (format === 'kicad-stackup') {
+        content = exportKiCadStackupJson(params);
+        mime = 'application/json;charset=utf-8';
+        filename = `stackup-${baseCode}.kicad-stackup.json`;
+      } else if (format === 'kicad-dru') {
+        content = exportKiCadDru({
+          fabPreset,
+          stackupResult: stackupResultForExport,
+          iecResult: iecResultForExport,
+        });
+        mime = 'text/plain;charset=utf-8';
+        filename = `rules-${baseCode}.kicad_dru`;
+      } else {
+        content = exportStackupBomCsv(params);
+        mime = 'text/csv;charset=utf-8';
+        filename = `stackup-bom-${baseCode}.csv`;
+      }
+
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    },
+    [activeFabId, moduleInputs, globalOpts, stackupResultForExport, iecResultForExport, showToast]
+  );
+
+  const handleDownloadSignOffHtml = useCallback(() => {
+    const snap = snapshotDataUrl || captureViewportSnapshot();
+    const fabPreset = activeFabId ? FAB_PRESET_MAP[activeFabId] : null;
+    const html = buildSignOffReportHtml({
+      activeModule,
+      activeInputs,
+      activeResult: result,
+      globalOpts,
+      kpiSummary,
+      fabPreset,
+      stackupLayers: moduleInputs['ext-stackup-planner']?.layers || [],
+      stackupResult: stackupResultForExport,
+      snapshotDataUrl: snap,
+    });
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pcb-signoff-${activeModule.id}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded standalone Sign-Off Sheet (${activeModule.tabLabel})`);
+  }, [
+    snapshotDataUrl,
+    captureViewportSnapshot,
+    activeFabId,
+    activeModule,
+    activeInputs,
+    result,
+    globalOpts,
+    kpiSummary,
+    moduleInputs,
+    stackupResultForExport,
+    showToast,
+  ]);
+
+  const handleCopyShareLink = useCallback(() => {
+    const hash = encodeProjectHash({
+      activeModuleId: activeModule.id,
+      activeInputs,
+      globalOpts,
+    });
+    const url = `${window.location.origin}${window.location.pathname}${hash}`;
+    try {
+      window.history.replaceState(null, '', hash);
+    } catch {
+      // ignore restricted history environments
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(url)
+        .then(() => showToast('Copied shareable #cfg= URL to clipboard'))
+        .catch(() => showToast('Updated browser URL with #cfg= link'));
+    } else {
+      showToast('Updated browser URL with #cfg= link');
+    }
+  }, [activeModule.id, activeInputs, globalOpts, showToast]);
+
+  const handlePinDesignA = useCallback(() => {
+    const snap = captureDesignSnapshot({
+      label: 'Design A',
+      moduleMeta: activeModule,
+      inputs: activeInputs,
+      globalOpts,
+      result,
+      kpiSummary,
+    });
+    setDesignA(snap);
+    showToast(`Pinned Design A (${activeModule.tabLabel})`);
+  }, [activeModule, activeInputs, globalOpts, result, kpiSummary, showToast]);
+
+  const handleRestoreDesignA = useCallback(() => {
+    if (!designA) return;
+    if (designA.globalOpts) setGlobalOpts((prev) => ({ ...prev, ...designA.globalOpts }));
+    if (designA.moduleId && designA.inputs) {
+      setModuleInputs((prev) => ({
+        ...prev,
+        [designA.moduleId]: { ...prev[designA.moduleId], ...designA.inputs },
+      }));
+      setActiveModuleId(designA.moduleId);
+    }
+    setSolvePulse((p) => p + 1);
+    showToast(`Restored Baseline Design A (${designA.moduleLabel})`);
+  }, [designA, showToast]);
+
+  const handleToggleUnits = useCallback(() => {
+    setGlobalOpts((prev) => {
+      const nextUnits = prev.units === 'Metric' ? 'Imperial' : 'Metric';
+      showToast(`Switched global units to ${nextUnits}`);
+      return { ...prev, units: nextUnits };
+    });
+  }, [showToast]);
 
   const totalCu = getTotalCopperMils(globalOpts);
   const totalCuDisp = globalOpts.units === 'Metric' ? milsToMm(totalCu) : totalCu;
@@ -201,19 +465,22 @@ export default function App() {
   const relTone = kpiSummary?.release?.tone;
   const relTextColor =
     relTone === 'red'
-      ? 'text-red-400'
+      ? 'text-[#f44336]'
       : relTone === 'amber'
-      ? 'text-amber-300'
-      : 'text-emerald-400';
+      ? 'text-[#f6c343]'
+      : 'text-[#4caf50]';
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#242527] text-gray-100">
-      {/* Classic Menu Bar + Compact 3-Row 19-Tab Bar (5 + 7 + 7) */}
+    <div className="site-shell min-h-screen lg:h-screen lg:overflow-hidden flex flex-col text-[#eceae4]">
+      {/* SMTInsider Circuit-Theme Brand Header + Compact 4-Row 25-Tab Bar (5 + 7 + 7 + 6) */}
       <TopMenuAndTabs
         activeModuleId={activeModule.id}
         onSelectModule={(id) => setActiveModuleId(id)}
         onExportJSON={handleExportJSON}
         onImportJSON={handleImportJSON}
+        onCopyShareLink={handleCopyShareLink}
+        onPinDesignA={handlePinDesignA}
+        hasDesignA={Boolean(designA)}
         onResetDefaults={handleResetDefaults}
         onPrint={handlePrint}
         onOpenModal={(type) => setActiveModal(type)}
@@ -237,8 +504,8 @@ export default function App() {
           ref={splitContainerRef}
           className="flex-1 min-w-0 min-h-0 flex flex-col lg:flex-row overflow-hidden"
         >
-          {/* COLUMN 2: Center Calculator + Full-Height Stretched Sweep Chart (ZERO bottom void!) */}
-          <div className="flex-1 min-w-0 lg:h-full overflow-y-auto p-3 flex flex-col gap-3 bg-[#242527]">
+          {/* COLUMN 2: Center Calculator + Full-Height Stretched Sweep Chart over 72px .site-shell grid */}
+          <div className="flex-1 min-w-0 lg:h-full overflow-y-auto p-3.5 flex flex-col gap-3 bg-transparent">
             <TabWorkspace
               activeModule={activeModule}
               inputs={activeInputs}
@@ -247,9 +514,13 @@ export default function App() {
               programOpts={programOpts}
               onChangeInput={updateActiveInputs}
               onSendToWavelength={handleSendToWavelength}
+              activeFabId={activeFabId}
+              onApplyFabPreset={handleApplyFabPreset}
+              onExportEda={handleExportEda}
+              onOpenSignOff={handlePrint}
             />
 
-            {/* Live Parametric Sweep Chart for all modules without an internal chart (flex-1 -> zero gap!) */}
+            {/* Live Parametric Sweep Chart for all modules without an internal chart */}
             <ModuleSweepChart
               activeModule={activeModule}
               inputs={activeInputs}
@@ -264,17 +535,17 @@ export default function App() {
             aria-orientation="vertical"
             title="Drag to resize 3D Studio"
             onPointerDown={handleStartResize}
-            className="no-print hidden lg:flex w-1.5 shrink-0 cursor-col-resize bg-[#18191b] hover:bg-emerald-500/40 active:bg-emerald-500/70 border-x border-[#323438] items-center justify-center transition group"
+            className="no-print hidden lg:flex w-1.5 shrink-0 cursor-col-resize bg-[#090d14] hover:bg-[#53d1cc]/35 active:bg-[#53d1cc]/65 border-x border-[rgba(146,165,185,0.16)] items-center justify-center transition group"
           >
-            <GripVertical className="w-3 h-3 text-gray-600 group-hover:text-emerald-300" />
+            <GripVertical className="w-3 h-3 text-[#475569] group-hover:text-[#6edcd8]" />
           </div>
 
-          {/* COLUMN 3: Right Studio -> flex-1 Proportional 3D Viewport + shrink-0 Bottom Inspector (ZERO void!) */}
+          {/* COLUMN 3: Right Studio -> flex-1 Proportional 3D Viewport + shrink-0 Bottom Inspector */}
           <div
-            className="w-full lg:w-[var(--vp-pct)] lg:h-full shrink-0 flex flex-col border-t lg:border-t-0 border-[#34363a] min-w-0 lg:min-w-[420px] bg-[#1a1b1e] overflow-hidden"
+            className="w-full lg:w-[var(--vp-pct)] lg:h-full shrink-0 flex flex-col border-t lg:border-t-0 border-[rgba(146,165,185,0.18)] min-w-0 lg:min-w-[420px] bg-[#0b1119] overflow-hidden"
             style={{ '--vp-pct': `${viewportPct}%` }}
           >
-            {/* TOP-RIGHT: flex-1 absorbs 100% of available height above the compact bottom dock! */}
+            {/* TOP-RIGHT: flex-1 absorbs 100% of available height above the compact bottom dock */}
             <div className="flex-1 min-h-[340px] w-full overflow-hidden">
               <Viewport3D
                 activeModule={activeModule}
@@ -282,58 +553,60 @@ export default function App() {
                 result={result}
                 globalOpts={globalOpts}
                 solvePulse={solvePulse}
+                defaultShowFields={programOpts.showFieldLines}
+                onRegisterSnapshot={handleRegisterSnapshot}
               />
             </div>
 
-            {/* BOTTOM-RIGHT: shrink-0 natural height — sits flush against status bar with ZERO dead space! */}
-            <div className="shrink-0 flex flex-col border-t border-[#34363a] bg-[#1c1d20]">
+            {/* BOTTOM-RIGHT: shrink-0 SMTInsider Release Signal & Engineering Verification Dock */}
+            <div className="shrink-0 flex flex-col border-t border-[rgba(146,165,185,0.18)] bg-[#0d131c]">
               {kpiSummary && (
-                <div className="grid grid-cols-3 divide-x divide-[#32343a] bg-[#18191c] border-b border-[#34363a]">
+                <div className="grid grid-cols-3 divide-x divide-[rgba(146,165,185,0.14)] bg-[#10161e] border-b border-[rgba(146,165,185,0.16)]">
                   <div className="px-3 py-2 flex flex-col min-w-0">
-                    <span className="text-[9px] font-mono uppercase tracking-wider text-gray-400 truncate">
-                      Release Check
+                    <span className="text-[9px] font-mono uppercase tracking-wider text-[#94a3b8] truncate">
+                      Release Signal
                     </span>
                     <span className={`text-[13px] font-mono font-bold truncate ${relTextColor}`}>
                       {kpiSummary.release?.signal}
                     </span>
-                    <span className="text-[10px] text-gray-500 truncate">
+                    <span className="text-[10px] text-[#94a3b8] truncate">
                       {activeModule.standard}
                     </span>
                   </div>
 
                   <div className="px-3 py-2 flex flex-col min-w-0">
-                    <span className="text-[9px] font-mono uppercase tracking-wider text-gray-400 truncate">
+                    <span className="text-[9px] font-mono uppercase tracking-wider text-[#94a3b8] truncate">
                       {kpiSummary.primary?.label}
                     </span>
-                    <span className="text-[13.5px] font-mono font-bold text-emerald-400 tabular-nums truncate">
+                    <span className="text-[13.5px] font-mono font-bold text-[#53d1cc] tabular-nums truncate">
                       {kpiSummary.primary?.value}
                     </span>
-                    <span className="text-[10px] text-gray-500 truncate">
+                    <span className="text-[10px] text-[#94a3b8] truncate">
                       {kpiSummary.primary?.note}
                     </span>
                   </div>
 
                   <div className="px-3 py-2 flex flex-col min-w-0">
-                    <span className="text-[9px] font-mono uppercase tracking-wider text-gray-400 truncate">
+                    <span className="text-[9px] font-mono uppercase tracking-wider text-[#94a3b8] truncate">
                       {kpiSummary.secondary?.label}
                     </span>
-                    <span className="text-[13.5px] font-mono font-bold text-sky-400 tabular-nums truncate">
+                    <span className="text-[13.5px] font-mono font-bold text-[#ddbb83] tabular-nums truncate">
                       {kpiSummary.secondary?.value}
                     </span>
-                    <span className="text-[10px] text-gray-500 truncate">
+                    <span className="text-[10px] text-[#94a3b8] truncate">
                       {kpiSummary.secondary?.note}
                     </span>
                   </div>
                 </div>
               )}
 
-              {/* Compact Design Verification Checks (natural height, max-h prevents crowding 3D) */}
+              {/* Compact Design Verification Checks */}
               <div className="max-h-[175px] overflow-y-auto p-2.5 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-400">
+                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#ddbb83]">
                     Design Verification &amp; Engineering Checks
                   </span>
-                  <span className="font-mono text-[10px] text-gray-500">
+                  <span className="font-mono text-[10px] text-[#94a3b8]">
                     {globalOpts.substrateId} · Dk {formatNum(globalOpts.er, 2, sep)}
                   </span>
                 </div>
@@ -342,15 +615,15 @@ export default function App() {
                   const isWarn = item.level === 'WARN';
                   const isPass = item.level === 'PASS';
                   const badgeCls = isPass
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                    ? 'bg-[#4caf50]/15 text-[#4caf50] border-[#4caf50]/40'
                     : isWarn
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                    : 'bg-sky-500/15 text-sky-300 border-sky-500/40';
+                    ? 'bg-[#ff9800]/15 text-[#f6c343] border-[#ff9800]/40'
+                    : 'bg-[#53d1cc]/12 text-[#6edcd8] border-[#53d1cc]/40';
                   const Icon = isPass ? ShieldCheck : isWarn ? AlertTriangle : Info;
                   return (
                     <div
                       key={`${item.title}-${idx}`}
-                      className="bg-[#232428] border border-[#34363b] rounded px-2.5 py-1.5 flex items-start gap-2"
+                      className="bg-[#111820] border border-[rgba(146,165,185,0.16)] rounded-lg px-2.5 py-1.5 flex items-start gap-2"
                     >
                       <span
                         className={`mt-0.5 font-mono text-[9px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 shrink-0 ${badgeCls}`}
@@ -359,10 +632,10 @@ export default function App() {
                         {item.level}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[11px] font-semibold text-gray-100 leading-tight">
+                        <div className="text-[11px] font-semibold text-[#edf2f7] leading-tight">
                           {item.title}
                         </div>
-                        <div className="text-[10.5px] text-gray-400 leading-snug mt-0.5">
+                        <div className="text-[10.5px] text-[#94a3b8] leading-snug mt-0.5">
                           {item.detail}
                         </div>
                       </div>
@@ -375,32 +648,32 @@ export default function App() {
         </div>
       </main>
 
-      {/* Slim Bottom CAD Status Bar */}
-      <footer className="no-print shrink-0 px-3 h-7 bg-[#18191b] border-t border-[#34363a] flex items-center justify-between gap-2 text-[10.5px] font-mono text-gray-400">
+      {/* Slim Bottom SMTInsider Status Bar */}
+      <footer className="no-print shrink-0 px-3.5 h-7 bg-[#0b1119] border-t border-[rgba(146,165,185,0.16)] flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#94a3b8]">
         <div className="flex items-center gap-2.5 truncate">
-          <span className="text-emerald-400 font-semibold">{activeModule.tabLabel}</span>
-          <span className="text-gray-600">|</span>
+          <span className="text-[#ddbb83] font-semibold">{activeModule.tabLabel}</span>
+          <span className="text-[#334155]">|</span>
           <span>Std: {activeModule.standard}</span>
-          <span className="text-gray-600 hidden sm:inline">|</span>
+          <span className="text-[#334155] hidden sm:inline">|</span>
           <span className="hidden sm:inline">
             {globalOpts.substrateId} (Er={formatNum(globalOpts.er, 2, sep)}, Tg={globalOpts.tg}°C)
           </span>
-          <span className="text-gray-600 hidden md:inline">|</span>
-          <span className="hidden md:inline">
+          <span className="text-[#334155] hidden md:inline">|</span>
+          <span className="hidden md:inline text-[#53d1cc]">
             Cu: {formatNum(totalCuDisp, globalOpts.units === 'Metric' ? 3 : 2, sep)} {sUnit}
           </span>
-          <span className="text-gray-600 hidden xl:inline">|</span>
+          <span className="text-[#334155] hidden xl:inline">|</span>
           <span className="hidden xl:inline">
             ΔT={globalOpts.tempRiseC}°C / Ta={globalOpts.ambientTempC}°C
           </span>
         </div>
-        <div className="text-gray-500 shrink-0 hidden sm:block">
-          19 Modules · Drag divider to resize 3D Studio
+        <div className="text-[#94a3b8] shrink-0 hidden sm:block">
+          SMTInsider · {MODULES.length} Modules · Runs locally in browser
         </div>
       </footer>
 
       {toast && (
-        <div className="no-print fixed bottom-9 right-4 z-50 bg-[#1f2023] border border-emerald-500/60 text-emerald-300 px-3.5 py-2 rounded shadow-2xl text-[12px] font-medium">
+        <div className="no-print fixed bottom-9 right-4 z-[90] bg-[#10161e] border border-[#53d1cc]/55 text-[#6edcd8] px-3.5 py-2 rounded-lg shadow-[0_16px_40px_rgba(0,0,0,0.45)] text-[12px] font-medium">
           {toast}
         </div>
       )}
@@ -414,7 +687,33 @@ export default function App() {
         activeInputs={activeInputs}
         activeResult={result}
         globalOpts={globalOpts}
-        onSelectModule={(id) => setActiveModuleId(id)}
+        kpiSummary={kpiSummary}
+        designA={designA}
+        activeFabId={activeFabId}
+        stackupLayers={moduleInputs['ext-stackup-planner']?.layers || []}
+        stackupResult={stackupResultForExport}
+        iecResult={iecResultForExport}
+        snapshotDataUrl={snapshotDataUrl}
+        onApplyFabPreset={handleApplyFabPreset}
+        onExportEda={handleExportEda}
+        onDownloadSignOffHtml={handleDownloadSignOffHtml}
+        onRefreshSnapshot={captureViewportSnapshot}
+        onPinDesignA={handlePinDesignA}
+        onRestoreDesignA={handleRestoreDesignA}
+        onCopyShareLink={handleCopyShareLink}
+        onExportJSON={handleExportJSON}
+        onToggleUnits={handleToggleUnits}
+        onSelectModule={(id) => {
+          if (id === '__open_ab__') {
+            setActiveModal('ab-compare');
+          } else if (id === '__open_eda__') {
+            setActiveModal('eda-export');
+          } else if (id === '__open_print__') {
+            handlePrint();
+          } else {
+            setActiveModuleId(id);
+          }
+        }}
       />
     </div>
   );
