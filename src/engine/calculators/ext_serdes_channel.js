@@ -295,22 +295,26 @@ function evalLineAtFreq({
   const connLossDb = connectorCount * 0.75 * Math.sqrt(Math.max(0.05, fRatio)) * (1 + 0.35 * fRatio);
   const pkgLossDb = pkgLossNyquistDb * (0.45 * Math.sqrt(Math.max(0.05, fRatio)) + 0.55 * fRatio);
 
-  // Total lumped + distributed attenuation for passive reciprocal 2-port S-parameter synthesis
+  // Total lumped + distributed attenuation for passive reciprocal 2-port S-parameter synthesis.
+  // Overflow-proof factored e^(-gamma*L) formulation (mathematically identical to cosh/sinh ABCD->S,
+  // but never overflows to Infinity/NaN even at extreme attenuation alpha*L > 700 Np!):
+  //   S21 = 2*e^(-gL) / ( (2 + zr + 1/zr) + (2 - zr - 1/zr)*e^(-2gL) )
+  //   S11 = (zr - 1/zr)*(1 - e^(-2gL)) / ( (2 + zr + 1/zr) + (2 - zr - 1/zr)*e^(-2gL) )
   const extraAlphaNp = (viaLossDb + connLossDb + pkgLossDb) / 8.6858896;
-  const gammaL = [alphaTotalNpM * lengthM + extraAlphaNp, betaRadM * lengthM];
-  const ch = cCosh(gammaL);
-  const sh = cSinh(gammaL);
+  const alphaL = Math.max(0, alphaTotalNpM * lengthM + extraAlphaNp);
+  const betaL = betaRadM * lengthM;
+  const e1Mag = Math.exp(-Math.min(700, alphaL));
+  const e2Mag = Math.exp(-Math.min(700, 2 * alphaL));
+  const e1 = [e1Mag * Math.cos(-betaL), e1Mag * Math.sin(-betaL)];
+  const e2 = [e2Mag * Math.cos(-2 * betaL), e2Mag * Math.sin(-2 * betaL)];
 
-  // Effective mismatch impedance incorporating slight via/connector inductive perturbation
   const zRatio = zDiffLine / zRefDiff;
   const invZRatio = zRefDiff / zDiffLine;
-  // ABCD -> S21, S11 (normalized to Z_ref = zRefDiff)
-  const denom = cAdd(
-    cAdd([2 * ch[0], 2 * ch[1]], [(zRatio + invZRatio) * sh[0], (zRatio + invZRatio) * sh[1]]),
-    [0, 0]
-  );
-  const s21 = cDiv([2, 0], denom);
-  let s11 = cDiv([(zRatio - invZRatio) * sh[0], (zRatio - invZRatio) * sh[1]], denom);
+  const zSum = zRatio + invZRatio;
+  const zDiff = zRatio - invZRatio;
+  const denom = [2 + zSum + (2 - zSum) * e2[0], (2 - zSum) * e2[1]];
+  const s21 = cDiv([2 * e1[0], 2 * e1[1]], denom);
+  let s11 = cDiv([zDiff * (1 - e2[0]), -zDiff * e2[1]], denom);
 
   // Add realistic via/connector return-loss reflection floor (kept strictly passive: |S11|^2 + |S21|^2 <= 1)
   const discRefl = Math.min(0.45, (viaPairs * 0.014 + connectorCount * 0.032) * Math.sqrt(Math.max(0.1, fRatio)) + stubNotchDb * 0.025);
@@ -368,12 +372,13 @@ export function calcExtSerdesChannel(inputs, globalOpts = {}) {
 
   const zDiffActualOhm = Math.max(60, Math.min(130, Number(inputs.zDiffActualOhm) || proto.zDiffTargetOhm));
   const hurayRqUm = Math.max(0.05, Number(inputs.hurayRoughnessUm) || 0.6);
-  const viaPairs = Math.max(0, Math.min(16, Math.round(Number(inputs.viaPairs) ?? 2)));
+  const optNum = (v, fb) => (v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : fb);
+  const viaPairs = Math.max(0, Math.min(16, Math.round(optNum(inputs.viaPairs, 2))));
   const backdrilled = Boolean(inputs.backdrilled);
   const viaStubMils = Math.max(2, Number(inputs.viaStubMils) || 28);
-  const connectorCount = Math.max(0, Math.min(4, Math.round(Number(inputs.connectorCount) ?? 1)));
-  const pkgLossDb = Math.max(0, Number(inputs.pkgLossDb) ?? proto.pkgLossDefaultDb);
-  const marginDb = Math.max(0, Number(inputs.marginDb) ?? proto.marginDefaultDb);
+  const connectorCount = Math.max(0, Math.min(4, Math.round(optNum(inputs.connectorCount, 1))));
+  const pkgLossDb = Math.max(0, optNum(inputs.pkgLossDb, proto.pkgLossDefaultDb));
+  const marginDb = Math.max(0, optNum(inputs.marginDb, proto.marginDefaultDb));
 
   const common = {
     erRef,

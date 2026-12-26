@@ -217,6 +217,20 @@ test('EXT-9 SerDes Channel Budget & Passive Reciprocal Touchstone .s2p / .s4p Ex
   assert.ok(s4p.includes('# GHz S RI R 42.5'));
   const s4pDataLines = s4p.split('\n').filter((l) => l.trim() && !l.startsWith('!') && !l.startsWith('#'));
   assert.equal(s4pDataLines.length, 40 * 4, '40 frequency blocks × 4 matrix rows in .s4p');
+
+  // Extreme attenuation overflow guard & empty partial-input safety (no NaN / Infinity)
+  const rHuge = calcExtSerdesChannel(
+    { protocolId: 'eth-112g-pam4', traceLengthIn: 400, tanDRef: 0.04, viaPairs: 8 },
+    DEFAULT_GLOBAL_OPTIONS
+  );
+  assert.ok(Number.isFinite(rHuge.sdd21NyquistDb), 'Extreme-loss SDD21 remains finite (no cosh/sinh overflow)');
+  assert.ok(Number.isFinite(rHuge.sdd11NyquistDb), 'Extreme-loss SDD11 remains finite');
+  assert.ok(Number.isFinite(rHuge.returnLossNyquistDb), 'Extreme-loss RL remains finite');
+
+  const rEmpty = calcExtSerdesChannel({}, DEFAULT_GLOBAL_OPTIONS);
+  assert.ok(Number.isFinite(rEmpty.viaLossDb), 'Empty inputs viaLossDb remains finite');
+  assert.ok(Number.isFinite(rEmpty.connLossDb), 'Empty inputs connLossDb remains finite');
+  assert.ok(Number.isFinite(rEmpty.pkgLossDb), 'Empty inputs pkgLossDb remains finite');
 });
 
 test('EXT-7/8/9 3D Scenes build cleanly against SceneManager ctx.root with zero NaNs', () => {
