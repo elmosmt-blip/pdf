@@ -117,7 +117,7 @@ export function buildExtFiberWeaveScene(ctx, inputs, res) {
   const traceGroup = new THREE.Group();
   traceGroup.position.set(0, topY + traceH / 2 + 0.01, 0);
   traceGroup.rotation.y = -angleRad;
-  ctx.activeGroup.add(traceGroup);
+  ctx.root.add(traceGroup);
 
   const dpMesh = new THREE.Mesh(new THREE.BoxGeometry(traceLenVis, traceH, traceWVis), ctx.mats.copper);
   dpMesh.position.set(0, 0, -pairOffsetZ);
@@ -179,4 +179,6 @@ export function buildExtFiberWeaveScene(ctx, inputs, res) {
       skewBar.scale.x = Math.max(1, Math.abs(xPlus - xMinus) / 0.05);
     });
   }
+
+  return { pos: [5.4, 4.4, 5.8], target: [0, 0.1, 0] };
 }

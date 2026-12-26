@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 
 import { DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS } from '../src/engine/units.js';
+import { buildExtFiberWeaveScene } from '../src/viewer3d/scenes/ext_fiber_weave.js';
+import { buildExtHdiBgaScene } from '../src/viewer3d/scenes/ext_hdi_bga.js';
+import { buildExtSerdesChannelScene } from '../src/viewer3d/scenes/ext_serdes_channel.js';
 import {
   calcExtFiberWeave,
   GLASS_WEAVE_STYLES,
@@ -213,4 +217,56 @@ test('EXT-9 SerDes Channel Budget & Passive Reciprocal Touchstone .s2p / .s4p Ex
   assert.ok(s4p.includes('# GHz S RI R 42.5'));
   const s4pDataLines = s4p.split('\n').filter((l) => l.trim() && !l.startsWith('!') && !l.startsWith('#'));
   assert.equal(s4pDataLines.length, 40 * 4, '40 frequency blocks × 4 matrix rows in .s4p');
+});
+
+test('EXT-7/8/9 3D Scenes build cleanly against SceneManager ctx.root with zero NaNs', () => {
+  const mkCtx = () => {
+    const root = new THREE.Group();
+    const anims = [];
+    const mats = new Proxy({}, { get: () => new THREE.MeshStandardMaterial({ color: 0xcc8844 }) });
+    return {
+      root,
+      mats,
+      coreTex: null,
+      fr4Tex: null,
+      cutaway: false,
+      showFields: true,
+      addMesh(geo, mat, pos = [0, 0, 0], rot = [0, 0, 0]) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(...pos);
+        m.rotation.set(...rot);
+        root.add(m);
+        return m;
+      },
+      addCurvedFieldLine() {},
+      addLineSegments() {},
+      addCadDimension() {},
+      addCadTag() {},
+      addAnimator(fn) { anims.push(fn); },
+      anims,
+    };
+  };
+
+  for (const [id, builder] of [
+    ['ext-fiber-weave', buildExtFiberWeaveScene],
+    ['ext-hdi-bga', buildExtHdiBgaScene],
+    ['ext-serdes-channel', buildExtSerdesChannelScene],
+  ]) {
+    const mod = MODULES.find((m) => m.id === id);
+    const res = mod.calculator(mod.defaultInputs, DEFAULT_GLOBAL_OPTIONS);
+    const ctx = mkCtx();
+    builder(ctx, mod.defaultInputs, res, DEFAULT_GLOBAL_OPTIONS);
+    for (const fn of ctx.anims) fn(1.5);
+    let meshes = 0;
+    let nans = 0;
+    ctx.root.traverse((o) => {
+      if (o.isMesh && o.geometry?.attributes?.position) {
+        meshes++;
+        const a = o.geometry.attributes.position.array;
+        for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) nans++;
+      }
+    });
+    assert.ok(meshes > 5, `${id} creates 3D meshes (${meshes})`);
+    assert.equal(nans, 0, `${id} has zero NaN vertices`);
+  }
 });

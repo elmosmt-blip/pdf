@@ -1211,6 +1211,7 @@ export class SceneManager {
   _createExtSceneContext() {
     return {
       root: this.activeGroup,
+      activeGroup: this.activeGroup,
       mats: this.mats,
       coreTex: this.coreTex,
       fr4Tex: this.fr4Tex,
@@ -1284,7 +1285,15 @@ export class SceneManager {
     };
 
     const fn = builders[sceneKey] || builders['via-properties'];
-    const camPreset = fn() || { pos: [5.5, 4.2, 6.2], target: [0, 0.2, 0] };
+    let camPreset = { pos: [5.5, 4.2, 6.2], target: [0, 0.2, 0] };
+    try {
+      const built = fn();
+      if (built && Array.isArray(built.pos) && Array.isArray(built.target)) {
+        camPreset = built;
+      }
+    } catch (err) {
+      console.error(`[SceneManager] Failed to build 3D scene "${sceneKey}":`, err);
+    }
 
     this.defaultCamPos.set(...camPreset.pos);
     this.defaultTarget.set(...camPreset.target);
