@@ -3,6 +3,6 @@ dist/
 .vite/
 *.log
 .DS_Store
-demos/*/out/
 demos/*/build/
+demos/*/*.mp4
 
