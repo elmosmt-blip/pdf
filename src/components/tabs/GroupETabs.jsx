@@ -1717,21 +1717,25 @@ export function ExtStencilSpiTab({ inputs, result, globalOpts, programOpts, onCh
             />
             <ReadoutField
               label="Transfer Eff. (TE%)"
-              rawText={`${formatNum(result.transferEfficiencyPct, 1, sep)}% (±${formatNum(result.estimatedCovPct, 1, sep)}% CoV)`}
+              rawText={`${formatNum(result.transferEfficiencyPct, 1, sep)}%`}
+              hint={`±${formatNum(result.estimatedCovPct, 1, sep)}% CoV`}
               highlight={result.spiWindowPass ? 'emerald' : 'amber'}
             />
             <ReadoutField
               label="Predicted Paste Vol."
-              rawText={`${formatNum(result.predictedVolumeNl, 2, sep)} nL (${formatNum(result.predictedVolumeMm3, 4, sep)} mm³)`}
+              rawText={`${formatNum(result.predictedVolumeNl, 2, sep)} nL`}
+              hint={`${formatNum(result.predictedVolumeMm3, 4, sep)} mm³`}
               highlight="teal"
             />
             <ReadoutField
               label="Deposit Height (SPI)"
-              rawText={`${formatNum(result.predictedDepositHeightUm, 0, sep)} µm (T=${formatNum(result.stencilThicknessMm * 1000, 0, sep)} µm)`}
+              rawText={`${formatNum(result.predictedDepositHeightUm, 0, sep)} µm`}
+              hint={`T=${formatNum(result.stencilThicknessMm * 1000, 0, sep)} µm`}
             />
             <ReadoutField
-              label={`5-Ball Rule (${result.selectedPowder})`}
-              rawText={`${formatNum(result.ballsAcrossWidth, 1, sep)} balls · min ${formatNum(result.powderInfo.minAperture5BallUm, 0, sep)} µm`}
+              label={`5-Ball (${result.selectedPowder})`}
+              rawText={`${formatNum(result.ballsAcrossWidth, 1, sep)} balls`}
+              hint={`≥${formatNum(result.powderInfo.minAperture5BallUm, 0, sep)} µm`}
               highlight={result.fiveBallPass ? 'emerald' : 'red'}
             />
           </div>
@@ -1777,12 +1781,14 @@ export function ExtStencilSpiTab({ inputs, result, globalOpts, programOpts, onCh
             />
             <ReadoutField
               label="Max Safe Foil T"
-              rawText={`${formatNum(result.stepAnalysis.maxSafeThicknessMm, 3, sep)} mm (${formatNum(result.stepAnalysis.maxSafeThicknessMils, 2, sep)} mil)`}
+              rawText={`${formatNum(result.stepAnalysis.maxSafeThicknessMm, 3, sep)} mm`}
+              hint={`${formatNum(result.stepAnalysis.maxSafeThicknessMils, 1, sep)} mil`}
               highlight={result.stepAnalysis.stepNeeded ? 'amber' : 'emerald'}
             />
             <ReadoutField
               label="Step Depth ΔT"
-              rawText={`${formatNum(result.stepAnalysis.stepDeltaMm, 3, sep)} mm (${formatNum(result.stepAnalysis.stepDeltaMm * 1000, 0, sep)} µm)`}
+              rawText={`${formatNum(result.stepAnalysis.stepDeltaMm, 3, sep)} mm`}
+              hint={`${formatNum(result.stepAnalysis.stepDeltaMm * 1000, 0, sep)} µm`}
               highlight={result.stepAnalysis.stepDepthPass ? 'default' : 'red'}
             />
             <ReadoutField

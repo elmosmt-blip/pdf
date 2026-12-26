@@ -1,14 +1,14 @@
 // ============================================================================
-// 3D Macro CAD Scene: EXT-6 SMT Stencil Aperture, Paste Release & 3D SPI
-// Visual grammar: Koh Young KY8030 3D SPI + IPC-7525B / Indium Corp Macro View
-// - Real 3D SPI False-Color Height Topography Mesh on the printed paste brick
-//   (emerald nominal brick vs amber dog-ear edges vs red collapsed AR<0.66!)
-// - Individual metallic SAC305 Solder Powder Micro-Spheres (InstancedMesh)
-//   scaled to J-STD-005 Type 3/4/5/6 proving the 5-Ball Rule visually in 3D!
-// - Angled 60° Stainless-Steel Squeegee Blade + Rolling Paste Bead on stencil
-// - Area Ratio A_wall (amber wall friction) vs A_open (emerald pad adhesion)
-// - Step-Down Relief Cavity (ΔT pocket + K1 keepout) when stepNeeded is true
-// - Dual-Projection Koh Young 3D SPI Optical Moiré Laser Scan Curtain
+// 3D Macro CAD Scene: EXT-6 SMT Stencil Aperture, 5-Ball Rule & 3D SPI
+// Crystal-Clear Two-Stage Left-to-Right Process Bench (ZERO overlapping clutter!):
+//   STAGE 1 (LEFT): Cutaway Stainless-Steel Stencil seated on PCB exposing
+//                   the aperture cavity (W × T), wall friction A_wall vs
+//                   pad A_open, visible chrome SAC305 powder spheres proving
+//                   the J-STD-005 5-Ball Rule, and 60° squeegee blade.
+//   STAGE 2 (RIGHT): Unobstructed printed solder paste deposit on matching
+//                   ENIG pad with Koh Young 3D SPI rainbow height topography
+//                   (nominal vs dog-ear vs scooped defect) + dual-projection
+//                   overhead 3D SPI Moiré laser scan sheets.
 // ============================================================================
 import * as THREE from 'three';
 
@@ -16,7 +16,7 @@ function makeRoundedRectPath(cx, cy, w, l, r) {
   const path = new THREE.Path();
   const hw = w * 0.5;
   const hl = l * 0.5;
-  const rad = Math.min(r, hw * 0.95, hl * 0.95);
+  const rad = Math.min(r, hw * 0.92, hl * 0.92);
   path.moveTo(cx - hw + rad, cy - hl);
   path.lineTo(cx + hw - rad, cy - hl);
   if (rad > 1e-4) path.quadraticCurveTo(cx + hw, cy - hl, cx + hw, cy - hl + rad);
@@ -47,7 +47,7 @@ function makeHomePlatePath(cx, cy, w, l, trimFrac) {
 
 function makeShapeFromPath(path) {
   const sh = new THREE.Shape();
-  const pts = path.getPoints(28);
+  const pts = path.getPoints(24);
   if (pts.length > 0) {
     sh.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i].x, pts[i].y);
@@ -56,7 +56,7 @@ function makeShapeFromPath(path) {
   return sh;
 }
 
-// Procedural Koh Young 3D SPI Height-Map False-Color Texture!
+// Crisp Koh Young 3D SPI Rainbow Height-Map Texture (blue=low -> green=nominal -> red=dog-ear peak)
 function createSpiTopographyTexture(arPass, teFrac) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -72,36 +72,33 @@ function createSpiTopographyTexture(arPass, teFrac) {
     for (let x = 0; x < 128; x++) {
       const nx = (x / 127) * 2 - 1;
       const edge = Math.max(Math.abs(nx), Math.abs(ny));
-      // Simulate real 3D SPI height profile:
-      // - Clean AR: flat emerald plateau (100%) tapering softly at bevel
-      // - Low AR / marginal: dog-ear ridges near perimeter + scooped central valley!
       let h;
-      if (arPass && teFrac >= 0.85) {
-        h = edge > 0.86 ? 0.65 + (1 - edge) * 2.2 : 0.92 + 0.06 * Math.cos(nx * 2) * Math.cos(ny * 2);
+      if (arPass && teFrac >= 0.84) {
+        // Clean flat nominal brick plateau (emerald-lime with crisp bevel)
+        h = edge > 0.85 ? 0.58 + (1 - edge) * 2.2 : 0.82 + 0.06 * Math.cos(nx * 1.8) * Math.cos(ny * 1.8);
       } else if (arPass) {
-        // Mild dog-ear rim
-        const dogEar = Math.exp(-Math.pow((edge - 0.78) / 0.14, 2)) * 0.28;
-        h = 0.72 + dogEar - (edge > 0.9 ? (edge - 0.9) * 3.0 : 0);
+        // Borderline release: bright orange/red dog-ear ridges near outer wall
+        const dogEar = Math.exp(-Math.pow((edge - 0.78) / 0.13, 2)) * 0.36;
+        h = 0.68 + dogEar - (edge > 0.91 ? (edge - 0.91) * 3.5 : 0);
       } else {
-        // Insufficient release / scooped center!
-        const valley = (1 - edge * edge) * 0.45;
-        h = Math.max(0.15, 0.55 - valley + (edge > 0.75 && edge < 0.9 ? 0.22 : 0));
+        // Failed AR: deep blue-cyan collapsed hollow scoop in center!
+        const valley = (1 - edge * edge) * 0.54;
+        h = Math.max(0.10, 0.56 - valley + (edge > 0.74 && edge < 0.9 ? 0.28 : 0));
       }
 
-      // Koh Young rainbow SPI colormap: blue (low) -> cyan -> emerald (nominal) -> amber/red (dog-ear peak)
       let r, g, b;
-      if (h < 0.38) {
-        const u = h / 0.38;
-        r = 25; g = Math.round(70 + 130 * u); b = 235;
-      } else if (h < 0.72) {
-        const u = (h - 0.38) / 0.34;
-        r = Math.round(25 + 35 * u); g = Math.round(200 + 35 * u); b = Math.round(235 - 140 * u);
-      } else if (h < 0.96) {
-        const u = (h - 0.72) / 0.24;
-        r = Math.round(60 + 190 * u); g = Math.round(235 - 35 * u); b = Math.round(95 - 70 * u);
+      if (h < 0.35) {
+        const u = h / 0.35;
+        r = 20; g = Math.round(75 + 145 * u); b = 245;
+      } else if (h < 0.68) {
+        const u = (h - 0.35) / 0.33;
+        r = Math.round(20 + 45 * u); g = Math.round(220 + 25 * u); b = Math.round(245 - 160 * u);
+      } else if (h < 0.92) {
+        const u = (h - 0.68) / 0.24;
+        r = Math.round(65 + 185 * u); g = Math.round(245 - 45 * u); b = Math.round(85 - 65 * u);
       } else {
-        const u = Math.min(1, (h - 0.96) / 0.2);
-        r = 250; g = Math.round(200 - 140 * u); b = 25;
+        const u = Math.min(1, (h - 0.92) / 0.2);
+        r = 252; g = Math.round(200 - 145 * u); b = 24;
       }
 
       const idx = (y * 128 + x) * 4;
@@ -117,141 +114,335 @@ function createSpiTopographyTexture(arPass, teFrac) {
 export function buildExtStencilSpiScene(ctx, inputs, res, globalOpts) {
   const isMetric = globalOpts?.units === 'Metric';
   const fmtLen = (mm) =>
-    isMetric
-      ? `${Number(mm).toFixed(3)} mm`
-      : `${(mm / 0.0254).toFixed(2)} mil (${Number(mm).toFixed(3)} mm)`;
+    isMetric ? `${Number(mm).toFixed(2)} mm` : `${(mm / 0.0254).toFixed(1)} mil`;
 
-  const refSpanMm = Math.max(res.apertureWidthMm || 0.25, res.apertureLengthMm || 0.6, 0.2);
-  const scale = 2.65 / refSpanMm;
+  // Normalized macro dimensions so both stages sit side-by-side cleanly on ONE PCB!
+  const wRaw = Math.max(0.08, res.apertureWidthMm || 0.25);
+  const lRaw = Math.max(0.08, res.apertureLengthMm || 0.6);
+  const tRaw = Math.max(0.04, res.stencilThicknessMm || 0.12);
 
-  const padWVis = Math.max(0.8, Math.min(3.3, res.apertureWidthMm * scale));
-  const padLVis = Math.max(0.8, Math.min(3.3, res.apertureLengthMm * scale));
-  const foilTVis = Math.max(0.28, Math.min(1.1, res.stencilThicknessMm * scale * 0.95));
+  // Keep pad proportions readable while reflecting true W/L/T geometry
+  const maxSpan = Math.max(wRaw, lRaw);
+  const padW = Math.max(1.05, Math.min(2.15, (wRaw / maxSpan) * 2.0 + 0.55));
+  const padL = Math.max(1.15, Math.min(2.45, (lRaw / maxSpan) * 2.15 + 0.45));
+  const foilH = Math.max(0.42, Math.min(1.05, (tRaw / wRaw) * padW * 0.95));
 
-  const boardW = Math.max(6.2, padWVis + 3.0);
-  const boardD = Math.max(5.4, padLVis + 2.6);
-  const boardH = 0.56;
+  const stage1X = -2.45;
+  const stage2X = 2.45;
+  const boardW = 9.8;
+  const boardD = 4.4;
+  const boardH = 0.52;
   const topY = boardH * 0.5;
+  const cuH = 0.08;
+  const padTopY = topY + cuH + 0.015;
 
-  // 1. Solid PCB Substrate + LPI Solder Mask Frame + Copper/ENIG Pad
-  const sub = ctx.addMesh(
+  // ==========================================================================
+  // SHARED BASE: Crisp FR-4 PCB Substrate + Green LPI Solder Mask + Flow Arrow
+  // ==========================================================================
+  const pcb = ctx.addMesh(
     new THREE.BoxGeometry(boardW, boardH, boardD),
     ctx.mats.fr4Core,
     [0, 0, 0]
   );
-  sub.userData.probe = {
-    label: 'FR-4 PCB Substrate',
-    value: `Pad ${fmtLen(res.apertureWidthMm)} × ${fmtLen(res.apertureLengthMm)}`,
+  pcb.userData.probe = {
+    label: 'FR-4 PCB Substrate (Two-Stage SMT Process Bench)',
+    value: `Aperture ${fmtLen(wRaw)} × ${fmtLen(lRaw)} · Foil T = ${fmtLen(tRaw)}`,
   };
 
-  const maskH = 0.055;
-  const maskShape = new THREE.Shape();
-  maskShape.moveTo(-boardW / 2, -boardD / 2);
-  maskShape.lineTo(boardW / 2, -boardD / 2);
-  maskShape.lineTo(boardW / 2, boardD / 2);
-  maskShape.lineTo(-boardW / 2, boardD / 2);
-  maskShape.closePath();
-  maskShape.holes.push(makeRoundedRectPath(0, 0, padWVis + 0.28, padLVis + 0.28, 0.08));
-  const maskGeo = new THREE.ExtrudeGeometry(maskShape, { depth: maskH, bevelEnabled: false });
-  maskGeo.rotateX(-Math.PI / 2);
-  ctx.addMesh(maskGeo, ctx.mats.fr4Mask, [0, topY, 0], [0, 0, 0], false);
+  // Thin green LPI solder mask top coat
+  ctx.addMesh(
+    new THREE.BoxGeometry(boardW - 0.04, 0.04, boardD - 0.04),
+    ctx.mats.fr4Mask,
+    [0, topY + 0.02, 0],
+    [0, 0, 0],
+    false
+  );
 
-  const cuH = 0.07;
-  const enigH = 0.02;
-  const padGeo =
-    res.apertureShape === 'Circle'
-      ? new THREE.CylinderGeometry(padWVis * 0.52, padWVis * 0.52, cuH, 36)
-      : new THREE.BoxGeometry(padWVis * 1.04, cuH, padLVis * 1.04);
-  const padMesh = ctx.addMesh(padGeo, ctx.mats.copper, [0, topY + cuH * 0.5, 0]);
-  const enigGeo =
-    res.apertureShape === 'Circle'
-      ? new THREE.CylinderGeometry(padWVis * 0.50, padWVis * 0.50, enigH, 36)
-      : new THREE.BoxGeometry(padWVis * 1.02, enigH, padLVis * 1.02);
-  const enigMesh = ctx.addMesh(enigGeo, ctx.mats.gold, [0, topY + cuH + enigH * 0.5, 0], [0, 0, 0], false);
-  const padProbe = {
-    label: res.qfnWindow ? 'QFN Exposed Thermal Pad (A_open)' : 'ENIG Copper SMT Pad (A_open Adhesion)',
-    value: `${fmtLen(res.apertureWidthMm)} × ${fmtLen(res.apertureLengthMm)}`,
+  // Subtle center divider line + golden process flow arrow (Stage 1 -> Stage 2)
+  ctx.addMesh(
+    new THREE.BoxGeometry(0.04, 0.025, boardD - 0.5),
+    new THREE.MeshBasicMaterial({ color: 0x334155 }),
+    [0, topY + 0.05, 0],
+    [0, 0, 0],
+    false
+  );
+  const arrowShaft = ctx.addMesh(
+    new THREE.BoxGeometry(0.68, 0.04, 0.14),
+    new THREE.MeshBasicMaterial({ color: 0xddbb83 }),
+    [-0.08, topY + 0.07, 0],
+    [0, 0, 0],
+    false
+  );
+  const arrowHead = ctx.addMesh(
+    new THREE.ConeGeometry(0.22, 0.36, 4),
+    new THREE.MeshBasicMaterial({ color: 0xddbb83 }),
+    [0.34, topY + 0.07, 0],
+    [0, 0, -Math.PI * 0.5],
+    false
+  );
+  arrowShaft.userData.probe = {
+    label: 'SMT Print → Release → 3D SPI Inspection Flow',
+    value: `Left: Stencil Print & 5-Ball Aperture · Right: Printed Brick & 3D SPI Metrology`,
   };
-  padMesh.userData.probe = padProbe;
-  enigMesh.userData.probe = padProbe;
+  arrowHead.userData.probe = arrowShaft.userData.probe;
 
-  // Emerald pad adhesion perimeter glow ring (A_open)
-  const padTopY = topY + cuH + enigH;
+  // Helper: place matching ENIG copper SMT pad on either stage
+  const addEnigPad = (cx, probeTitle) => {
+    const isCirc = res.apertureShape === 'Circle';
+    const gCu = isCirc
+      ? new THREE.CylinderGeometry(padW * 0.52, padW * 0.52, cuH, 32)
+      : new THREE.BoxGeometry(padW * 1.06, cuH, padL * 1.06);
+    const gAu = isCirc
+      ? new THREE.CylinderGeometry(padW * 0.50, padW * 0.50, 0.02, 32)
+      : new THREE.BoxGeometry(padW * 1.02, 0.02, padL * 1.02);
+    const m1 = ctx.addMesh(gCu, ctx.mats.copper, [cx, topY + cuH * 0.5, 0]);
+    const m2 = ctx.addMesh(gAu, ctx.mats.gold, [cx, topY + cuH + 0.01, 0], [0, 0, 0], false);
+    const pr = {
+      label: probeTitle,
+      value: `Pad ${fmtLen(wRaw)} × ${fmtLen(lRaw)} (A_open adhesion surface)`,
+    };
+    m1.userData.probe = pr;
+    m2.userData.probe = pr;
+  };
 
-  // 2. Build Aperture Path(s)
-  const aperturePaths = [];
-  if (res.apertureShape === 'Circle') {
-    const p = new THREE.Path();
-    p.absarc(0, 0, padWVis * 0.5, 0, Math.PI * 2, false);
-    aperturePaths.push(p);
-  } else if (res.apertureShape === 'Rounded Rectangle') {
-    aperturePaths.push(makeRoundedRectPath(0, 0, padWVis, padLVis, (res.cornerRadiusMm || 0.05) * scale));
-  } else if (res.apertureShape === 'Home-Plate') {
-    aperturePaths.push(makeHomePlatePath(0, 0, padWVis, padLVis, (res.homePlateTrimPct || 20) / 100));
-  } else if (res.apertureShape === 'QFN Window-Pane' && res.qfnWindow) {
-    const q = res.qfnWindow;
-    const pw = Math.max(0.14, q.paneWidthMm * scale);
-    const pl = Math.max(0.14, q.paneLengthMm * scale);
-    const web = Math.max(0.06, q.webWidthMm * scale);
-    const spanX = q.gridX * pw + (q.gridX - 1) * web;
-    const spanZ = q.gridY * pl + (q.gridY - 1) * web;
-    for (let ix = 0; ix < q.gridX; ix++) {
-      for (let iy = 0; iy < q.gridY; iy++) {
-        const cx = -spanX * 0.5 + pw * 0.5 + ix * (pw + web);
-        const cy = -spanZ * 0.5 + pl * 0.5 + iy * (pl + web);
-        aperturePaths.push(makeRoundedRectPath(cx, cy, pw, pl, Math.min(pw, pl) * 0.12));
-      }
-    }
-  } else {
-    aperturePaths.push(makeRoundedRectPath(0, 0, padWVis, padLVis, 0.02));
-  }
+  addEnigPad(stage1X, 'Stage 1 — ENIG Copper SMT Pad (A_open)');
+  addEnigPad(stage2X, 'Stage 2 — ENIG Copper SMT Pad under 3D SPI');
 
-  // 3. 3D Solder Paste Brick with Real Koh Young 3D SPI False-Color Topography!
-  const teFrac = Math.max(0.22, Math.min(1.05, (res.transferEfficiencyPct || 85) / 100));
-  const depositH = foilTVis * teFrac;
-  const spiTex = ctx.showFields ? createSpiTopographyTexture(res.arPass, teFrac) : null;
+  // ==========================================================================
+  // STAGE 1 (LEFT): SOLID CUTAWAY STAINLESS STENCIL + 5-BALL RULE + 60° BLADE
+  // Seated directly on the PCB — front wall sectioned open so you SEE INSIDE!
+  // ==========================================================================
+  const foilColor =
+    res.stencilTech === 'Electroformed Nickel'
+      ? '#dcd4be'
+      : res.stencilTech === 'Laser + Nano-Coated'
+      ? '#8ac7e8'
+      : '#b9c6d4';
 
-  const pasteSideMat = new THREE.MeshStandardMaterial({
-    color: ctx.showFields ? (res.arPass ? '#34d399' : '#f59e0b') : '#9aa6b2',
-    roughness: 0.36,
-    metalness: ctx.showFields ? 0.25 : 0.68,
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: foilColor,
+    roughness: 0.24,
+    metalness: 0.88,
   });
 
-  for (const apPath of aperturePaths) {
-    const sh = makeShapeFromPath(apPath);
-    const pGeo = new THREE.ExtrudeGeometry(sh, {
-      depth: depositH,
-      bevelEnabled: true,
-      bevelThickness: Math.min(0.04, depositH * 0.16),
-      bevelSize: 0.022,
-      bevelSegments: 3,
-      curveSegments: 24,
-    });
-    pGeo.rotateX(-Math.PI / 2);
-    const pasteMesh = ctx.addMesh(pGeo, pasteSideMat, [0, padTopY, 0]);
-    pasteMesh.userData.probe = {
-      label: `3D SPI Solder Paste Deposit (${res.selectedPowder})`,
-      value: `TE ${res.transferEfficiencyPct.toFixed(1)}% · Vol ${res.predictedVolumeNl.toFixed(1)} nL · h=${res.predictedDepositHeightUm.toFixed(0)} µm`,
+  const stageFoilW = 4.1;
+  const stageFoilD = 3.5;
+  const sideWallW = Math.max(0.55, (stageFoilW - padW) * 0.5);
+  const backWallD = Math.max(0.5, (stageFoilD - padL) * 0.5);
+
+  // Left & Right solid stainless stencil blocks framing the aperture opening W (front open cutaway!)
+  const leftBlock = ctx.addMesh(
+    new THREE.BoxGeometry(sideWallW, foilH, stageFoilD),
+    steelMat,
+    [stage1X - padW * 0.5 - sideWallW * 0.5, padTopY + foilH * 0.5, 0]
+  );
+  const rightBlock = ctx.addMesh(
+    new THREE.BoxGeometry(sideWallW, foilH, stageFoilD),
+    steelMat,
+    [stage1X + padW * 0.5 + sideWallW * 0.5, padTopY + foilH * 0.5, 0]
+  );
+  // Rear stencil bridge closing the back of the aperture slot
+  const rearBlock = ctx.addMesh(
+    new THREE.BoxGeometry(padW, foilH, backWallD),
+    steelMat,
+    [stage1X, padTopY + foilH * 0.5, -padL * 0.5 - backWallD * 0.5]
+  );
+  const foilProbe = {
+    label: `Stage 1 — ${res.stencilTech} Stencil Foil (Cutaway)`,
+    value: `T = ${fmtLen(tRaw)} · AR = ${res.areaRatio.toFixed(3)} (min ${res.arMinRequired})`,
+  };
+  leftBlock.userData.probe = foilProbe;
+  rightBlock.userData.probe = foilProbe;
+  rearBlock.userData.probe = foilProbe;
+
+  // Color-coded Aperture Sidewall Strips (A_wall Friction Cue: Teal=Clean Release, Crimson=Wall Cling!)
+  const wallColor = res.arPass ? 0x53d1cc : 0xf43f5e;
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: wallColor,
+    emissive: wallColor,
+    emissiveIntensity: 0.45,
+    roughness: 0.3,
+    metalness: 0.4,
+  });
+  for (const sgn of [-1, 1]) {
+    const strip = ctx.addMesh(
+      new THREE.BoxGeometry(0.032, foilH - 0.02, padL),
+      wallMat,
+      [stage1X + sgn * (padW * 0.5 - 0.016), padTopY + foilH * 0.5, 0],
+      [0, 0, 0],
+      false
+    );
+    strip.userData.probe = {
+      label: res.arPass ? 'Aperture Wall (A_wall — Clean Release)' : 'Aperture Wall (A_wall — High Wall Friction!)',
+      value: `Area Ratio AR = A_open / A_wall = ${res.areaRatio.toFixed(3)}`,
     };
   }
 
-  // Vertex-displaced 3D SPI Height Topography Surface capping the main paste deposit!
+  // Optional Machined Step-Down Flange cleanly on the far outer-left edge (ZERO collision!)
+  if (res.stepAnalysis?.stepNeeded) {
+    const stepAddH = Math.max(0.14, foilH * 0.35);
+    const stepFlange = ctx.addMesh(
+      new THREE.BoxGeometry(0.62, stepAddH, stageFoilD),
+      new THREE.MeshStandardMaterial({ color: 0xddbb83, roughness: 0.28, metalness: 0.85 }),
+      [stage1X - stageFoilW * 0.5 + 0.31, padTopY + foilH + stepAddH * 0.5, 0]
+    );
+    stepFlange.userData.probe = {
+      label: 'Step-Down Relief Flange (IPC-7525B)',
+      value: `ΔT = ${Number(res.stepAnalysis.stepDeltaMm || 0).toFixed(3)} mm · Keepout K1 ≥ ${Number(res.stepAnalysis.requiredK1Mm || 0).toFixed(2)} mm`,
+    };
+  }
+
+  // VISIBLE METALLIC CHROME SAC305 SOLDER POWDER SPHERES INSIDE THE CUTAWAY APERTURE!
+  // Literally shows how many balls fit side-by-side across width W (J-STD-005 5-Ball Rule!)
+  const ballsAcross = Math.max(2, Math.min(9, Math.round(res.ballsAcrossWidth || 5)));
+  const fiveBallPass = Boolean(res.fiveBallPass);
+  const ballR = Math.min(foilH * 0.24, (padW * 0.92) / (ballsAcross * 2));
+  const layersY = Math.max(1, Math.min(3, Math.floor((foilH * 0.92) / (ballR * 1.95))));
+  const rowsZ = Math.max(2, Math.min(6, Math.floor((padL * 0.85) / (ballR * 2.15))));
+
+  const sphereGeo = new THREE.SphereGeometry(ballR, 14, 12);
+  const sphereMat = new THREE.MeshStandardMaterial({
+    color: fiveBallPass ? 0xe2e8f0 : 0xfb7185,
+    emissive: fiveBallPass ? 0x1e293b : 0xb91c1c,
+    emissiveIntensity: fiveBallPass ? 0.14 : 0.48,
+    roughness: 0.16,
+    metalness: 0.92,
+  });
+
+  const totalBalls = ballsAcross * layersY * rowsZ;
+  const instBalls = new THREE.InstancedMesh(sphereGeo, sphereMat, totalBalls);
+  const dummy = new THREE.Object3D();
+  let bIdx = 0;
+  for (let ly = 0; ly < layersY; ly++) {
+    const yPos = padTopY + ballR + ly * ballR * 1.82;
+    for (let rz = 0; rz < rowsZ; rz++) {
+      const zPos =
+        rowsZ === 1 ? 0 : -padL * 0.36 + (rz / (rowsZ - 1)) * (padL * 0.72);
+      for (let cx = 0; cx < ballsAcross; cx++) {
+        const xPos =
+          stage1X -
+          padW * 0.46 +
+          ballR +
+          (ballsAcross === 1 ? 0 : (cx / (ballsAcross - 1)) * (padW * 0.92 - ballR * 2));
+        dummy.position.set(xPos, yPos, zPos);
+        dummy.updateMatrix();
+        instBalls.setMatrixAt(bIdx++, dummy.matrix);
+      }
+    }
+  }
+  instBalls.instanceMatrix.needsUpdate = true;
+  instBalls.userData.probe = {
+    label: `J-STD-005 ${res.selectedPowder} Solder Powder (5-Ball Rule)`,
+    value: `Max Ø ${res.powderMaxMicron} µm · ${res.ballsAcrossWidth.toFixed(1)} balls across W (${fiveBallPass ? 'PASS ≥ 5' : 'JAM RISK < 5'})`,
+  };
+  ctx.root.add(instBalls);
+
+  // Clean Compact 60° Stainless-Steel Squeegee Blade + Rolling Paste Bead at Rear of Stage 1
+  const sqGroup = new THREE.Group();
+  const blade = new THREE.Mesh(
+    new THREE.BoxGeometry(padW + 0.75, 0.72, 0.055),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.95 })
+  );
+  blade.rotation.x = -Math.PI / 6; // 60° print attack angle
+  blade.position.set(0, 0.32, 0);
+  const bead = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.11, padW + 0.55, 16),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.7 })
+  );
+  bead.rotation.z = Math.PI * 0.5;
+  bead.position.set(0, 0.11, 0.11);
+  sqGroup.add(blade, bead);
+  sqGroup.position.set(stage1X, padTopY + foilH, -stageFoilD * 0.32);
+  sqGroup.userData.probe = {
+    label: '60° Stainless-Steel Squeegee Blade',
+    value: 'Rolls paste bead cleanly across aperture opening to fill cavity',
+  };
+  ctx.root.add(sqGroup);
+
+  // Gentle back-and-forth printing stroke behind the cutaway opening (never obscuring spheres!)
+  ctx.addAnimator((t) => {
+    sqGroup.position.z = -stageFoilD * 0.34 + 0.22 * Math.sin(t * 1.4);
+  });
+
+  // ==========================================================================
+  // STAGE 2 (RIGHT): UNOBSTRUCTED PRINTED PASTE BRICK + KOH YOUNG 3D SPI SCAN
+  // ==========================================================================
+  const teFrac = Math.max(0.24, Math.min(1.02, (res.transferEfficiencyPct || 88) / 100));
+  const depositH = foilH * teFrac;
+  const spiTex = ctx.showFields ? createSpiTopographyTexture(res.arPass, teFrac) : null;
+
+  // Build exact aperture shape(s) for Stage 2 printed paste brick
+  const apPaths = [];
+  if (res.apertureShape === 'Circle') {
+    const p = new THREE.Path();
+    p.absarc(0, 0, padW * 0.48, 0, Math.PI * 2, false);
+    apPaths.push(p);
+  } else if (res.apertureShape === 'Rounded Rectangle') {
+    apPaths.push(makeRoundedRectPath(0, 0, padW * 0.96, padL * 0.96, 0.18));
+  } else if (res.apertureShape === 'Home-Plate') {
+    apPaths.push(makeHomePlatePath(0, 0, padW * 0.96, padL * 0.96, (res.homePlateTrimPct || 20) / 100));
+  } else if (res.apertureShape === 'QFN Window-Pane' && res.qfnWindow) {
+    const gx = Math.min(4, Math.max(2, res.qfnWindow.gridX || 3));
+    const gy = Math.min(4, Math.max(2, res.qfnWindow.gridY || 3));
+    const web = 0.12;
+    const pw = (padW * 0.92 - (gx - 1) * web) / gx;
+    const pl = (padL * 0.92 - (gy - 1) * web) / gy;
+    const sx = gx * pw + (gx - 1) * web;
+    const sz = gy * pl + (gy - 1) * web;
+    for (let ix = 0; ix < gx; ix++) {
+      for (let iy = 0; iy < gy; iy++) {
+        apPaths.push(
+          makeRoundedRectPath(-sx * 0.5 + pw * 0.5 + ix * (pw + web), -sz * 0.5 + pl * 0.5 + iy * (pl + web), pw, pl, 0.04)
+        );
+      }
+    }
+  } else {
+    apPaths.push(makeRoundedRectPath(0, 0, padW * 0.96, padL * 0.96, 0.03));
+  }
+
+  const pasteSideMat = new THREE.MeshStandardMaterial({
+    color: ctx.showFields ? (res.arPass ? '#22c55e' : '#38bdf8') : '#9aa6b2',
+    roughness: 0.34,
+    metalness: ctx.showFields ? 0.22 : 0.68,
+  });
+
+  for (const ap of apPaths) {
+    const sh = makeShapeFromPath(ap);
+    const pGeo = new THREE.ExtrudeGeometry(sh, {
+      depth: depositH,
+      bevelEnabled: true,
+      bevelThickness: Math.min(0.035, depositH * 0.14),
+      bevelSize: 0.02,
+      bevelSegments: 2,
+      curveSegments: 20,
+    });
+    pGeo.rotateX(-Math.PI * 0.5);
+    const m = ctx.addMesh(pGeo, pasteSideMat, [stage2X, padTopY, 0]);
+    m.userData.probe = {
+      label: `Stage 2 — Printed Solder Paste Deposit (${res.apertureShape})`,
+      value: `TE ${res.transferEfficiencyPct.toFixed(1)}% · Vol ${res.predictedVolumeNl.toFixed(2)} nL · h=${res.predictedDepositHeightUm.toFixed(0)} µm`,
+    };
+  }
+
+  // Vertex-Displaced Koh Young 3D SPI Rainbow Height Surface on Top of the Paste Brick!
   if (ctx.showFields && res.apertureShape !== 'QFN Window-Pane') {
-    const topGeo = new THREE.PlaneGeometry(padWVis * 0.96, padLVis * 0.96, 18, 18);
-    topGeo.rotateX(-Math.PI / 2);
+    const topGeo = new THREE.PlaneGeometry(padW * 0.94, padL * 0.94, 20, 20);
+    topGeo.rotateX(-Math.PI * 0.5);
     const pos = topGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const nx = pos.getX(i) / (padWVis * 0.48);
-      const nz = pos.getZ(i) / (padLVis * 0.48);
+      const nx = pos.getX(i) / (padW * 0.47);
+      const nz = pos.getZ(i) / (padL * 0.47);
       const edge = Math.max(Math.abs(nx), Math.abs(nz));
       let dh = 0;
       if (!res.arPass) {
-        // Pronounced central scooping valley + sharp dog-ear edge ridges
-        dh = -0.14 * (1 - edge * edge) + (edge > 0.72 && edge < 0.92 ? 0.08 : 0);
-      } else if (teFrac < 0.85) {
-        dh = edge > 0.74 && edge < 0.92 ? 0.055 : 0;
+        // Dramatic collapsed central scooping crater + raised outer edge
+        dh = -0.18 * (1 - edge * edge) + (edge > 0.72 && edge < 0.92 ? 0.09 : 0);
+      } else if (teFrac < 0.84) {
+        // Borderline dog-ear peaks around rim
+        dh = edge > 0.74 && edge < 0.92 ? 0.075 : 0;
       } else {
-        dh = 0.015 * Math.cos(nx * 1.4) * Math.cos(nz * 1.4);
+        // Nominal flat emerald plateau
+        dh = 0.014 * Math.cos(nx * 1.4) * Math.cos(nz * 1.4);
       }
       pos.setY(i, dh);
     }
@@ -261,214 +452,102 @@ export function buildExtStencilSpiScene(ctx, inputs, res, globalOpts) {
       new THREE.MeshStandardMaterial({
         map: spiTex,
         color: spiTex ? 0xffffff : 0x34d399,
-        roughness: 0.3,
-        metalness: 0.18,
+        roughness: 0.28,
+        metalness: 0.12,
       }),
-      [0, padTopY + depositH + 0.044, 0],
+      [stage2X, padTopY + depositH + 0.038, 0],
       [0, 0, 0],
       false
     );
     spiCap.userData.probe = {
-      label: 'Koh Young 3D SPI Height Topography',
+      label: 'Koh Young 3D SPI Rainbow Height Topography',
       value: res.arPass
-        ? `Nominal brick release · h=${res.predictedDepositHeightUm.toFixed(0)} µm (${res.transferEfficiencyPct.toFixed(0)}% TE)`
-        : `Scooped / Dog-Ear Defect Risk (AR ${res.areaRatio.toFixed(3)} < ${res.arMinRequired})`,
+        ? `PASS · Nominal brick height ${res.predictedDepositHeightUm.toFixed(0)} µm (${res.transferEfficiencyPct.toFixed(1)}% TE)`
+        : `FAIL · Scooped / Insufficient Volume (AR ${res.areaRatio.toFixed(3)} < ${res.arMinRequired})`,
     };
   }
 
-  // 4. Individual Metallic SAC305 Solder Powder Micro-Spheres (IPC-7525B 5-Ball Rule!)
-  const ballDiamUm = res.powderMaxMicron || 45;
-  const ballsAcross = Math.max(2, Math.min(10, Math.round(res.ballsAcrossWidth || 5)));
-  const ballR = Math.max(0.05, Math.min(0.16, (padWVis / ballsAcross) * 0.44));
-  const fiveBallPass = ballsAcross >= 5;
-
-  const sphereGeo = new THREE.SphereGeometry(ballR, 12, 10);
-  const sphereMat = new THREE.MeshStandardMaterial({
-    color: fiveBallPass ? 0xe2e8f0 : 0xfb7185,
-    emissive: fiveBallPass ? 0x1e293b : 0xb91c1c,
-    emissiveIntensity: fiveBallPass ? 0.12 : 0.45,
-    roughness: 0.18,
-    metalness: 0.92,
-  });
-
-  // Pack a crisp showcase row + cluster of solder powder micro-spheres right across width W!
-  const sphereCount = ballsAcross * 3;
-  const instBalls = new THREE.InstancedMesh(sphereGeo, sphereMat, sphereCount);
-  const dummy = new THREE.Object3D();
-  let bIdx = 0;
-  for (let row = 0; row < 3; row++) {
-    const zRow = (row - 1) * ballR * 2.15;
-    for (let col = 0; col < ballsAcross; col++) {
-      const xCol = -padWVis * 0.46 + ballR + (col / Math.max(1, ballsAcross - 1)) * (padWVis * 0.92 - ballR * 2);
-      dummy.position.set(xCol, padTopY + depositH + ballR * 1.15, zRow);
-      dummy.updateMatrix();
-      instBalls.setMatrixAt(bIdx++, dummy.matrix);
-    }
-  }
-  instBalls.instanceMatrix.needsUpdate = true;
-  instBalls.userData.probe = {
-    label: `J-STD-005 ${res.selectedPowder} Solder Powder (5-Ball Rule)`,
-    value: `Max Ø ${ballDiamUm} µm · ${res.ballsAcrossWidth.toFixed(1)} balls fit across W (${fiveBallPass ? 'PASS ≥ 5' : 'CLOG RISK < 5'})`,
-  };
-  ctx.root.add(instBalls);
-
-  // 5. Elevated Stainless-Steel Stencil Foil + Step-Down Cavity + 60° Squeegee Blade!
-  const foilW = boardW * 0.94;
-  const foilD = boardD * 0.88;
-  const fullFoilShape = new THREE.Shape();
-  fullFoilShape.moveTo(-foilW / 2, -foilD / 2);
-  fullFoilShape.lineTo(foilW / 2, -foilD / 2);
-  fullFoilShape.lineTo(foilW / 2, foilD / 2);
-  fullFoilShape.lineTo(-foilW / 2, foilD / 2);
-  fullFoilShape.closePath();
-  for (const apPath of aperturePaths) {
-    fullFoilShape.holes.push(apPath);
-  }
-
-  const foilColor =
-    res.stencilTech === 'Electroformed Nickel'
-      ? '#e2dccb'
-      : res.stencilTech === 'Laser + Nano-Coated'
-      ? '#7dd3fc'
-      : '#b8c4d0';
-
-  const foilMat = new THREE.MeshPhysicalMaterial({
-    color: foilColor,
-    roughness: res.stencilTech === 'Electroformed Nickel' ? 0.14 : 0.24,
-    metalness: 0.88,
-    clearcoat: res.stencilTech === 'Laser + Nano-Coated' ? 0.88 : 0.2,
-    transparent: true,
-    opacity: ctx.cutaway ? 0.56 : 0.82,
-  });
-
-  const foilGroup = new THREE.Group();
-  const foilGeo = new THREE.ExtrudeGeometry(fullFoilShape, {
-    depth: foilTVis,
-    bevelEnabled: false,
-    curveSegments: 24,
-  });
-  foilGeo.rotateX(-Math.PI / 2);
-  const foilMesh = new THREE.Mesh(foilGeo, foilMat);
-  foilMesh.castShadow = true;
-  foilMesh.userData.probe = {
-    label: `${res.stencilTech} Stencil Foil`,
-    value: `T=${fmtLen(res.stencilThicknessMm)} · AR=${res.areaRatio.toFixed(3)} (min ${res.arMinRequired})`,
-  };
-  foilGroup.add(foilMesh);
-
-  // Glowing Area-Ratio Wall Friction Rim lining the aperture opening (shows A_wall!)
-  const wallRimColor = res.arPass ? 0x53d1cc : 0xff4455;
-  const wallRimMat = new THREE.MeshBasicMaterial({
-    color: wallRimColor,
-    transparent: true,
-    opacity: res.arPass ? 0.55 : 0.85,
-  });
-  const rimFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(padWVis + 0.06, foilTVis + 0.02, 0.03),
-    wallRimMat
-  );
-  rimFrame.position.set(0, foilTVis * 0.5, padLVis * 0.5 + 0.02);
-  const rimFrameB = rimFrame.clone();
-  rimFrameB.position.z = -(padLVis * 0.5 + 0.02);
-  foilGroup.add(rimFrame, rimFrameB);
-
-  // Step-Down Stencil Relief Shoulder (visible when stepAnalysis.stepNeeded is true!)
-  if (res.stepAnalysis?.stepNeeded) {
-    const stepH = Math.max(0.12, foilTVis * 0.42);
-    const stepShoulder = new THREE.Mesh(
-      new THREE.BoxGeometry(foilW * 0.22, stepH, foilD),
-      new THREE.MeshStandardMaterial({ color: 0xddbb83, roughness: 0.28, metalness: 0.85 })
-    );
-    stepShoulder.position.set(foilW * 0.39, foilTVis + stepH * 0.5, 0);
-    stepShoulder.userData.probe = {
-      label: 'Step-Down Foil Relief Shoulder (IPC-7525B)',
-      value: `ΔT = ${Number(res.stepAnalysis.stepDeltaMm || 0).toFixed(3)} mm · Keepout K1 ≥ ${Number(res.stepAnalysis.requiredK1Mm || 0).toFixed(2)} mm`,
-    };
-    foilGroup.add(stepShoulder);
-  }
-
-  // Angled 60° Stainless-Steel Squeegee Blade + Rolling Solder Paste Bead on the rear stencil edge!
-  const blade = new THREE.Mesh(
-    new THREE.BoxGeometry(foilW * 0.72, 0.85, 0.065),
-    new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.18, metalness: 0.94 })
-  );
-  blade.rotation.x = -Math.PI / 6; // classic 60° print attack angle
-  blade.position.set(0, foilTVis + 0.38, -foilD * 0.36);
-  blade.userData.probe = {
-    label: '60° Stainless-Steel Squeegee Blade',
-    value: 'Rolls solder paste bead smoothly into aperture opening before lift separation',
-  };
-  foilGroup.add(blade);
-
-  const pasteBead = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.16, foilW * 0.68, 16),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.68 })
-  );
-  pasteBead.rotation.z = Math.PI * 0.5;
-  pasteBead.position.set(0, foilTVis + 0.16, -foilD * 0.25);
-  foilGroup.add(pasteBead);
-
-  const baseLiftY = padTopY + depositH + 0.62;
-  foilGroup.position.y = baseLiftY;
-  ctx.root.add(foilGroup);
-
-  ctx.addAnimator((t) => {
-    const lift = 0.5 * (1 + Math.sin(t * 1.1));
-    foilGroup.position.y = padTopY + depositH + 0.42 + lift * 0.48;
-  });
-
-  // 6. Dual-Projection Koh Young 3D SPI Structured-Light Laser Scan Curtain
+  // Sleek Overhead Koh Young 3D SPI Optical Sensor Head + Dual Angled Laser Sheets
   if (ctx.showFields) {
-    const spiColor = res.spiWindowPass && res.arPass ? 0x34d399 : 0xf59e0b;
-    const scanPlane = ctx.addMesh(
-      new THREE.PlaneGeometry(padWVis + 1.35, 0.72),
-      new THREE.MeshBasicMaterial({
-        color: spiColor,
-        transparent: true,
-        opacity: 0.20,
-        side: THREE.DoubleSide,
-      }),
-      [0, padTopY + depositH * 0.5 + 0.18, 0],
+    const spiY = padTopY + 2.35;
+    const spiHead = ctx.addMesh(
+      new THREE.BoxGeometry(2.1, 0.26, 0.56),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.75 }),
+      [stage2X, spiY, 0],
       [0, 0, 0],
-      false,
       false
     );
-    const laserBar = ctx.addMesh(
-      new THREE.BoxGeometry(padWVis + 1.35, 0.024, 0.024),
-      new THREE.MeshBasicMaterial({ color: spiColor }),
-      [0, padTopY + depositH + 0.08, 0],
+    spiHead.userData.probe = {
+      label: 'Koh Young 3D SPI Dual-Projection Moiré Optical Head',
+      value: `Active shadow-free structured-light height/volume profilometry (Window 70–130%)`,
+    };
+    // Center camera lens barrel
+    ctx.addMesh(
+      new THREE.CylinderGeometry(0.14, 0.17, 0.14, 18),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 }),
+      [stage2X, spiY - 0.17, 0],
+      [0, 0, 0],
+      false
+    );
+
+    const laserColor = res.arPass && res.spiWindowPass ? 0x34d399 : 0xf59e0b;
+    const sheetMat = new THREE.MeshBasicMaterial({
+      color: laserColor,
+      transparent: true,
+      opacity: 0.13,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    // Dual-projection angled laser curtains converging onto the paste deposit
+    const sheetL = ctx.addMesh(new THREE.PlaneGeometry(padW + 0.9, 2.2), sheetMat, [stage2X - 0.48, spiY * 0.56, 0], [0, 0, -0.22], false, false);
+    const sheetR = ctx.addMesh(new THREE.PlaneGeometry(padW + 0.9, 2.2), sheetMat, [stage2X + 0.48, spiY * 0.56, 0], [0, 0, 0.22], false, false);
+    const laserLine = ctx.addMesh(
+      new THREE.BoxGeometry(padW + 0.75, 0.028, 0.028),
+      new THREE.MeshBasicMaterial({ color: laserColor }),
+      [stage2X, padTopY + depositH + 0.06, 0],
       [0, 0, 0],
       false,
       false
     );
     ctx.addAnimator((t) => {
-      const zScan = Math.sin(t * 1.5) * (padLVis * 0.54);
-      scanPlane.position.z = zScan;
-      laserBar.position.z = zScan;
+      const zScan = Math.sin(t * 1.6) * (padL * 0.46);
+      sheetL.position.z = zScan;
+      sheetR.position.z = zScan;
+      laserLine.position.z = zScan;
     });
   }
 
-  // 7. Crisp CAD Dimensions & Callout Tags
+  // ==========================================================================
+  // CRISP, WELL-SPACED, ZERO-OVERLAP CAD DIMENSIONS & STAGE LABELS
+  // ==========================================================================
   ctx.addCadDimension(
-    [-padWVis * 0.5, topY + 0.08, boardD * 0.5 + 0.34],
-    [padWVis * 0.5, topY + 0.08, boardD * 0.5 + 0.34],
-    `W = ${fmtLen(res.apertureWidthMm)} (${res.ballsAcrossWidth.toFixed(1)} balls)`,
-    [0, 0.22, 0.12],
+    [stage1X - padW * 0.5, topY + 0.08, boardD * 0.5 + 0.32],
+    [stage1X + padW * 0.5, topY + 0.08, boardD * 0.5 + 0.32],
+    `W = ${fmtLen(wRaw)} (${res.ballsAcrossWidth.toFixed(1)} balls)`,
+    [0, 0.18, 0.14],
     '#53d1cc'
   );
   ctx.addCadDimension(
-    [boardW * 0.5 + 0.34, baseLiftY, 0],
-    [boardW * 0.5 + 0.34, baseLiftY + foilTVis, 0],
-    `T = ${fmtLen(res.stencilThicknessMm)}`,
-    [0.58, 0, 0],
+    [stage1X - stageFoilW * 0.5 - 0.32, padTopY, 0],
+    [stage1X - stageFoilW * 0.5 - 0.32, padTopY + foilH, 0],
+    `T = ${fmtLen(tRaw)}`,
+    [-0.65, 0, 0],
     '#ddbb83'
   );
+
   ctx.addCadTag(
-    [0, baseLiftY + foilTVis + 1.02, 0],
-    `AR = ${res.areaRatio.toFixed(3)} (≥ ${res.arMinRequired}) · TE ${res.transferEfficiencyPct.toFixed(0)}% · ${res.selectedPowder}`,
-    res.arPass ? '#6ee7b7' : '#fca5a5',
-    2.45
+    [stage1X, padTopY + foilH + 1.18, 0],
+    `1. STENCIL APERTURE · AR ${res.areaRatio.toFixed(2)} · ${res.selectedPowder}`,
+    res.fiveBallPass && res.arPass ? '#53d1cc' : '#fca5a5',
+    2.55
+  );
+  ctx.addCadTag(
+    [stage2X, padTopY + 2.88, 0],
+    `2. 3D SPI BRICK · TE ${res.transferEfficiencyPct.toFixed(0)}% · ${res.predictedDepositHeightUm.toFixed(0)} µm`,
+    res.arPass && res.spiWindowPass ? '#6ee7b7' : '#fde68a',
+    2.55
   );
 
-  return { pos: [5.1, 4.4, 6.2], target: [0, 0.65, 0] };
+  return { pos: [0.4, 4.9, 8.6], target: [0, 0.65, 0] };
 }
