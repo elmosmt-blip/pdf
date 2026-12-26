@@ -36,6 +36,10 @@ import {
   ExtHdiBgaTab,
   ExtSerdesChannelTab,
 } from './tabs/GroupFTabs.jsx';
+import {
+  ExtEmiSlotShieldTab,
+  ExtIrPlanarMagTab,
+} from './tabs/GroupGTabs.jsx';
 
 const TAB_COMPONENTS = {
   bandwidth: BandwidthTab,
@@ -66,6 +70,8 @@ const TAB_COMPONENTS = {
   'ext-fiber-weave': ExtFiberWeaveTab,
   'ext-hdi-bga': ExtHdiBgaTab,
   'ext-serdes-channel': ExtSerdesChannelTab,
+  'ext-emi-slot-shield': ExtEmiSlotShieldTab,
+  'ext-ir-planar-mag': ExtIrPlanarMagTab,
 };
 
 export default function TabWorkspace({

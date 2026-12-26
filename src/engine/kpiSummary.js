@@ -1184,6 +1184,84 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         };
       }
 
+      case 'ext-emi-slot-shield': {
+        const extActions = (res.recommendations || []).map((rec) => ({
+          level: res.status === 'critical' ? 'WARN' : res.status === 'warn' ? 'WARN' : 'PASS',
+          title: 'CISPR 32 / Ott Shielding Audit',
+          detail: rec,
+        }));
+        return {
+          release,
+          primary: {
+            label: 'EFFECTIVE SHIELD SE',
+            value: `${f(res.effectiveSeDb, 1)} dB`,
+            note: `Cutoff ${f(res.apertureCutoffMhz, 0)} MHz · Max Slot ≤ ${f(res.maxSlotFor20DbMm, 1)} mm`,
+          },
+          secondary: {
+            label: 'EMC MARGIN / SPLIT SURGE',
+            value: `${res.emiMarginDb >= 0 ? '+' : ''}${f(res.emiMarginDb, 1)} dB · +${f(res.radiationSurgeEffectiveDb, 1)} dB`,
+            note: `Limit ${f(res.limitDbUvM, 0)} dBµV/m @ ${f(res.evalFreqMhz, 0)} MHz`,
+          },
+          metrics: [
+            { label: 'SLOT RESONANCE', value: res.slotResFreqMhz >= 1000 ? `${f(res.slotResFreqMhz / 1000, 2)} GHz` : `${f(res.slotResFreqMhz, 0)} MHz`, note: `L=${f(res.slotLengthMm, 1)} mm` },
+            { label: 'DM / CM EMISSION', value: `${f(res.eDmDbUvM, 1)} / ${f(res.eCmDbUvM, 1)}`, note: 'dBµV/m' },
+            { label: 'DETOUR / STITCH', value: `+${f(res.lDetourNh, 1)} nH`, note: `Cap saves ${f(res.stitchReductionDb, 1)} dB` },
+            { label: 'FENCE VIA PITCH', value: `≤ ${f(res.maxViaPitchMm, 2)} mm`, note: 'λ/20 in substrate' },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-ir-planar-mag': {
+        const isPlanar = res.analysisMode === 'Planar Transformer';
+        const extActions = (res.recommendations || []).map((rec) => ({
+          level: res.status === 'critical' ? 'WARN' : res.status === 'warn' ? 'WARN' : 'PASS',
+          title: isPlanar ? 'Dowell Planar Magnetics Audit' : 'Swiss-Cheese PDN DC IR Audit',
+          detail: rec,
+        }));
+        return isPlanar
+          ? {
+              release,
+              primary: {
+                label: 'DOWELL F_R (R_ac/R_dc)',
+                value: `${f(res.frActive, 2)}×`,
+                note: `m=${res.mActive} · Δ=${f(res.deltaRatio, 2)} · δ=${f(res.skinDepthUm, 0)} µm`,
+              },
+              secondary: {
+                label: 'LEAKAGE L_lk / COUPLING k',
+                value: `${f(res.lLeakNh, 1)} nH · ${f(res.couplingK, 4)}`,
+                note: `${res.interleaveMode.toUpperCase()} · Loss ${f(res.windingLossW, 2)} W`,
+              },
+              metrics: [
+                { label: 'R_AC / R_DC', value: `${f(res.rAcWindingMohm, 1)} mΩ`, note: `DC ${f(res.rDcWindingMohm, 1)} mΩ` },
+                { label: 'MAGNETIZING L_m', value: `${f(res.lmUh, 1)} µH`, note: `${res.totalTurns} turns` },
+                { label: 'PARASITIC C_ps', value: `${f(res.cPsPf, 1)} pF`, note: 'Inter-winding cap' },
+                { label: 'SEP / HALF / FULL', value: `${f(res.frSeparated, 1)}/${f(res.frHalf, 1)}/${f(res.frFull, 1)}×`, note: 'Dowell F_R sweep' },
+              ],
+              actions: extActions,
+            }
+          : {
+              release,
+              primary: {
+                label: 'TOTAL DC IR DROP',
+                value: `${f(res.irDropMv, 1)} mV`,
+                note: `${f(res.irDropPct, 2)}% of ${f(res.railVoltageV, 2)} V (≤ ${f(res.maxIrDropPct, 1)}%)`,
+              },
+              secondary: {
+                label: 'SWISS-CHEESE / VIA CROWD',
+                value: `${f(res.swissCheesePenalty, 2)}× · ${f(res.peakViaCurrentA, 2)} A`,
+                note: `Web ${f(res.ligamentWebMm, 2)} mm · R=${f(res.rTotalPdnMohm, 2)} mΩ`,
+              },
+              metrics: [
+                { label: 'PLANE / VIA R', value: `${f(res.rPlaneMohm, 2)} / ${f(res.rViaArrayMohm, 2)}`, note: 'mΩ' },
+                { label: 'WEB J_MAX', value: `${f(res.webCurrentDensityAMm2, 1)} A/mm²`, note: `Porosity ${f(res.porosityPct, 0)}%` },
+                { label: 'JOULE HEAT', value: `${f(res.jouleLossW, 2)} W`, note: `@ ${f(res.loadCurrentAmps, 0)} A` },
+                { label: 'SHEET R_SQ', value: `${f(res.rSheetMohmSq, 2)} mΩ/□`, note: `${res.parallelPlanes}× ${res.planeCuOz} oz` },
+              ],
+              actions: extActions,
+            };
+      }
+
     default:
       return {
         release,

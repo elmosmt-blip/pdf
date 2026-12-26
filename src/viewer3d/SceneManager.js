@@ -14,6 +14,8 @@ import { buildExtStencilSpiScene } from './scenes/ext_stencil_spi.js';
 import { buildExtFiberWeaveScene } from './scenes/ext_fiber_weave.js';
 import { buildExtHdiBgaScene } from './scenes/ext_hdi_bga.js';
 import { buildExtSerdesChannelScene } from './scenes/ext_serdes_channel.js';
+import { buildExtEmiSlotShieldScene } from './scenes/ext_emi_slot_shield.js';
+import { buildExtIrPlanarMagScene } from './scenes/ext_ir_planar_mag.js';
 import { buildPpmXtalScene } from './scenes/ppm_xtal_scene.js';
 import { buildXlXcScene } from './scenes/xl_xc_scene.js';
 import { buildOhmsLawScene } from './scenes/ohms_law_scene.js';
@@ -1260,6 +1262,18 @@ export class SceneManager {
       'ext-fiber-weave': () => buildExtFiberWeaveScene(extCtx, inputs, result, globalOpts),
       'ext-hdi-bga': () => buildExtHdiBgaScene(extCtx, inputs, result, globalOpts),
       'ext-serdes-channel': () => buildExtSerdesChannelScene(extCtx, inputs, result, globalOpts),
+      'ext-emi-slot-shield': () => {
+        const { group, animate } = buildExtEmiSlotShieldScene(result, inputs);
+        this.activeGroup.add(group);
+        if (animate) this.animators.push(animate);
+        return { pos: [7.8, 5.8, 10.6], target: [0.0, 0.5, 0] };
+      },
+      'ext-ir-planar-mag': () => {
+        const { group, animate } = buildExtIrPlanarMagScene(result, inputs);
+        this.activeGroup.add(group);
+        if (animate) this.animators.push(animate);
+        return { pos: [6.8, 5.6, 8.6], target: [0.0, 0.6, 0] };
+      },
     };
 
     const fn = builders[sceneKey] || builders['via-properties'];

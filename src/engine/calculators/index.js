@@ -109,6 +109,22 @@ export {
   EXT_SERDES_CHANNEL_SCHEMA,
 } from './ext_serdes_channel.js';
 
+export {
+  calcExtEmiSlotShield,
+  evalApertureSeDb,
+  evalSolidBarrierSeDb,
+  SHIELD_MATERIALS,
+  EMI_LIMIT_STANDARDS,
+  EXT_EMI_SLOT_SHIELD_SCHEMA,
+} from './ext_emi_slot_shield.js';
+
+export {
+  calcExtIrPlanarMag,
+  calcDowellFr,
+  WINDING_INTERLEAVE_MODES,
+  EXT_IR_PLANAR_MAG_SCHEMA,
+} from './ext_ir_planar_mag.js';
+
 import { EXT_STACKUP_PLANNER_SCHEMA } from './ext_stackup_planner.js';
 import { EXT_VIA_STITCHING_SCHEMA } from './ext_via_stitching.js';
 import { EXT_DFM_MASK_RING_SCHEMA } from './ext_dfm_mask_ring.js';
@@ -118,6 +134,8 @@ import { EXT_STENCIL_SPI_SCHEMA } from './ext_stencil_spi.js';
 import { EXT_FIBER_WEAVE_SCHEMA } from './ext_fiber_weave.js';
 import { EXT_HDI_BGA_SCHEMA } from './ext_hdi_bga.js';
 import { EXT_SERDES_CHANNEL_SCHEMA } from './ext_serdes_channel.js';
+import { EXT_EMI_SLOT_SHIELD_SCHEMA } from './ext_emi_slot_shield.js';
+import { EXT_IR_PLANAR_MAG_SCHEMA } from './ext_ir_planar_mag.js';
 
 export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_STACKUP_PLANNER_SCHEMA,
@@ -129,4 +147,6 @@ export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_FIBER_WEAVE_SCHEMA,
   EXT_HDI_BGA_SCHEMA,
   EXT_SERDES_CHANNEL_SCHEMA,
+  EXT_EMI_SLOT_SHIELD_SCHEMA,
+  EXT_IR_PLANAR_MAG_SCHEMA,
 ];

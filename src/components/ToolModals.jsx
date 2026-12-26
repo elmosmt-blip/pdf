@@ -366,7 +366,7 @@ function CommandPaletteModal({
         id: 'act:units',
         kind: 'action',
         title: `Switch Units to ${globalOpts?.units === 'Metric' ? 'Imperial (mils/in)' : 'Metric (mm/µm)'}`,
-        subtitle: 'Toggle global engineering measurement system across all 25 modules',
+        subtitle: 'Toggle global engineering measurement system across all 30 modules',
         badge: 'ACTION',
         keywords: 'units metric imperial mils mm toggle',
         run: () => {
@@ -400,7 +400,7 @@ function CommandPaletteModal({
         id: 'act:export',
         kind: 'action',
         title: 'Export Project Configuration (JSON)',
-        subtitle: 'Download complete 25-module project snapshot as JSON file',
+        subtitle: 'Download complete 30-module project snapshot as JSON file',
         badge: 'ACTION',
         keywords: 'export json save backup download',
         run: () => {
@@ -1034,6 +1034,8 @@ export default function ToolModals({
             ['IPC-4412C Fiber Weave Skew (FWE)', 'Standard, Spread-Glass & Low-Dk NE-Glass bundle pitches, half-pitch resonance detector, DSE exceedance probability, and optimal trace rotation / zig-zag synthesis.'],
             ['IPC-2226A / IPC-6012E / IPC-WP-023 HDI Microvia & BGA', 'Fine-pitch BGA (0.35–1.0 mm) dogbone vs VIPPO fanout, escape signal layers, microvia aspect ratio (≤ 0.8/1.0:1), and staggered vs stacked reflow Z-CTE weak-interface risk.'],
             ['Djordjevic-Sarkar Causal SerDes & Touchstone (.s2p/.s4p)', 'Kramers-Kronig wideband causal Dk(f)/tanδ(f), PCIe Gen3–6 / 100G 802.3ck / USB4 Nyquist loss budgets, RLGC(f), mixed-mode SDD21/SDD11, and passive Touchstone v1.1 export.'],
+            ['CISPR 32 / FCC Part 15 EMI Slot Antenna & Shield Can (Ott 2009)', 'Half-wave slot resonance, split-plane return-current detour loop inductance & stitching cap shunting, Schelkunoff barrier SE, and waveguide-below-cutoff aperture leakage SE.'],
+            ['Swiss-Cheese PDN DC IR Drop & Planar Transformer (Dowell 1966)', 'BGA anti-pad porosity & ligament web current crowding, non-uniform via array sharing, exact Dowell AC resistance F_R(Δ, m), winding interleaving (PPPPSSSS/PPSSPPSS/PSPSPSPS), and leakage inductance.'],
           ].map(([title, desc]) => (
             <div key={title} className="smt-card-deep p-3">
               <div className="font-semibold text-[#53d1cc]">{title}</div>

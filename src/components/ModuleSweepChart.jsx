@@ -33,6 +33,8 @@ export const SELF_CHARTED_MODULES = new Set([
   'ext-fiber-weave',
   'ext-hdi-bga',
   'ext-serdes-channel',
+  'ext-emi-slot-shield',
+  'ext-ir-planar-mag',
 ]);
 
 /**
