@@ -69,7 +69,7 @@ export function ExtFiberWeaveTab({ inputs, result, globalOpts, programOpts, onCh
     result.status === 'critical' ? 'red' : result.status === 'warn' ? 'amber' : 'emerald';
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
         <GroupBox title="IPC-4412 Glass Fabric & Pair Geometry" badge={result.glassFamily} className="xl:col-span-6">
           <div className="grid grid-cols-2 gap-2.5">
@@ -211,46 +211,54 @@ export function ExtFiberWeaveTab({ inputs, result, globalOpts, programOpts, onCh
       </div>
 
       {/* Live Recharts Curve: Total Intra-Pair Skew vs Trace Rotation Angle (0°..30°) */}
-      <GroupBox title="Intra-Pair Skew vs Trace Rotation Angle (0° → 30°)" badge={`Glass ${result.glassStyle}`}>
-        <div className="h-[205px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={result.angleSweep} margin={{ top: 8, right: 16, left: -8, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(146,165,185,0.14)" />
-              <XAxis
-                dataKey="angleDeg"
-                type="number"
-                domain={[0, 30]}
-                unit="°"
-                tick={{ fill: '#94a3b8', fontSize: 10 }}
-              />
-              <YAxis unit=" ps" tick={{ fill: '#53d1cc', fontSize: 10 }} />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#10161e', borderColor: 'rgba(146,165,185,0.28)', fontSize: 11 }}
-                labelFormatter={(a) => `Route Angle θ = ${a}°`}
-              />
-              <ReferenceLine
-                y={result.maxSkewPs}
-                stroke="#f43f5e"
-                strokeDasharray="4 3"
-                label={{ value: `Max ${result.maxSkewPs} ps`, fill: '#f43f5e', fontSize: 10, position: 'insideTopRight' }}
-              />
-              <ReferenceLine
-                y={result.targetSkewPs}
-                stroke="#f59e0b"
-                strokeDasharray="3 3"
-                label={{ value: `Target ${result.targetSkewPs} ps`, fill: '#f59e0b', fontSize: 10, position: 'insideBottomRight' }}
-              />
-              <Line type="monotone" dataKey="totalSkewPs" name="Worst Skew (ps)" stroke="#53d1cc" strokeWidth={2.3} dot={false} />
-              <ReferenceDot
-                x={Number(result.angleDeg.toFixed(1))}
-                y={Number(result.totalSkewWorstPs.toFixed(2))}
-                r={5}
-                fill="#ddbb83"
-                stroke="#0b1119"
-                strokeWidth={2}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+      <GroupBox
+        title="Intra-Pair Skew vs Trace Rotation Angle (0° → 30°)"
+        badge={`Glass ${result.glassStyle}`}
+        className="flex-1 min-h-[225px] flex flex-col"
+      >
+        <div className="flex-1 min-h-[165px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
+          <div className="relative flex-1 min-h-[150px] w-full">
+            <div className="absolute inset-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={result.angleSweep} margin={{ top: 8, right: 16, left: -8, bottom: 2 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(146,165,185,0.14)" />
+                  <XAxis
+                    dataKey="angleDeg"
+                    type="number"
+                    domain={[0, 30]}
+                    unit="°"
+                    tick={{ fill: '#94a3b8', fontSize: 10 }}
+                  />
+                  <YAxis unit=" ps" tick={{ fill: '#53d1cc', fontSize: 10 }} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#10161e', borderColor: 'rgba(146,165,185,0.28)', fontSize: 11 }}
+                    labelFormatter={(a) => `Route Angle θ = ${a}°`}
+                  />
+                  <ReferenceLine
+                    y={result.maxSkewPs}
+                    stroke="#f43f5e"
+                    strokeDasharray="4 3"
+                    label={{ value: `Max ${result.maxSkewPs} ps`, fill: '#f43f5e', fontSize: 10, position: 'insideTopRight' }}
+                  />
+                  <ReferenceLine
+                    y={result.targetSkewPs}
+                    stroke="#f59e0b"
+                    strokeDasharray="3 3"
+                    label={{ value: `Target ${result.targetSkewPs} ps`, fill: '#f59e0b', fontSize: 10, position: 'insideBottomRight' }}
+                  />
+                  <Line type="monotone" dataKey="totalSkewPs" name="Worst Skew (ps)" stroke="#53d1cc" strokeWidth={2.3} dot={false} />
+                  <ReferenceDot
+                    x={Number(result.angleDeg.toFixed(1))}
+                    y={Number(result.totalSkewWorstPs.toFixed(2))}
+                    r={5}
+                    fill="#ddbb83"
+                    stroke="#0b1119"
+                    strokeWidth={2}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       </GroupBox>
     </div>
@@ -282,7 +290,7 @@ export function ExtHdiBgaTab({ inputs, result, programOpts, onChange }) {
     result.riskScore >= 65 ? 'red' : result.riskScore >= 38 ? 'amber' : 'emerald';
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       {/* Quick BGA Pitch Selector */}
       <div className="bg-[#0d1520] border border-[rgba(83,209,204,0.25)] rounded-xl p-2 flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] font-mono uppercase text-[#ddbb83] font-bold px-1.5">BGA Pitch Presets:</span>
@@ -406,7 +414,7 @@ export function ExtHdiBgaTab({ inputs, result, programOpts, onChange }) {
           </div>
         </GroupBox>
 
-        <GroupBox title="Fanout Strategy & IPC-WP-023 Audit" badge={result.hdiArchitecture} className="xl:col-span-6">
+        <GroupBox title="Fanout & WP-023 Audit" badge={result.hdiArchitecture} className="xl:col-span-6 h-full flex flex-col">
           <div className="grid grid-cols-2 gap-2">
             <ReadoutField
               label="Microvia Aspect Ratio"
@@ -444,9 +452,30 @@ export function ExtHdiBgaTab({ inputs, result, programOpts, onChange }) {
               label="Rel. Fab Cost / Lam"
               rawText={`${formatNum(result.relativeCostIndex, 2, sep)}× (${result.laminationCycles} lam)`}
             />
+            <ReadoutField
+              label="Routing Channel Gap"
+              rawText={`L1: ${formatNum(result.outerChannelGapMm, 3, sep)} · In: ${formatNum(result.innerChannelGapMm, 3, sep)} mm`}
+            />
+            <ReadoutField
+              label="Z-CTE Reflow Strain"
+              value={result.zStrainPct}
+              decimals={2}
+              unit="%"
+              sep={sep}
+              highlight={result.zStrainPct > 1.0 ? 'amber' : 'teal'}
+            />
+            <ReadoutField
+              label="Signal / Total Balls"
+              rawText={`${result.signalBalls} / ${result.totalBalls} balls`}
+            />
+            <ReadoutField
+              label="IPC-WP-023 Tier"
+              rawText={result.wp023Tier}
+              highlight={riskHighlight}
+            />
           </div>
 
-          <div className="mt-2.5 space-y-1.5 border-t border-[rgba(146,165,185,0.16)] pt-2">
+          <div className="mt-auto space-y-1.5 border-t border-[rgba(146,165,185,0.16)] pt-2">
             {result.warnings.map((w, i) => (
               <div key={i} className="text-[11px] text-slate-300 bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded px-2.5 py-1.5 leading-snug">
                 • {w}
@@ -457,31 +486,49 @@ export function ExtHdiBgaTab({ inputs, result, programOpts, onChange }) {
       </div>
 
       {/* Live Recharts Curve: Stacked vs Staggered WP-023 Risk vs Aspect Ratio */}
-      <GroupBox title="IPC-WP-023 Reflow Fatigue Risk vs Microvia Aspect Ratio (Stacked vs Staggered)">
-        <div className="h-[195px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={result.arReliabilitySweep} margin={{ top: 8, right: 16, left: -10, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(146,165,185,0.14)" />
-              <XAxis dataKey="ar" type="number" domain={[0.4, 1.25]} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-              <YAxis domain={[0, 100]} tick={{ fill: '#53d1cc', fontSize: 10 }} />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#10161e', borderColor: 'rgba(146,165,185,0.28)', fontSize: 11 }}
-                labelFormatter={(a) => `Aspect Ratio = ${a}:1`}
-              />
-              <ReferenceLine x={0.8} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: '0.8:1 Fab Sweet Spot', fill: '#f59e0b', fontSize: 9.5, position: 'insideTopLeft' }} />
-              <ReferenceLine x={1.0} stroke="#f43f5e" strokeDasharray="4 3" label={{ value: '1.0:1 IPC-2226A Max', fill: '#f43f5e', fontSize: 9.5, position: 'insideTopRight' }} />
-              <Line type="monotone" dataKey="stackedRisk" name="Stacked Risk" stroke="#f43f5e" strokeWidth={2.2} dot={false} />
-              <Line type="monotone" dataKey="staggeredRisk" name="Staggered Risk" stroke="#53d1cc" strokeWidth={2.2} dot={false} />
-              <ReferenceDot
-                x={Number(Math.min(1.25, Math.max(0.4, result.aspectRatio)).toFixed(2))}
-                y={Number(result.riskScore.toFixed(1))}
-                r={5}
-                fill="#ddbb83"
-                stroke="#0b1119"
-                strokeWidth={2}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+      <GroupBox
+        title="IPC-WP-023 Reflow Fatigue Risk vs Microvia Aspect Ratio (Stacked vs Staggered)"
+        badge={`Active AR ${formatNum(result.aspectRatio, 2, sep)}:1`}
+        className="flex-1 min-h-[225px] flex flex-col"
+      >
+        <div className="flex-1 min-h-[165px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
+          <div className="relative flex-1 min-h-[150px] w-full">
+            <div className="absolute inset-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={result.arReliabilitySweep} margin={{ top: 10, right: 16, left: -10, bottom: 2 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(146,165,185,0.14)" />
+                  <XAxis dataKey="ar" type="number" domain={[0.4, 1.25]} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                  <YAxis domain={[0, 100]} tick={{ fill: '#53d1cc', fontSize: 10 }} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#10161e', borderColor: 'rgba(146,165,185,0.28)', fontSize: 11 }}
+                    labelFormatter={(a) => `Aspect Ratio = ${a}:1`}
+                  />
+                  <ReferenceLine
+                    x={0.8}
+                    stroke="#f59e0b"
+                    strokeDasharray="3 3"
+                    label={{ value: '0.8:1 Fab Sweet Spot', fill: '#f59e0b', fontSize: 9.5, position: 'insideTopRight', dx: -4 }}
+                  />
+                  <ReferenceLine
+                    x={1.0}
+                    stroke="#f43f5e"
+                    strokeDasharray="4 3"
+                    label={{ value: '1.0:1 IPC-2226A Max', fill: '#f43f5e', fontSize: 9.5, position: 'insideTopLeft', dx: 4 }}
+                  />
+                  <Line type="monotone" dataKey="stackedRisk" name="Stacked Risk" stroke="#f43f5e" strokeWidth={2.2} dot={false} />
+                  <Line type="monotone" dataKey="staggeredRisk" name="Staggered Risk" stroke="#53d1cc" strokeWidth={2.2} dot={false} />
+                  <ReferenceDot
+                    x={Number(Math.min(1.25, Math.max(0.4, result.aspectRatio)).toFixed(2))}
+                    y={Number(result.riskScore.toFixed(1))}
+                    r={5}
+                    fill="#ddbb83"
+                    stroke="#0b1119"
+                    strokeWidth={2}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       </GroupBox>
     </div>
@@ -517,7 +564,7 @@ export function ExtSerdesChannelTab({ inputs, result, globalOpts, programOpts, o
     result.budgetHeadroomDb < 0 ? 'red' : result.budgetHeadroomDb < 2.5 ? 'amber' : 'emerald';
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       {/* Quick Low-Loss Laminate + Touchstone Export Bar */}
       <div className="bg-[#0d1520] border border-[rgba(221,187,131,0.28)] rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
@@ -693,33 +740,41 @@ export function ExtSerdesChannelTab({ inputs, result, globalOpts, programOpts, o
       </div>
 
       {/* Live Recharts Mixed-Mode SDD21 Insertion Loss & SDD11 Return Loss Sweep */}
-      <GroupBox title="Causal Mixed-Mode S-Parameters: SDD21 (IL) & SDD11 (RL) vs Frequency (GHz)">
-        <div className="h-[205px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={result.freqSweep} margin={{ top: 8, right: 16, left: -10, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(146,165,185,0.14)" />
-              <XAxis dataKey="fGhz" type="number" unit=" GHz" tick={{ fill: '#94a3b8', fontSize: 10 }} />
-              <YAxis domain={[-45, 0]} unit=" dB" tick={{ fill: '#53d1cc', fontSize: 10 }} />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#10161e', borderColor: 'rgba(146,165,185,0.28)', fontSize: 11 }}
-                labelFormatter={(f) => `Frequency = ${f} GHz`}
-              />
-              <ReferenceLine
-                x={result.nyquistGhz}
-                stroke="#ddbb83"
-                strokeDasharray="4 3"
-                label={{ value: `Nyquist ${result.nyquistGhz} GHz`, fill: '#ddbb83', fontSize: 10, position: 'insideTopRight' }}
-              />
-              <ReferenceLine
-                y={-result.totalBudgetDb}
-                stroke="#f43f5e"
-                strokeDasharray="3 3"
-                label={{ value: `Budget −${result.totalBudgetDb} dB`, fill: '#f43f5e', fontSize: 10, position: 'insideBottomLeft' }}
-              />
-              <Line type="monotone" dataKey="sdd21Db" name="SDD21 (dB)" stroke="#53d1cc" strokeWidth={2.3} dot={false} />
-              <Line type="monotone" dataKey="sdd11Db" name="SDD11 (dB)" stroke="#f59e0b" strokeWidth={1.8} strokeDasharray="4 2" dot={false} />
-            </LineChart>
-          </ResponsiveContainer>
+      <GroupBox
+        title="Causal Mixed-Mode S-Parameters: SDD21 (IL) & SDD11 (RL) vs Frequency (GHz)"
+        badge={`Nyquist ${result.nyquistGhz} GHz`}
+        className="flex-1 min-h-[225px] flex flex-col"
+      >
+        <div className="flex-1 min-h-[165px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
+          <div className="relative flex-1 min-h-[150px] w-full">
+            <div className="absolute inset-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={result.freqSweep} margin={{ top: 8, right: 16, left: -10, bottom: 2 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(146,165,185,0.14)" />
+                  <XAxis dataKey="fGhz" type="number" unit=" GHz" tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                  <YAxis domain={[-45, 0]} unit=" dB" tick={{ fill: '#53d1cc', fontSize: 10 }} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#10161e', borderColor: 'rgba(146,165,185,0.28)', fontSize: 11 }}
+                    labelFormatter={(f) => `Frequency = ${f} GHz`}
+                  />
+                  <ReferenceLine
+                    x={result.nyquistGhz}
+                    stroke="#ddbb83"
+                    strokeDasharray="4 3"
+                    label={{ value: `Nyquist ${result.nyquistGhz} GHz`, fill: '#ddbb83', fontSize: 10, position: 'insideTopRight' }}
+                  />
+                  <ReferenceLine
+                    y={-result.totalBudgetDb}
+                    stroke="#f43f5e"
+                    strokeDasharray="3 3"
+                    label={{ value: `Budget −${result.totalBudgetDb} dB`, fill: '#f43f5e', fontSize: 10, position: 'insideBottomLeft' }}
+                  />
+                  <Line type="monotone" dataKey="sdd21Db" name="SDD21 (dB)" stroke="#53d1cc" strokeWidth={2.3} dot={false} />
+                  <Line type="monotone" dataKey="sdd11Db" name="SDD11 (dB)" stroke="#f59e0b" strokeWidth={1.8} strokeDasharray="4 2" dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       </GroupBox>
     </div>

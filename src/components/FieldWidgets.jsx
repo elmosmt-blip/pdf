@@ -5,7 +5,7 @@ import { formatNum } from '../engine/units.js';
  * SMTInsider Circuit-Theme GroupBox Container
  */
 export function GroupBox({ title, badge, children, className = '', headerRight = null }) {
-  const stretch = className.includes('flex-1');
+  const stretch = className.includes('flex-1') || className.includes('h-full');
   return (
     <div className={`smt-card p-3.5 ${className}`}>
       {(title || headerRight || badge) && (

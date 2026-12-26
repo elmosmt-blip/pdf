@@ -1238,7 +1238,7 @@ export function ExtIecCreepageTab({ inputs, result, globalOpts, programOpts, onC
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       {/* Quick HV Safety Certification Presets */}
       <GroupBox
         title="IEC 60664-1 / IEC 62368-1 Safety & Isolation Parameters"
@@ -1563,7 +1563,7 @@ export function ExtStencilSpiTab({ inputs, result, globalOpts, programOpts, onCh
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       {/* Component Presets + Core Aperture & Stencil Geometry */}
       <GroupBox
         title="IPC-7525B Aperture Geometry & Stencil Technology"

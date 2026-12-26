@@ -179,10 +179,10 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
       : 'emerald';
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       <StatusBanner status={result.status} text={result.statusText} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
         {/* LEFT COLUMN: Structured Engineering Input GroupBoxes */}
         <div className="xl:col-span-6 flex flex-col gap-3">
           <GroupBox title="Return-Path Split & Slot Antenna" badge="CISPR 32 / FCC">
@@ -367,9 +367,9 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
           </GroupBox>
         </div>
 
-        {/* RIGHT COLUMN: Telemetry Readouts + SIwave Top-Down Diagram + Dual Spectrum */}
-        <div className="xl:col-span-6 flex flex-col gap-3">
-          <GroupBox title="EMC & Shielding Telemetry" badge={`${inputs.evalFreqMhz} MHz`}>
+        {/* RIGHT COLUMN: Telemetry Readouts + SIwave Top-Down Diagram (Matched Height) */}
+        <div className="xl:col-span-6 flex flex-col">
+          <GroupBox title="EMC & Shielding Telemetry" badge={`${inputs.evalFreqMhz} MHz`} className="h-full flex flex-col">
             <div className="grid grid-cols-2 gap-2">
               <ReadoutField
                 label="Effective Shield SE"
@@ -414,40 +414,65 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
             <div className="mt-2.5">
               <ReturnPathSplitDiagram result={result} inputs={inputs} />
             </div>
-          </GroupBox>
-
-          <GroupBox
-            title={
-              chartView === 'cispr'
-                ? 'Radiated Emissions vs CISPR 32 / FCC Limit Mask'
-                : 'Shielding Effectiveness SE(f) vs Cutoff'
-            }
-            headerRight={
-              <div className="flex items-center gap-1 bg-[#080d14] p-0.5 rounded-md border border-[rgba(146,165,185,0.2)]">
-                {[
-                  ['cispr', 'CISPR Mask'],
-                  ['se', 'Shield SE'],
-                ].map(([id, lbl]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setChartView(id)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono transition cursor-pointer ${
-                      chartView === id
-                        ? 'bg-[#53d1cc]/20 text-[#6edcd8] font-bold'
-                        : 'text-[#94a3b8] hover:text-white'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
+            <div className="mt-auto pt-2.5 border-t border-[rgba(146,165,185,0.14)] grid grid-cols-3 gap-2 text-[10.5px] font-mono">
+              <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                <span className="text-[9px] text-[#94a3b8] uppercase">Slot f_λ/2</span>
+                <span className="text-[#ddbb83] font-semibold">
+                  {result.slotResFreqMhz >= 1000
+                    ? `${(result.slotResFreqMhz / 1000).toFixed(2)} GHz`
+                    : `${result.slotResFreqMhz.toFixed(0)} MHz`}
+                </span>
               </div>
-            }
-          >
-            <div className="w-full h-[215px]">
+              <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                <span className="text-[9px] text-[#94a3b8] uppercase">Loop Detour</span>
+                <span className="text-[#53d1cc] font-semibold">+{result.radiationSurgeRawDb.toFixed(1)} dB</span>
+              </div>
+              <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                <span className="text-[9px] text-[#94a3b8] uppercase">Fence λ/20</span>
+                <span className="text-[#edf2f7] font-semibold">{result.maxViaPitchMm.toFixed(1)} mm</span>
+              </div>
+            </div>
+          </GroupBox>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH BOTTOM SPECTRUM / SHIELDING CHART (Zero-Void Flex Stretch) */}
+      <GroupBox
+        title={
+          chartView === 'cispr'
+            ? 'Radiated Emissions vs CISPR 32 / FCC Limit Mask'
+            : 'Shielding Effectiveness SE(f) vs Aperture Cutoff'
+        }
+        badge={chartView === 'cispr' ? `${result.emiStandardLabel}` : `f_eval ${inputs.evalFreqMhz} MHz`}
+        className="flex-1 min-h-[230px] flex flex-col"
+        headerRight={
+          <div className="flex items-center gap-1 bg-[#080d14] p-0.5 rounded-md border border-[rgba(146,165,185,0.2)]">
+            {[
+              ['cispr', 'CISPR Mask'],
+              ['se', 'Shield SE'],
+            ].map(([id, lbl]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setChartView(id)}
+                className={`px-2 py-0.5 rounded text-[10px] font-mono transition cursor-pointer ${
+                  chartView === id
+                    ? 'bg-[#53d1cc]/20 text-[#6edcd8] font-bold'
+                    : 'text-[#94a3b8] hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        <div className="flex-1 min-h-[170px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
+          <div className="relative flex-1 min-h-[155px] w-full">
+            <div className="absolute inset-0">
               <ResponsiveContainer width="100%" height="100%">
                 {chartView === 'cispr' ? (
-                  <LineChart data={result.freqSweep} margin={{ top: 8, right: 14, left: -12, bottom: 2 }}>
+                  <LineChart data={result.freqSweep} margin={{ top: 8, right: 16, left: -10, bottom: 2 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
                     <XAxis
                       dataKey="fMhz"
@@ -486,7 +511,7 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                     />
                   </LineChart>
                 ) : (
-                  <LineChart data={result.freqSweep} margin={{ top: 8, right: 14, left: -12, bottom: 2 }}>
+                  <LineChart data={result.freqSweep} margin={{ top: 8, right: 16, left: -10, bottom: 2 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
                     <XAxis
                       dataKey="fMhz"
@@ -520,9 +545,9 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
                 )}
               </ResponsiveContainer>
             </div>
-          </GroupBox>
+          </div>
         </div>
-      </div>
+      </GroupBox>
     </div>
   );
 }
@@ -789,7 +814,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
   const isPlanar = result.analysisMode === 'Planar Transformer';
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       {/* Crisp Mode Switcher Bar (Drives Both 2D & 3D Scenes) */}
       <div className="smt-card p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 flex-1">
@@ -817,14 +842,14 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
 
       <StatusBanner status={result.status} text={result.statusText} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
         {/* LEFT COLUMN: Clean FieldWidgets Inputs */}
-        <div className="xl:col-span-5 flex flex-col gap-3">
+        <div className="xl:col-span-5 flex flex-col">
           {!isPlanar ? (
-            <GroupBox title="Power Plane & BGA Perforation" badge="DC PDN">
+            <GroupBox title="Power Plane & BGA Matrix" badge="DC PDN" className="h-full">
               <div className="grid grid-cols-2 gap-2.5">
                 <NumField
-                  label="Rail Voltage (V_rail)"
+                  label="Rail Voltage"
                   value={inputs.railVoltageV}
                   onChange={setVal('railVoltageV')}
                   unit="V"
@@ -833,7 +858,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={0.1}
                 />
                 <NumField
-                  label="Max IR Drop Budget"
+                  label="Max IR Budget"
                   value={inputs.maxIrDropPct}
                   onChange={setVal('maxIrDropPct')}
                   unit="%"
@@ -842,7 +867,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={0.5}
                 />
                 <NumField
-                  label="Load Current (I_DC)"
+                  label="Load Current"
                   value={inputs.loadCurrentAmps}
                   onChange={setVal('loadCurrentAmps')}
                   unit="A"
@@ -851,7 +876,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={1}
                 />
                 <NumField
-                  label="Perforated Path Frac."
+                  label="Perforated Span"
                   value={inputs.perforatedFracPct}
                   onChange={setVal('perforatedFracPct')}
                   unit="%"
@@ -878,7 +903,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={1}
                 />
                 <NumField
-                  label="Plane Copper Weight"
+                  label="Copper Weight"
                   value={inputs.planeCopperOz}
                   onChange={setVal('planeCopperOz')}
                   unit="oz"
@@ -887,7 +912,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={0.5}
                 />
                 <NumField
-                  label="Parallel Power Planes"
+                  label="Parallel Planes"
                   value={inputs.parallelPlanes}
                   onChange={setVal('parallelPlanes')}
                   unit="N"
@@ -905,7 +930,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={0.05}
                 />
                 <NumField
-                  label="Anti-Pad Void Diam."
+                  label="Anti-Pad Void Ø"
                   value={inputs.antipadDiamMm}
                   onChange={setVal('antipadDiamMm')}
                   unit="mm"
@@ -914,7 +939,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={0.05}
                 />
                 <NumField
-                  label="Power Via Count"
+                  label="Power Vias"
                   value={inputs.powerViaCount}
                   onChange={setVal('powerViaCount')}
                   unit="vias"
@@ -923,7 +948,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={1}
                 />
                 <NumField
-                  label="Via Drill Diameter"
+                  label="Via Drill Ø"
                   value={inputs.viaDrillMm}
                   onChange={setVal('viaDrillMm')}
                   unit="mm"
@@ -932,7 +957,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={0.05}
                 />
                 <NumField
-                  label="Via Barrel Plating"
+                  label="Barrel Plating"
                   value={inputs.viaPlatingUm}
                   onChange={setVal('viaPlatingUm')}
                   unit="µm"
@@ -941,7 +966,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                   step={5}
                 />
                 <NumField
-                  label="Via Barrel Length"
+                  label="Barrel Length"
                   value={inputs.viaLengthMm}
                   onChange={setVal('viaLengthMm')}
                   unit="mm"
@@ -952,7 +977,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
               </div>
             </GroupBox>
           ) : (
-            <GroupBox title="Planar Transformer / Qi Winding" badge="Dowell 1966">
+            <GroupBox title="Planar Winding & Ferrite" badge="Dowell 1966" className="h-full">
               <div className="grid grid-cols-2 gap-2.5">
                 <SelectField
                   label="Interleaving Topology"
@@ -1056,159 +1081,202 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
           )}
         </div>
 
-        {/* RIGHT COLUMN: Telemetry Readouts + Sigrity/MMF Visual + Sensitivity Chart */}
-        <div className="xl:col-span-7 flex flex-col gap-3">
+        {/* RIGHT COLUMN: Telemetry Readouts + Sigrity/MMF Visual (Height-Matched to Left Column) */}
+        <div className="xl:col-span-7 flex flex-col">
           {!isPlanar ? (
-            <>
-              <GroupBox title="PDN DC IR Drop & Via Crowding Telemetry" badge={`${result.tempC.toFixed(0)}°C Cu`}>
-                <div className="grid grid-cols-3 gap-2">
-                  <ReadoutField
-                    label="Total DC IR Drop"
-                    value={`${result.irDropMv.toFixed(1)} mV`}
-                    highlight={statusBadgeTone(result.status)}
-                    hint={`${result.irDropPct.toFixed(2)}% of ${result.railVoltageV} V`}
-                  />
-                  <ReadoutField
-                    label="Swiss-Cheese Penalty"
-                    value={`${result.swissCheesePenalty.toFixed(2)}×`}
-                    highlight={result.swissCheesePenalty > 2.2 ? 'amber' : 'teal'}
-                    hint={`Web ${result.ligamentWebMm.toFixed(2)} mm`}
-                  />
-                  <ReadoutField
-                    label="Peak Via Current"
-                    value={`${result.peakViaCurrentA.toFixed(2)} A`}
-                    highlight={result.peakViaCurrentA > 2.2 ? 'red' : 'emerald'}
-                    hint={`Crowd ${result.crowdingRatio.toFixed(2)}×`}
-                  />
-                  <ReadoutField
-                    label="Total PDN R_DC"
-                    value={`${result.rTotalPdnMohm.toFixed(2)} mΩ`}
-                    hint={`Pl ${result.rPlaneMohm.toFixed(2)} + Via ${result.rViaArrayMohm.toFixed(2)}`}
-                  />
-                  <ReadoutField
-                    label="Web Current Density"
-                    value={`${result.webCurrentDensityAMm2.toFixed(1)}`}
-                    unit="A/mm²"
-                    highlight={result.webCurrentDensityAMm2 > 45 ? 'red' : 'teal'}
-                  />
-                  <ReadoutField
-                    label="Joule Heat / Sheet R"
-                    value={`${result.jouleLossW.toFixed(2)} W`}
-                    hint={`${result.rSheetMohmSq.toFixed(2)} mΩ/sq`}
-                  />
-                </div>
+            <GroupBox title="DC IR Drop & Via Crowding" badge={`${result.tempC.toFixed(0)}°C Cu`} className="h-full flex flex-col">
+              <div className="grid grid-cols-3 gap-2">
+                <ReadoutField
+                  label="Total DC IR Drop"
+                  value={`${result.irDropMv.toFixed(1)} mV`}
+                  highlight={statusBadgeTone(result.status)}
+                />
+                <ReadoutField
+                  label="Swiss-Cheese Factor"
+                  value={`${result.swissCheesePenalty.toFixed(2)}×`}
+                  highlight={result.swissCheesePenalty > 2.2 ? 'amber' : 'teal'}
+                />
+                <ReadoutField
+                  label="Peak Via Current"
+                  value={`${result.peakViaCurrentA.toFixed(2)} A`}
+                  highlight={result.peakViaCurrentA > 2.2 ? 'red' : 'emerald'}
+                />
+                <ReadoutField
+                  label="Total PDN R_DC"
+                  value={`${result.rTotalPdnMohm.toFixed(2)} mΩ`}
+                />
+                <ReadoutField
+                  label="Web Current J_max"
+                  value={`${result.webCurrentDensityAMm2.toFixed(1)}`}
+                  unit="A/mm²"
+                  highlight={result.webCurrentDensityAMm2 > 45 ? 'red' : 'teal'}
+                />
+                <ReadoutField
+                  label="Joule Heat Loss"
+                  value={`${result.jouleLossW.toFixed(2)} W`}
+                />
+              </div>
 
-                <div className="mt-2.5">
-                  <SwissCheesePlaneHeatmap result={result} />
-                </div>
-              </GroupBox>
+              <div className="mt-2.5">
+                <SwissCheesePlaneHeatmap result={result} />
+              </div>
 
-              <GroupBox title="IR Drop vs BGA Anti-Pad Diameter (Swiss-Cheese Knee)">
-                <div className="w-full h-[195px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={result.irSweep} margin={{ top: 8, right: 16, left: -8, bottom: 2 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
-                      <XAxis dataKey="antipadMm" tick={{ fontSize: 10, fill: '#94a3b8' }} unit="mm" />
-                      <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" mV" />
-                      <Tooltip
-                        contentStyle={{ background: '#0b1119', border: '1px solid rgba(146,165,185,0.28)', fontSize: '11px' }}
-                      />
-                      <Legend wrapperStyle={{ fontSize: '10.5px' }} />
-                      <Line
-                        type="monotone"
-                        dataKey="irDropMv"
-                        name="DC IR Drop (mV)"
-                        stroke="#f59e0b"
-                        strokeWidth={2.4}
-                        dot={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="budgetMv"
-                        name="Rail Drop Budget (mV)"
-                        stroke="#f44336"
-                        strokeWidth={1.6}
-                        strokeDasharray="4 4"
-                        dot={false}
-                      />
-                      <ReferenceDot
-                        x={Number(result.antipadDiamMm.toFixed(3))}
-                        y={Number(result.irDropMv.toFixed(2))}
-                        r={5}
-                        fill="#53d1cc"
-                        stroke="#0b1119"
-                        strokeWidth={1.5}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+              <div className="mt-auto pt-2.5 border-t border-[rgba(146,165,185,0.14)] grid grid-cols-4 gap-1.5 text-[10px] font-mono">
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Plane R</span>
+                  <span className="text-[#edf2f7] font-semibold">{result.rPlaneMohm.toFixed(2)} mΩ</span>
                 </div>
-              </GroupBox>
-            </>
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Via Bank R</span>
+                  <span className="text-[#53d1cc] font-semibold">{result.rViaArrayMohm.toFixed(2)} mΩ</span>
+                </div>
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Web Width</span>
+                  <span className="text-[#ddbb83] font-semibold">{result.ligamentWebMm.toFixed(2)} mm</span>
+                </div>
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Crowding</span>
+                  <span className="text-[#f6c343] font-semibold">{result.crowdingRatio.toFixed(2)}×</span>
+                </div>
+              </div>
+            </GroupBox>
           ) : (
-            <>
-              <GroupBox title="Dowell AC Loss & Magnetic Coupling Telemetry" badge={`m = ${result.mActive}`}>
-                <div className="grid grid-cols-3 gap-2">
-                  <ReadoutField
-                    label="Dowell F_R (R_ac/R_dc)"
-                    value={`${result.frActive.toFixed(2)}×`}
-                    highlight={statusBadgeTone(result.status)}
-                    hint={`Δ = ${result.deltaRatio.toFixed(2)} (h/δ)`}
-                  />
-                  <ReadoutField
-                    label="Leakage L_lk / k"
-                    value={`${result.lLeakNh.toFixed(1)} nH`}
-                    highlight="teal"
-                    hint={`k = ${result.couplingK.toFixed(4)}`}
-                  />
-                  <ReadoutField
-                    label="AC Copper Loss"
-                    value={`${result.windingLossW.toFixed(2)} W`}
-                    highlight={result.windingLossW > 5 ? 'amber' : 'emerald'}
-                    hint={`R_ac ${result.rAcWindingMohm.toFixed(1)} mΩ`}
-                  />
-                  <ReadoutField
-                    label="Sep / Half / Full F_R"
-                    value={`${result.frSeparated.toFixed(1)} / ${result.frHalf.toFixed(1)} / ${result.frFull.toFixed(1)}×`}
-                  />
-                  <ReadoutField
-                    label="Magnetizing L_m"
-                    value={`${result.lmUh.toFixed(1)} µH`}
-                    hint={`${result.totalTurns} total turns`}
-                  />
-                  <ReadoutField
-                    label="Parasitic C_ps / δ"
-                    value={`${result.cPsPf.toFixed(0)} pF`}
-                    hint={`δ = ${result.skinDepthUm.toFixed(0)} µm`}
-                  />
-                </div>
+            <GroupBox title="Dowell AC Loss & Magnetic MMF" badge={`m = ${result.mActive}`} className="h-full flex flex-col">
+              <div className="grid grid-cols-3 gap-2">
+                <ReadoutField
+                  label="Dowell F_R (R_ac/R_dc)"
+                  value={`${result.frActive.toFixed(2)}×`}
+                  highlight={statusBadgeTone(result.status)}
+                />
+                <ReadoutField
+                  label="Leakage Inductance"
+                  value={`${result.lLeakNh.toFixed(1)} nH`}
+                  highlight="teal"
+                />
+                <ReadoutField
+                  label="AC Copper Loss"
+                  value={`${result.windingLossW.toFixed(2)} W`}
+                  highlight={result.windingLossW > 5 ? 'amber' : 'emerald'}
+                />
+                <ReadoutField
+                  label="Sep / Half / Full F_R"
+                  value={`${result.frSeparated.toFixed(1)} / ${result.frHalf.toFixed(1)} / ${result.frFull.toFixed(1)}×`}
+                />
+                <ReadoutField
+                  label="Magnetizing L_m"
+                  value={`${result.lmUh.toFixed(1)} µH`}
+                />
+                <ReadoutField
+                  label="Parasitic C_ps"
+                  value={`${result.cPsPf.toFixed(0)} pF`}
+                />
+              </div>
 
-                <div className="mt-2.5">
-                  <PlanarMmfDiagram result={result} />
-                </div>
-              </GroupBox>
+              <div className="mt-2.5">
+                <PlanarMmfDiagram result={result} />
+              </div>
 
-              <GroupBox title="Dowell AC Resistance Factor F_R vs Switching Frequency">
-                <div className="w-full h-[195px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={result.dowellSweep} margin={{ top: 8, right: 16, left: -12, bottom: 2 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
-                      <XAxis dataKey="fKhz" tick={{ fontSize: 10, fill: '#94a3b8' }} unit="k" />
-                      <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit="×" />
-                      <Tooltip
-                        contentStyle={{ background: '#0b1119', border: '1px solid rgba(146,165,185,0.28)', fontSize: '11px' }}
-                      />
-                      <Legend wrapperStyle={{ fontSize: '10.5px' }} />
-                      <Line type="monotone" dataKey="frSeparated" name="Separated (PPPPSSSS)" stroke="#f87171" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="frHalf" name="Half (PPSSPPSS)" stroke="#f59e0b" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="frFull" name="Interleaved (PSPSPSPS)" stroke="#4ade80" strokeWidth={2.4} dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
+              <div className="mt-auto pt-2.5 border-t border-[rgba(146,165,185,0.14)] grid grid-cols-4 gap-1.5 text-[10px] font-mono">
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Skin δ</span>
+                  <span className="text-[#53d1cc] font-semibold">{result.skinDepthUm.toFixed(0)} µm</span>
                 </div>
-              </GroupBox>
-            </>
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Ratio Δ=h/δ</span>
+                  <span className="text-[#ddbb83] font-semibold">{result.deltaRatio.toFixed(2)}</span>
+                </div>
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Coupling k</span>
+                  <span className="text-[#4ade80] font-semibold">{result.couplingK.toFixed(4)}</span>
+                </div>
+                <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+                  <span className="text-[8.5px] text-[#94a3b8] uppercase">Peak MMF</span>
+                  <span className="text-[#edf2f7] font-semibold">{result.peakMmfUnits} NI</span>
+                </div>
+              </div>
+            </GroupBox>
           )}
         </div>
       </div>
+
+      {/* FULL-WIDTH BOTTOM SENSITIVITY CHART (Zero-Void Flex Stretch) */}
+      {!isPlanar ? (
+        <GroupBox
+          title="IR Drop vs BGA Anti-Pad Diameter (Swiss-Cheese Knee)"
+          badge={`Active Ø ${result.antipadDiamMm.toFixed(2)} mm · Budget ${(result.railVoltageV * result.maxIrDropPct * 10).toFixed(0)} mV`}
+          className="flex-1 min-h-[225px] flex flex-col"
+        >
+          <div className="flex-1 min-h-[165px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
+            <div className="relative flex-1 min-h-[150px] w-full">
+              <div className="absolute inset-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={result.irSweep} margin={{ top: 8, right: 16, left: -8, bottom: 2 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
+                    <XAxis dataKey="antipadMm" tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" mm" />
+                    <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" mV" />
+                    <Tooltip
+                      contentStyle={{ background: '#0b1119', border: '1px solid rgba(146,165,185,0.28)', fontSize: '11px' }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '10.5px' }} />
+                    <Line
+                      type="monotone"
+                      dataKey="irDropMv"
+                      name="DC IR Drop (mV)"
+                      stroke="#f59e0b"
+                      strokeWidth={2.4}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="budgetMv"
+                      name="Rail Drop Budget (mV)"
+                      stroke="#f44336"
+                      strokeWidth={1.6}
+                      strokeDasharray="4 4"
+                      dot={false}
+                    />
+                    <ReferenceDot
+                      x={Number(result.antipadDiamMm.toFixed(3))}
+                      y={Number(result.irDropMv.toFixed(2))}
+                      r={5}
+                      fill="#53d1cc"
+                      stroke="#0b1119"
+                      strokeWidth={1.5}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </GroupBox>
+      ) : (
+        <GroupBox
+          title="Dowell AC Resistance Factor F_R vs Switching Frequency"
+          badge={`Active ${inputs.switchingFreqKhz} kHz · ${result.windingSeq?.join('') || 'PSPSPSPS'}`}
+          className="flex-1 min-h-[225px] flex flex-col"
+        >
+          <div className="flex-1 min-h-[165px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 flex flex-col">
+            <div className="relative flex-1 min-h-[150px] w-full">
+              <div className="absolute inset-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={result.dowellSweep} margin={{ top: 8, right: 16, left: -10, bottom: 2 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
+                    <XAxis dataKey="fKhz" tick={{ fontSize: 10, fill: '#94a3b8' }} unit=" kHz" />
+                    <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} unit="×" />
+                    <Tooltip
+                      contentStyle={{ background: '#0b1119', border: '1px solid rgba(146,165,185,0.28)', fontSize: '11px' }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '10.5px' }} />
+                    <Line type="monotone" dataKey="frSeparated" name="Separated (PPPPSSSS)" stroke="#f87171" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="frHalf" name="Half (PPSSPPSS)" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="frFull" name="Interleaved (PSPSPSPS)" stroke="#4ade80" strokeWidth={2.4} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </GroupBox>
+      )}
     </div>
   );
 }

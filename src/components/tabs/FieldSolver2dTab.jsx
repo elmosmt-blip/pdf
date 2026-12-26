@@ -60,7 +60,7 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
   const peakE = Math.max(1e-4, result.peakEFieldVPerMil || 0.2);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex-1 flex flex-col gap-3">
       <div
         className={`rounded-lg border px-3 py-2 flex items-center gap-2 text-[11.5px] font-mono ${
           result.status === 'warn'
@@ -76,10 +76,10 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
         <span className="font-semibold">{result.statusText}</span>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
         {/* LEFT COLUMN: Geometry & Dielectric Setup */}
-        <div className="xl:col-span-5 flex flex-col gap-3">
-          <GroupBox title="2D Cross-Section Geometry" badge="∇·(ε∇V) = 0">
+        <div className="xl:col-span-5 flex flex-col">
+          <GroupBox title="2D Cross-Section Geometry" badge="∇·(ε∇V) = 0" className="h-full">
             <div className="grid grid-cols-2 gap-2.5">
               <SelectField
                 label="Cross-Section Topology"
@@ -224,9 +224,9 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
           </GroupBox>
         </div>
 
-        {/* RIGHT COLUMN: Solved RLGC + Interactive Ansys Q2D Heatmap / Equipotential Visualizer */}
-        <div className="xl:col-span-7 flex flex-col gap-3">
-          <GroupBox title="Solved Impedance & RLGC Matrix" badge={`${result.totalIterations} SOR iters`}>
+        {/* RIGHT COLUMN: Solved RLGC + Solver Notes (Height-Matched to Left Column) */}
+        <div className="xl:col-span-7 flex flex-col">
+          <GroupBox title="Solved Impedance & RLGC Matrix" badge={`${result.totalIterations} SOR iters`} className="h-full flex flex-col">
             <div className="grid grid-cols-3 gap-2">
               <ReadoutField
                 label={result.isDiff ? 'Solved Z_diff' : 'Solved Z0 (2D PDE)'}
@@ -267,79 +267,11 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
                     ? `${(result.kC * 100).toFixed(1)}% / ${(result.kL * 100).toFixed(1)}%`
                     : `${result.gridNx} × ${result.gridNy}`
                 }
-                hint={result.isDiff ? `Skew ${result.modalSkewPsPerIn.toFixed(2)} ps/in` : 'Finite-Volume'}
               />
-            </div>
-          </GroupBox>
-
-          <GroupBox
-            title={
-              plotMode === 'efield'
-                ? '2D Cross-Section Electric Field |E(x,y)| Heatmap'
-                : '2D Equipotential Voltage Field V(x,y) Map'
-            }
-            headerRight={
-              <div className="flex items-center gap-1 bg-[#080d14] p-0.5 rounded-md border border-[rgba(146,165,185,0.2)]">
-                {[
-                  ['efield', '|E(x,y)| Field'],
-                  ['voltage', 'Potential V(x,y)'],
-                ].map(([id, lbl]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setPlotMode(id)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono transition cursor-pointer ${
-                      plotMode === id
-                        ? 'bg-[#53d1cc]/20 text-[#6edcd8] font-bold'
-                        : 'text-[#94a3b8] hover:text-white'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-            }
-          >
-            <div className="bg-[#080d14] rounded-lg border border-[rgba(146,165,185,0.2)] p-2">
-              <svg
-                viewBox={`0 0 ${mapW} ${mapH}`}
-                className="w-full h-[215px] block rounded"
-                preserveAspectRatio="none"
-              >
-                {rows.map((rowArr, j) => {
-                  const svgY = mapH - 1 - j;
-                  return rowArr.map((cell, i) => {
-                    let fill;
-                    if (cell.t === 2) fill = '#f59e0b';
-                    else if (cell.t === 3) fill = '#38bdf8';
-                    else if (cell.t === 1) fill = '#b87333';
-                    else if (plotMode === 'voltage') {
-                      // Highlight crisp equipotential contour bands at 0.2, 0.4, 0.6, 0.8 V!
-                      const av = Math.abs(cell.v);
-                      const onContour =
-                        Math.abs(av - 0.2) < 0.022 ||
-                        Math.abs(av - 0.4) < 0.022 ||
-                        Math.abs(av - 0.6) < 0.022 ||
-                        Math.abs(av - 0.8) < 0.022;
-                      fill = onContour ? 'rgba(255,255,255,0.72)' : voltageCssColor(cell.v);
-                    } else {
-                      fill = heatCssColor(Math.pow(Math.min(1, cell.e / (peakE * 0.85)), 0.55));
-                    }
-                    return <rect key={`${j}-${i}`} x={i} y={svgY} width="1.05" height="1.05" fill={fill} />;
-                  });
-                })}
-              </svg>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#94a3b8] mt-1.5">
-                <span>{plotMode === 'efield' ? '0 V/mil (Low E)' : '−1.0 V (Sig B)'}</span>
-                <span>■ Gold/Cyan = Signal Trace · Brown = GND Plane</span>
-                <span className="text-[#ddbb83]">
-                  {plotMode === 'efield' ? `Peak ${peakE.toFixed(3)} V/mil` : '+1.0 V (Sig A) · White = Equipotentials'}
-                </span>
-              </div>
             </div>
 
             {result.notes?.length > 0 && (
-              <div className="mt-2.5 flex flex-col gap-1.5">
+              <div className="mt-auto pt-2.5 border-t border-[rgba(146,165,185,0.14)] flex flex-col gap-1.5">
                 {result.notes.map((n, i) => (
                   <div
                     key={i}
@@ -353,6 +285,77 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
           </GroupBox>
         </div>
       </div>
+
+      {/* FULL-WIDTH BOTTOM 2D FIELD MAP (Zero-Void Flex Stretch) */}
+      <GroupBox
+        title={
+          plotMode === 'efield'
+            ? '2D Cross-Section Electric Field |E(x,y)| Heatmap'
+            : '2D Equipotential Voltage Field V(x,y) Map'
+        }
+        badge={`${result.gridNx}×${result.gridNy} FVM`}
+        className="flex-1 min-h-[245px] flex flex-col"
+        headerRight={
+          <div className="flex items-center gap-1 bg-[#080d14] p-0.5 rounded-md border border-[rgba(146,165,185,0.2)]">
+            {[
+              ['efield', '|E(x,y)| Field'],
+              ['voltage', 'Potential V(x,y)'],
+            ].map(([id, lbl]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPlotMode(id)}
+                className={`px-2 py-0.5 rounded text-[10px] font-mono transition cursor-pointer ${
+                  plotMode === id
+                    ? 'bg-[#53d1cc]/20 text-[#6edcd8] font-bold'
+                    : 'text-[#94a3b8] hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        <div className="flex-1 min-h-[185px] bg-[#080d14] rounded-lg border border-[rgba(146,165,185,0.2)] p-2 flex flex-col">
+          <div className="relative flex-1 min-h-[155px] w-full">
+            <svg
+              viewBox={`0 0 ${mapW} ${mapH}`}
+              className="absolute inset-0 w-full h-full block rounded"
+              preserveAspectRatio="none"
+            >
+              {rows.map((rowArr, j) => {
+                const svgY = mapH - 1 - j;
+                return rowArr.map((cell, i) => {
+                  let fill;
+                  if (cell.t === 2) fill = '#f59e0b';
+                  else if (cell.t === 3) fill = '#38bdf8';
+                  else if (cell.t === 1) fill = '#b87333';
+                  else if (plotMode === 'voltage') {
+                    const av = Math.abs(cell.v);
+                    const onContour =
+                      Math.abs(av - 0.2) < 0.022 ||
+                      Math.abs(av - 0.4) < 0.022 ||
+                      Math.abs(av - 0.6) < 0.022 ||
+                      Math.abs(av - 0.8) < 0.022;
+                    fill = onContour ? 'rgba(255,255,255,0.72)' : voltageCssColor(cell.v);
+                  } else {
+                    fill = heatCssColor(Math.pow(Math.min(1, cell.e / (peakE * 0.85)), 0.55));
+                  }
+                  return <rect key={`${j}-${i}`} x={i} y={svgY} width="1.05" height="1.05" fill={fill} />;
+                });
+              })}
+            </svg>
+          </div>
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#94a3b8] mt-1.5">
+            <span>{plotMode === 'efield' ? '0 V/mil (Low E)' : '−1.0 V (Sig B)'}</span>
+            <span>■ Gold/Cyan = Signal Trace · Brown = GND Plane</span>
+            <span className="text-[#ddbb83]">
+              {plotMode === 'efield' ? `Peak ${peakE.toFixed(3)} V/mil` : '+1.0 V (Sig A) · White = Equipotentials'}
+            </span>
+          </div>
+        </div>
+      </GroupBox>
     </div>
   );
 }

@@ -58,6 +58,12 @@ export default function OptionsSidebar({
 
   const dtF = deltaCToDeltaF(globalOpts.tempRiseC);
   const taF = cToF(globalOpts.ambientTempC);
+  const opTempC = (Number(globalOpts.ambientTempC) || 22) + (Number(globalOpts.tempRiseC) || 20);
+  const erSafe = Math.max(1, Number(globalOpts.er) || 4.6);
+  const rhoCuUohmCm = 1.7241 * (1 + 0.00393 * (opTempC - 20));
+  const skin1GhzUm = Math.sqrt((rhoCuUohmCm * 1e-8) / (Math.PI * 1e9 * 4 * Math.PI * 1e-7)) * 1e6;
+  const lambdaG1GhzMm = 299.792 / Math.sqrt(erSafe);
+  const etaMatOhm = 376.73 / Math.sqrt(erSafe);
 
   const relTone = kpiSummary?.release?.tone;
   const relDot =
@@ -445,12 +451,52 @@ export default function OptionsSidebar({
           <div className="flex items-center justify-between border-b border-[rgba(146,165,185,0.1)] pb-1">
             <span className="text-[#94a3b8]">Phase Vel (vp)</span>
             <span className="text-[#edf2f7]">
-              {formatNum(299.792 / Math.sqrt(Math.max(1, globalOpts.er)), 1, sep)} mm/ns
+              {formatNum(299.792 / Math.sqrt(erSafe), 1, sep)} mm/ns
             </span>
           </div>
+          <div className="flex flex-col gap-0.5 pt-0.5">
+            <span className="text-[9.5px] uppercase tracking-wider text-[#94a3b8]">Reference Standard</span>
+            <span className="text-[#ddbb83] text-[10.5px] leading-snug break-words">
+              {activeModule?.standard}
+            </span>
+          </div>
+        </div>
+
+        {/* Bottom-Docked Physical Constants & Solver Basis (Eliminates Rail Void) */}
+        <div className="mt-auto pt-2.5 border-t border-[rgba(146,165,185,0.14)] flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[#94a3b8]">Reference Std</span>
-            <span className="text-[#ddbb83] truncate max-w-[138px]">{activeModule?.standard}</span>
+            <span className="text-[9.5px] font-mono uppercase tracking-wider text-[#94a3b8]">
+              EM &amp; Copper Basis ({opTempC}°C)
+            </span>
+            <span className="text-[9px] font-mono text-[#53d1cc] uppercase">
+              {activeModule?.group || 'PCB'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 font-mono">
+            <div className="bg-[#111820] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+              <span className="text-[8.5px] text-[#94a3b8] uppercase">ρ_Cu(T_op)</span>
+              <span className="text-[10.5px] text-[#edf2f7] font-semibold">
+                {formatNum(rhoCuUohmCm, 2, sep)} µΩ·cm
+              </span>
+            </div>
+            <div className="bg-[#111820] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+              <span className="text-[8.5px] text-[#94a3b8] uppercase">δ_Cu @ 1 GHz</span>
+              <span className="text-[10.5px] text-[#53d1cc] font-semibold">
+                {formatNum(skin1GhzUm, 2, sep)} µm
+              </span>
+            </div>
+            <div className="bg-[#111820] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+              <span className="text-[8.5px] text-[#94a3b8] uppercase">λ_g @ 1 GHz</span>
+              <span className="text-[10.5px] text-[#ddbb83] font-semibold">
+                {formatNum(lambdaG1GhzMm, 1, sep)} mm
+              </span>
+            </div>
+            <div className="bg-[#111820] border border-[rgba(146,165,185,0.14)] rounded px-2 py-1 flex flex-col">
+              <span className="text-[8.5px] text-[#94a3b8] uppercase">η(εr) Wave Z</span>
+              <span className="text-[10.5px] text-[#edf2f7] font-semibold">
+                {formatNum(etaMatOhm, 1, sep)} Ω
+              </span>
+            </div>
           </div>
         </div>
       </div>
