@@ -11,6 +11,9 @@ import { buildExtDfmMaskRingScene } from './scenes/ext_dfm_mask_ring.js';
 import { buildExtLossRoughnessScene } from './scenes/ext_loss_roughness.js';
 import { buildExtIecCreepageScene } from './scenes/ext_iec_creepage.js';
 import { buildExtStencilSpiScene } from './scenes/ext_stencil_spi.js';
+import { buildExtFiberWeaveScene } from './scenes/ext_fiber_weave.js';
+import { buildExtHdiBgaScene } from './scenes/ext_hdi_bga.js';
+import { buildExtSerdesChannelScene } from './scenes/ext_serdes_channel.js';
 import { buildPpmXtalScene } from './scenes/ppm_xtal_scene.js';
 import { buildXlXcScene } from './scenes/xl_xc_scene.js';
 import { buildOhmsLawScene } from './scenes/ohms_law_scene.js';
@@ -1254,6 +1257,9 @@ export class SceneManager {
       'ext-loss-roughness': () => buildExtLossRoughnessScene(extCtx, inputs, result, globalOpts),
       'ext-iec-creepage': () => buildExtIecCreepageScene(extCtx, inputs, result, globalOpts),
       'ext-stencil-spi': () => buildExtStencilSpiScene(extCtx, inputs, result, globalOpts),
+      'ext-fiber-weave': () => buildExtFiberWeaveScene(extCtx, inputs, result, globalOpts),
+      'ext-hdi-bga': () => buildExtHdiBgaScene(extCtx, inputs, result, globalOpts),
+      'ext-serdes-channel': () => buildExtSerdesChannelScene(extCtx, inputs, result, globalOpts),
     };
 
     const fn = builders[sceneKey] || builders['via-properties'];

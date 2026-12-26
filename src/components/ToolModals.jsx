@@ -1031,6 +1031,9 @@ export default function ToolModals({
             ['Hammerstad-Bekkedahl & Huray Roughness Loss', 'Skin depth δ(f), smooth + copper roughness factor K_rough(f), dielectric loss α_diel in dB/in & dB/m synced across 2D spectrum and 3D viewport.'],
             ['IEC 60664-1:2020 & IEC 62368-1 HV Creepage & Slots', 'Tables F.1/F.2/F.4/F.5/F.8/A.2 & Table 10 impulse clearance, altitude derating (2–10 km), CTI material groups, PD slot width X, and air slot/barrier creepage routing.'],
             ['IPC-7525B / J-STD-005 / IPC-7095D SMT Stencil & 3D SPI', 'Area Ratio & Aspect Ratio release limits, J-STD-005 5-ball powder screening, SPI Transfer Efficiency & CoV, QFN window-pane voiding, and step-down keepout K1/K2.'],
+            ['IPC-4412C Fiber Weave Skew (FWE)', 'Standard, Spread-Glass & Low-Dk NE-Glass bundle pitches, half-pitch resonance detector, DSE exceedance probability, and optimal trace rotation / zig-zag synthesis.'],
+            ['IPC-2226A / IPC-6012E / IPC-WP-023 HDI Microvia & BGA', 'Fine-pitch BGA (0.35–1.0 mm) dogbone vs VIPPO fanout, escape signal layers, microvia aspect ratio (≤ 0.8/1.0:1), and staggered vs stacked reflow Z-CTE weak-interface risk.'],
+            ['Djordjevic-Sarkar Causal SerDes & Touchstone (.s2p/.s4p)', 'Kramers-Kronig wideband causal Dk(f)/tanδ(f), PCIe Gen3–6 / 100G 802.3ck / USB4 Nyquist loss budgets, RLGC(f), mixed-mode SDD21/SDD11, and passive Touchstone v1.1 export.'],
           ].map(([title, desc]) => (
             <div key={title} className="smt-card-deep p-3">
               <div className="font-semibold text-[#53d1cc]">{title}</div>

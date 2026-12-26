@@ -85,12 +85,39 @@ export {
   EXT_STENCIL_SPI_SCHEMA,
 } from './ext_stencil_spi.js';
 
+export {
+  calcExtFiberWeave,
+  GLASS_WEAVE_STYLES,
+  FWE_PROTOCOL_PRESETS,
+  EXT_FIBER_WEAVE_SCHEMA,
+} from './ext_fiber_weave.js';
+
+export {
+  calcExtHdiBga,
+  BGA_PITCH_PRESETS,
+  HDI_STRUCTURES,
+  EXT_HDI_BGA_SCHEMA,
+} from './ext_hdi_bga.js';
+
+export {
+  calcExtSerdesChannel,
+  evalDjordjevicSarkar,
+  exportTouchstoneS2p,
+  exportTouchstoneS4p,
+  SERDES_PROTOCOL_PRESETS,
+  LAMINATE_LOSS_PRESETS,
+  EXT_SERDES_CHANNEL_SCHEMA,
+} from './ext_serdes_channel.js';
+
 import { EXT_STACKUP_PLANNER_SCHEMA } from './ext_stackup_planner.js';
 import { EXT_VIA_STITCHING_SCHEMA } from './ext_via_stitching.js';
 import { EXT_DFM_MASK_RING_SCHEMA } from './ext_dfm_mask_ring.js';
 import { EXT_LOSS_ROUGHNESS_SCHEMA } from './ext_loss_roughness.js';
 import { EXT_IEC_CREEPAGE_SCHEMA } from './ext_iec_creepage.js';
 import { EXT_STENCIL_SPI_SCHEMA } from './ext_stencil_spi.js';
+import { EXT_FIBER_WEAVE_SCHEMA } from './ext_fiber_weave.js';
+import { EXT_HDI_BGA_SCHEMA } from './ext_hdi_bga.js';
+import { EXT_SERDES_CHANNEL_SCHEMA } from './ext_serdes_channel.js';
 
 export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_STACKUP_PLANNER_SCHEMA,
@@ -99,4 +126,7 @@ export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_LOSS_ROUGHNESS_SCHEMA,
   EXT_IEC_CREEPAGE_SCHEMA,
   EXT_STENCIL_SPI_SCHEMA,
+  EXT_FIBER_WEAVE_SCHEMA,
+  EXT_HDI_BGA_SCHEMA,
+  EXT_SERDES_CHANNEL_SCHEMA,
 ];

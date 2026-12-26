@@ -1093,6 +1093,97 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         };
       }
 
+      case 'ext-fiber-weave': {
+        const extActions = (res.recommendations || []).map((rec) => ({
+          level: res.status === 'critical' ? 'WARN' : res.status === 'warn' ? 'WARN' : 'PASS',
+          title: res.isHalfPitchResonant ? 'Half-Pitch Resonance Alert' : 'Fiber Weave Mitigation',
+          detail: rec,
+        }));
+        return {
+          release,
+          primary: {
+            label: 'WORST INTRA-PAIR SKEW',
+            value: `${f(res.totalSkewWorstPs, 2)} ps`,
+            note: `Budget ≤ ${f(res.maxSkewPs, 1)} ps (${f(res.skewUiPct, 1)}% UI)`,
+          },
+          secondary: {
+            label: 'DSE EXCEEDANCE / RATE',
+            value: `${f(res.dseProbPct, 1)}% · ${f(res.effectiveSkewPerInPs, 2)} ps/in`,
+            note: `Glass ${res.glassStyle} (${res.plyCount}-ply) @ ${f(res.angleDeg, 1)}°`,
+          },
+          metrics: [
+            { label: 'YARN PITCH', value: `${f(res.yarnPitchMils, 1)} mil`, note: `${f(res.yarnPitchMm, 2)} mm (${res.routingAxis})` },
+            { label: 'PAIR / YARN RATIO', value: f(res.pitchRatio, 2), note: res.isHalfPitchResonant ? 'Half-pitch hit!' : 'Non-resonant' },
+            { label: 'LOCAL ΔDk', value: f(res.deltaDkEffective, 3), note: `${f(res.dkLow, 2)}–${f(res.dkHigh, 2)}` },
+            { label: 'REC. ROTATION / ZIGZAG', value: `${res.recommendedAngleDeg}°`, note: `Leg ${f(res.zigZagLegMm, 1)} mm` },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-hdi-bga': {
+        const extActions = (res.warnings || []).map((msg) => ({
+          level: res.status === 'critical' ? 'WARN' : res.status === 'warn' ? 'WARN' : 'PASS',
+          title: 'IPC-2226A / IPC-WP-023 Check',
+          detail: msg,
+        }));
+        return {
+          release,
+          primary: {
+            label: 'MICROVIA ASPECT RATIO',
+            value: `${f(res.aspectRatio, 2)}:1`,
+            note: `IPC-2226A ≤ 1.0:1 · Sweet spot ≤ 0.8:1`,
+          },
+          secondary: {
+            label: 'ESCAPE / WP-023 RISK',
+            value: `${res.minSignalLayers} Sig L · ${f(res.riskScore, 0)}/100`,
+            note: `${res.hdiArchitecture} (${res.viaArrangement})`,
+          },
+          metrics: [
+            { label: 'FANOUT STRATEGY', value: res.dogboneFeasible ? 'Dogbone/VIPPO' : 'VIPPO Req.', note: `Pitch ${f(res.bgaPitchMm, 2)} mm` },
+            { label: 'TRACKS / CHANNEL', value: `${res.tracksPerOuterChannel} / ${res.tracksPerInnerChannel}`, note: 'Outer / Inner gap' },
+            { label: 'CAPTURE RING', value: `${f(res.captureAnnularRingUm, 0)} µm`, note: `≥ 50 µm Class 2/3` },
+            { label: 'Z-CTE REFLOW STRAIN', value: `${f(res.zStrainPct, 2)}%`, note: `${res.reflowCycles}× 260°C · ${f(res.relativeCostIndex, 2)}× cost` },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-serdes-channel': {
+        const extActions = [
+          {
+            level: res.budgetHeadroomDb >= 2.5 ? 'PASS' : 'WARN',
+            title: `Channel Budget @ ${f(res.nyquistGhz, 2)} GHz: ${f(res.totalInsertionLossDb, 1)} dB / ${f(res.totalBudgetDb, 1)} dB`,
+            detail: `Trace ${f(res.traceLossDb, 1)} dB + Vias ${f(res.viaLossDb, 1)} dB + Conn ${f(res.connLossDb, 1)} dB + Pkg ${f(res.pkgLossDb, 1)} dB + Margin ${f(res.marginDb, 1)} dB. Max reach ≈ ${f(res.maxReachIn, 1)} in.`,
+          },
+          {
+            level: res.returnLossNyquistDb >= res.maxReturnLossDb ? 'PASS' : 'WARN',
+            title: `Return Loss (RL = ${f(res.returnLossNyquistDb, 1)} dB vs ≥ ${f(res.maxReturnLossDb, 0)} dB) & Causal Dispersion`,
+            detail: `Djordjevic-Sarkar causal Dk(${f(res.nyquistGhz, 1)} GHz) = ${f(res.erAtNyquist, 3)}, tanδ = ${f(res.tanDAtNyquist, 4)} (drift −${f(res.dkDriftPctPerDecade, 2)}%/dec). Req CTLE ≈ ${f(res.reqCtleDb, 1)} dB.`,
+          },
+        ];
+        return {
+          release,
+          primary: {
+            label: `TOTAL IL @ ${f(res.nyquistGhz, 1)} GHz`,
+            value: `${f(res.totalInsertionLossDb, 1)} dB`,
+            note: `Headroom ${res.budgetHeadroomDb >= 0 ? '+' : ''}${f(res.budgetHeadroomDb, 1)} dB vs ${f(res.totalBudgetDb, 1)} dB`,
+          },
+          secondary: {
+            label: 'SDD21 / RETURN LOSS',
+            value: `${f(res.sdd21NyquistDb, 1)} / ${f(res.returnLossNyquistDb, 1)} dB`,
+            note: `Max Reach ≈ ${f(res.maxReachIn, 1)} in · ${res.modulation}`,
+          },
+          metrics: [
+            { label: 'CAUSAL Dk(f)', value: f(res.erAtNyquist, 3), note: `tanδ ${f(res.tanDAtNyquist, 4)}` },
+            { label: 'TRACE LOSS / IN', value: `${f(res.traceLossPerInDb, 2)} dB/in`, note: `Huray K=${f(res.hurayKroughAtNyquist, 2)}` },
+            { label: 'VIA / STUB f_q', value: `${f(res.viaLossDb, 2)} dB`, note: res.backdrilled ? 'Backdrilled' : `Stub ${f(res.fStubResGhz, 1)} GHz` },
+            { label: 'CTLE / PAM4 PEN.', value: `${f(res.reqCtleDb, 1)} dB`, note: res.pam4PenaltyDb > 0 ? '−9.5 dB PAM4 SNR' : 'NRZ 2-level' },
+          ],
+          actions: extActions,
+        };
+      }
+
     default:
       return {
         release,

@@ -30,6 +30,9 @@ export const SELF_CHARTED_MODULES = new Set([
   'ext-loss-roughness',
   'ext-iec-creepage',
   'ext-stencil-spi',
+  'ext-fiber-weave',
+  'ext-hdi-bga',
+  'ext-serdes-channel',
 ]);
 
 /**

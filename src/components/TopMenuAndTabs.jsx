@@ -14,7 +14,7 @@ import {
   HelpCircle,
   ChevronRight,
 } from 'lucide-react';
-import { MODULES, MODULE_GROUPS, UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
+import { DOMAIN_CATEGORIES, MODULES, MODULE_GROUPS, MODULE_MAP, UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
 
 /**
  * Utility Menu Bar + Compact 4-Row 23-Module Tab Bar (5 + 7 + 7 + 4)
@@ -69,36 +69,19 @@ export default function TopMenuAndTabs({
     setShowUnsupportedSub(false);
   };
 
-  const row1 = MODULES.filter((m) => m.tabRow === 1);
-  const row2 = MODULES.filter((m) => m.tabRow === 2);
-  const row3 = MODULES.filter((m) => m.tabRow === 3);
-  const row4 = MODULES.filter((m) => m.tabRow === 4);
+  const activeDomain =
+    DOMAIN_CATEGORIES.find((cat) => cat.moduleIds.includes(activeModuleId)) ||
+    DOMAIN_CATEGORIES[0];
+  const domainModules = activeDomain.moduleIds
+    .map((id) => MODULE_MAP[id])
+    .filter(Boolean);
 
-  const renderTabRow = (rowMods, rowIdx) => (
-    <div key={rowIdx} className="flex flex-wrap gap-1">
-      {rowMods.map((mod) => {
-        const active = mod.id === activeModuleId;
-        return (
-          <button
-            key={mod.id}
-            type="button"
-            onClick={() => {
-              closeMenus();
-              onSelectModule(mod.id);
-            }}
-            title={`${mod.tabLabel} — ${mod.standard}`}
-            className={`px-2 py-[4px] text-[11px] font-medium rounded-md border transition whitespace-nowrap flex-1 min-w-fit text-center ${
-              active
-                ? 'bg-[#ddbb83]/12 text-[#ddbb83] border-[#ddbb83]/65 font-semibold shadow-[inset_0_-2px_0_#ddbb83]'
-                : 'bg-[#10161e] text-[#a6b2be] border-[rgba(146,165,185,0.16)] hover:bg-[#16202c] hover:border-[rgba(83,209,204,0.38)] hover:text-[#eceae4]'
-            }`}
-          >
-            {mod.tabLabel}
-          </button>
-        );
-      })}
-    </div>
-  );
+  const handleSelectDomain = (cat) => {
+    closeMenus();
+    if (!cat.moduleIds.includes(activeModuleId) && cat.moduleIds[0]) {
+      onSelectModule(cat.moduleIds[0]);
+    }
+  };
 
   const menuBtnCls = (name) =>
     `px-2.5 py-1 rounded-md font-medium text-[11.5px] transition cursor-pointer ${
@@ -453,12 +436,54 @@ export default function TopMenuAndTabs({
         </div>
       </div>
 
-      {/* Compact 4-Row Synchronized 25-Module Tab Bar (5 + 7 + 7 + 6) */}
-      <div className="px-3 py-1.5 bg-[#0d1117] flex flex-col gap-1">
-        {renderTabRow(row1, 1)}
-        {renderTabRow(row2, 2)}
-        {renderTabRow(row3, 3)}
-        {row4.length > 0 && renderTabRow(row4, 4)}
+      {/* v7.0 Clean 2-Row Domain-Grouped Navigation Bar (6 Engineering Domains -> 28 Modules) */}
+      <div className="px-3 py-1.5 bg-[#0d1117] flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
+          {DOMAIN_CATEGORIES.map((cat) => {
+            const isActiveDomain = cat.id === activeDomain.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleSelectDomain(cat)}
+                className={`px-2.5 py-[4px] text-[11px] font-semibold rounded-md border transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                  isActiveDomain
+                    ? 'bg-[#53d1cc]/18 text-[#6edcd8] border-[#53d1cc]/70 shadow-[inset_0_-2px_0_#53d1cc]'
+                    : 'bg-[#0f1620] text-[#94a3b8] border-[rgba(146,165,185,0.16)] hover:bg-[#15202e] hover:text-[#eceae4]'
+                }`}
+              >
+                <span>{cat.label}</span>
+                <span className="px-1 py-0 rounded bg-[#080d14] text-[9.5px] font-mono text-[#94a3b8]">
+                  {cat.moduleIds.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap gap-1">
+          {domainModules.map((mod) => {
+            const active = mod.id === activeModuleId;
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() => {
+                  closeMenus();
+                  onSelectModule(mod.id);
+                }}
+                title={`${mod.tabLabel} — ${mod.standard}`}
+                className={`px-2.5 py-[4px] text-[11px] font-medium rounded-md border transition whitespace-nowrap flex-1 min-w-fit text-center cursor-pointer ${
+                  active
+                    ? 'bg-[#ddbb83]/15 text-[#ddbb83] border-[#ddbb83]/70 font-semibold shadow-[inset_0_-2px_0_#ddbb83]'
+                    : 'bg-[#10161e] text-[#a6b2be] border-[rgba(146,165,185,0.16)] hover:bg-[#16202c] hover:border-[rgba(83,209,204,0.38)] hover:text-[#eceae4]'
+                }`}
+              >
+                {mod.tabLabel}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </header>
   );

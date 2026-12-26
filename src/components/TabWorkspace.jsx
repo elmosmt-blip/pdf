@@ -31,6 +31,11 @@ import {
   ExtStencilSpiTab,
   ExtViaStitchingTab,
 } from './tabs/GroupETabs.jsx';
+import {
+  ExtFiberWeaveTab,
+  ExtHdiBgaTab,
+  ExtSerdesChannelTab,
+} from './tabs/GroupFTabs.jsx';
 
 const TAB_COMPONENTS = {
   bandwidth: BandwidthTab,
@@ -58,6 +63,9 @@ const TAB_COMPONENTS = {
   'ext-loss-roughness': ExtLossRoughnessTab,
   'ext-iec-creepage': ExtIecCreepageTab,
   'ext-stencil-spi': ExtStencilSpiTab,
+  'ext-fiber-weave': ExtFiberWeaveTab,
+  'ext-hdi-bga': ExtHdiBgaTab,
+  'ext-serdes-channel': ExtSerdesChannelTab,
 };
 
 export default function TabWorkspace({
