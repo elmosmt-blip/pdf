@@ -160,7 +160,12 @@ def mix_standard_master(total_s, vo_windows, scene_cuts, out_wav, min_tempo=1.02
             )
 
     win = int(0.28 * SR)
-    duck_env = np.convolve(vo_mask, np.ones(win) / win, mode="same")
+    half_w = win // 2
+    cs = np.empty(n_samp + win + 1, dtype=np.float64)
+    cs[0] = 0.0
+    padded = np.pad(vo_mask, (half_w, win - half_w), mode="constant")
+    np.cumsum(padded, out=cs[1:])
+    duck_env = (cs[win + 1:] - cs[1: n_samp + 1]) / float(win)
     duck = 1.0 - 0.62 * np.clip(duck_env * 16.0, 0.0, 1.0)
 
     mL, mR = synth_music_bed(total_s)
