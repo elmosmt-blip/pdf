@@ -72,7 +72,7 @@ test('EXT-7 Fiber Weave Skew: coarse 7628 > spread 1078 > NE-1078, angle mitigat
   assert.equal(rRes.isHalfPitchResonant, true, 'Detects half-pitch resonance at pairPitch ≈ 0.5 * P_yarn');
 
   // All glass styles & protocols run cleanly with 21-point angleSweep
-  assert.equal(Object.keys(GLASS_WEAVE_STYLES).length, 10);
+  assert.equal(Object.keys(GLASS_WEAVE_STYLES).length, 13);
   assert.equal(Object.keys(FWE_PROTOCOL_PRESETS).length, 7);
   assert.equal(r1080.angleSweep.length, 21);
 });
@@ -142,7 +142,7 @@ test('EXT-8 HDI Microvia & Fine-Pitch BGA: Dogbone vs VIPPO, Aspect Ratio IPC-22
     DEFAULT_GLOBAL_OPTIONS
   );
   assert.equal(rArFail.status, 'critical', 'AR 1.25:1 fails IPC-2226A 1.0:1 limit');
-  assert.equal(Object.keys(BGA_PITCH_PRESETS).length, 6);
+  assert.equal(Object.keys(BGA_PITCH_PRESETS).length, 7);
 });
 
 test('EXT-9 Causal Djordjevic-Sarkar exact IEEE Trans. EMC 2001 oracle & Kramers-Kronig monotonicity', () => {

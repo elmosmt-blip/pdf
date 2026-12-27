@@ -46,6 +46,7 @@ import {
   ExtFlexRigidFlexTab,
   ExtLaminateCavityQaTab,
 } from './tabs/Wave2IpcTabs.jsx';
+import { ExtUhdiMsapTab } from './tabs/Wave3UhdiTab.jsx';
 
 const TAB_COMPONENTS = {
   bandwidth: BandwidthTab,
@@ -82,6 +83,7 @@ const TAB_COMPONENTS = {
   'ext-ipc7351-land-pattern': ExtIpc7351Tab,
   'ext-flex-rigidflex': ExtFlexRigidFlexTab,
   'ext-laminate-cavity-qa': ExtLaminateCavityQaTab,
+  'ext-uhdi-msap': ExtUhdiMsapTab,
 };
 
 export default function TabWorkspace({

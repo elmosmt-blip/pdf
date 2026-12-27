@@ -414,10 +414,64 @@ export function calcExtFieldSolver2d(inputs, globalOpts = {}) {
   const tpdPsPerIn = (Math.sqrt(erEff) / C0) * 0.0254 * 1e12;
   const tpdPsPerMm = tpdPsPerIn / 25.4;
 
-  // Sweep across Solder Mask thickness (or Er2 for stripline) for quick engineering curve
+  // Target impedance TDR reflection & Sierra Controlled Impedance Tolerance Budget (RSS ±3σ)
   const activeZ = isDiff ? zDiffOhm : z0Ohm;
-  const targetRef = isDiff ? 100 : 50;
+  const targetRef = Number(inputs.targetImpedanceOhm) > 5 ? Number(inputs.targetImpedanceOhm) : isDiff ? 100 : 50;
   const errPct = ((activeZ - targetRef) / targetRef) * 100;
+  const reflectionGamma = (activeZ - targetRef) / Math.max(1, activeZ + targetRef);
+  const returnLossDb = Math.abs(reflectionGamma) > 1e-6 ? Math.min(60, -20 * Math.log10(Math.abs(reflectionGamma))) : 60;
+
+  // Fast analytical finite-difference Jacobian scaled to PDE activeZ (zero extra PDE cost!)
+  const evalFastZ = (wV, hV, erV, tV, mV) => {
+    const base = isStripline
+      ? (60 / Math.sqrt(Math.max(1.1, 0.5 * (erV + er2)))) *
+        Math.log(Math.max(1.05, (1.9 * (hV + h2Mils + tV)) / Math.max(0.4, 0.8 * wV + tV)))
+      : hammerstadJensenMicrostrip(Math.max(0.5, wV), Math.max(0.5, hV), Math.max(0.2, tV), Math.max(1.1, erV)).z0;
+    const maskFactor = hasMask && mV > 0 ? 1.0 - Math.min(0.18, 0.045 * (mV / Math.max(1.5, hV)) * (erMask - 1)) : 1.0;
+    return base * maskFactor;
+  };
+  const f0 = Math.max(1, evalFastZ(wMils, h1Mils, er1, tMils, maskMils));
+  const scaleZ = activeZ / f0;
+  const tolWMils = Math.min(0.8, Math.max(0.35, wMils * 0.08)); // ±8% etch tol (capped 0.35..0.8 mil)
+  const tolHMils = h1Mils * 0.10; // IPC-4101 ±10% pressed dielectric
+  const tolEr = er1 * 0.02;       // ±2% glass/resin Dk variation
+  const tolMask = hasMask && maskMils > 0 ? Math.min(0.3, maskMils * 0.25) : 0;
+
+  const dZw = Math.abs(evalFastZ(wMils + tolWMils, h1Mils, er1, tMils, maskMils) - f0) * scaleZ;
+  const dZh = Math.abs(evalFastZ(wMils, h1Mils + tolHMils, er1, tMils, maskMils) - f0) * scaleZ;
+  const dZer = Math.abs(evalFastZ(wMils, h1Mils, er1 + tolEr, tMils, maskMils) - f0) * scaleZ;
+  const dZmask = tolMask > 0 ? Math.abs(evalFastZ(wMils, h1Mils, er1, tMils, maskMils + tolMask) - f0) * scaleZ : 0;
+  const rssDeltaZOhm = Math.hypot(dZw, dZh, dZer, dZmask);
+  const rssDeltaZPct = (rssDeltaZOhm / Math.max(1, activeZ)) * 100;
+  const toleranceGrade =
+    rssDeltaZPct <= 5.0
+      ? '±5% Tight (Class 3 Ready)'
+      : rssDeltaZPct <= 7.0
+      ? '±7% Precision High-Speed'
+      : rssDeltaZPct <= 10.0
+      ? '±10% Standard Fab'
+      : '>10% (Tighten Etch / Prepreg)';
+
+  const sensitivityBudget = {
+    targetImpedanceOhm: targetRef,
+    errorPct: Number(errPct.toFixed(2)),
+    reflectionGamma: Number(reflectionGamma.toFixed(4)),
+    returnLossDb: Number(returnLossDb.toFixed(1)),
+    dZwOhm: Number(dZw.toFixed(2)),
+    dZhOhm: Number(dZh.toFixed(2)),
+    dZerOhm: Number(dZer.toFixed(2)),
+    dZmaskOhm: Number(dZmask.toFixed(2)),
+    rssDeltaZOhm: Number(rssDeltaZOhm.toFixed(2)),
+    rssDeltaZPct: Number(rssDeltaZPct.toFixed(2)),
+    zMin3SigmaOhm: Number((activeZ - rssDeltaZOhm).toFixed(2)),
+    zMax3SigmaOhm: Number((activeZ + rssDeltaZOhm).toFixed(2)),
+    toleranceGrade,
+  };
+
+  // Exact series-capacitor harmonic Dk for inhomogeneous stripline (h1/er1 + h2/er2)
+  const erHarmonicStrip = isStripline
+    ? (h1Mils + h2Mils) / (h1Mils / er1 + h2Mils / er2)
+    : er1;
 
   let status = 'ok';
   let statusText = isDiff
@@ -491,6 +545,10 @@ export function calcExtFieldSolver2d(inputs, globalOpts = {}) {
     peakEFieldVPerMil,
     analyticalRefZ0,
     deltaVsAnalyticalOhm,
+    erHarmonicStrip,
+    reflectionGamma,
+    returnLossDb,
+    sensitivityBudget,
     widthMm: wMils * MIL_TO_MM,
     fieldMap,
     mapW,

@@ -890,6 +890,23 @@ export default function Viewport3D({
           </div>
         )}
 
+        {sceneKey === 'ext-uhdi-msap' && (
+          <div className="no-print pointer-events-none hidden md:flex items-center gap-2.5 absolute top-10 right-2.5 bg-[#0b1119]/84 backdrop-blur-sm px-2.5 py-1 rounded-md border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#cbd5e1]">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#b86830]" /> Subtractive (72°)
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#f09446]" /> mSAP/SAP (88–89°)
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#67e8f9]" /> Cu Seed Film
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#eab949]" /> UV Microvia
+            </span>
+          </div>
+        )}
+
         {/* Bottom-Left Subtle Orbit Hint */}
         <div className="no-print pointer-events-none absolute bottom-2.5 left-2.5 text-[10px] font-mono text-[#94a3b8] bg-[#0b1119]/80 backdrop-blur-sm px-2.5 py-0.5 rounded-md border border-[rgba(146,165,185,0.16)]">
           LMB Orbit · RMB Pan · Scroll Zoom

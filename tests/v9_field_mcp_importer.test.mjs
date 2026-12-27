@@ -38,13 +38,13 @@ function assertNear(actual, expected, tol, label) {
 // ----------------------------------------------------------------------------
 // 1. Registry: 31 Modules / 6 Domains / 12 EXT Schemas / 32 MCP Tools
 // ----------------------------------------------------------------------------
-test('v9.0+ Registry covers 34 modules across 6 domains, 15 EXT schemas, and 35 MCP tools', () => {
-  assert.equal(MODULES.length, 34);
-  assert.equal(EXT_LLM_TOOL_SCHEMAS.length, 15);
-  assert.equal(MCP_TOOL_CATALOG.length, 35, '34 calculators + 1 CAD stackup importer');
+test('v9.0+ Registry covers 35 modules across 6 domains, 16 EXT schemas, and 36 MCP tools', () => {
+  assert.equal(MODULES.length, 35);
+  assert.equal(EXT_LLM_TOOL_SCHEMAS.length, 16);
+  assert.equal(MCP_TOOL_CATALOG.length, 36, '35 calculators + 1 CAD stackup importer');
   assert.equal(DOMAIN_CATEGORIES.length, 6);
   const mapped = DOMAIN_CATEGORIES.flatMap((d) => d.moduleIds);
-  assert.equal(mapped.length, 34);
+  assert.equal(mapped.length, 35);
   assert.equal(new Set(mapped).size, MODULE_IDS.length);
 });
 
@@ -209,12 +209,12 @@ test('EXT-12 2D Laplace EM Solver: Differential Even/Odd modes, CBCPW gap & KPI 
 // ----------------------------------------------------------------------------
 // 3. Model Context Protocol (MCP) JSON-RPC 2.0 Server (In-Process + Real Stdio)
 // ----------------------------------------------------------------------------
-test('MCP Server handles initialize, ping, tools/list (35 tools), tools/call & live stdio subprocess', () => {
+test('MCP Server handles initialize, ping, tools/list (36 tools), tools/call & live stdio subprocess', () => {
   const initResp = handleMcpRequest({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
   assert.equal(initResp.result.serverInfo.version, '9.0.0');
 
   const listResp = handleMcpRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.equal(listResp.result.tools.length, 35);
+  assert.equal(listResp.result.tools.length, 36);
 
   // Execute tool call via dispatcher for both a core Saturn module and EXT-12
   const viaOut = dispatchMcpToolCall('calc_via_properties', { holeDiamMils: 12, padDiamMils: 24 });
@@ -247,7 +247,7 @@ test('MCP Server handles initialize, ping, tools/list (35 tools), tools/call & l
   assert.equal(proc.status, 0, `MCP stdio exited cleanly: ${proc.stderr}`);
   const lines = proc.stdout.trim().split('\n').map((l) => JSON.parse(l));
   assert.equal(lines.length, 3, 'Received 3 JSON-RPC responses over stdio');
-  assert.equal(lines[2].result.tools.length, 35, 'Stdio tools/list returns all 35 tools');
+  assert.equal(lines[2].result.tools.length, 36, 'Stdio tools/list returns all 36 tools');
 });
 
 // ----------------------------------------------------------------------------
@@ -297,7 +297,7 @@ test('Stackup Importer performs lossless IPC-2581C XML round-trip and parses KiC
 test('Offline PWA manifest / SW / SVG icon are valid (English-only UI)', () => {
   const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8'));
   assert.equal(manifest.display, 'standalone');
-  assert.ok(manifest.description.includes('34-module'));
+  assert.ok(manifest.description.includes('35-module'));
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 1);
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/icon.svg'));
 });

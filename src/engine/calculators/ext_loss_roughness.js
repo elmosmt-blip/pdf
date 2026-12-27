@@ -26,7 +26,9 @@ export const ROUGHNESS_FOIL_PRESETS = {
   STD: { label: 'STD ED Foil', rqUm: 1.8, hurayRadiusUm: 0.75, huraySurfaceRatio: 3.4 },
   RTF: { label: 'RTF Foil', rqUm: 1.1, hurayRadiusUm: 0.55, huraySurfaceRatio: 2.2 },
   VLP: { label: 'VLP Foil', rqUm: 0.65, hurayRadiusUm: 0.35, huraySurfaceRatio: 1.4 },
-  HVLP: { label: 'HVLP / Ultra-Smooth', rqUm: 0.3, hurayRadiusUm: 0.18, huraySurfaceRatio: 0.65 },
+  HVLP: { label: 'HVLP-1 Foil', rqUm: 0.38, hurayRadiusUm: 0.22, huraySurfaceRatio: 0.85 },
+  HVLP2: { label: 'HVLP-2 (56G/112G)', rqUm: 0.26, hurayRadiusUm: 0.16, huraySurfaceRatio: 0.55 },
+  HVLP3: { label: 'HVLP-3 (224G / mSAP)', rqUm: 0.16, hurayRadiusUm: 0.10, huraySurfaceRatio: 0.32 },
 };
 
 export const EXT_LOSS_ROUGHNESS_SCHEMA = {

@@ -72,6 +72,27 @@ export const BGA_PITCH_PRESETS = {
     defaultTraceMm: 0.045,
     defaultSpaceMm: 0.045,
   },
+  '0.30': {
+    id: '0.30',
+    label: '0.30 mm (mSAP / UHDI Package)',
+    pitchMm: 0.30,
+    padDiamMm: 0.15,
+    ballDiamMm: 0.18,
+    defaultViaDrillMm: 0.050,
+    defaultViaPadMm: 0.12,
+    defaultTraceMm: 0.025,
+    defaultSpaceMm: 0.025,
+  },
+};
+
+// Official IPC-2226A HDI Type I - VI Classifications (Sierra HDI Design Guide)
+export const IPC2226_TYPES = {
+  'Type I':   { id: 'Type I',   notation: '1+C+1',    lamCycles: 2, summary: 'Single build-up microvia layer on one/both sides + through-hole vias' },
+  'Type II':  { id: 'Type II',  notation: '1+N+1',    lamCycles: 2, summary: 'Single microvia layer + buried core vias + through-hole vias' },
+  'Type III': { id: 'Type III', notation: '2+N+2 / 3+N+3', lamCycles: 3, summary: '≥2 sequential microvia layers + buried core vias (fine-pitch ≤0.5 mm BGA)' },
+  'Type IV':  { id: 'Type IV',  notation: 'Passive+HDI', lamCycles: 3, summary: 'Build-up HDI layers over passive non-electrical structural core' },
+  'Type V':   { id: 'Type V',   notation: 'Coreless', lamCycles: 4, summary: 'Coreless build-up using conductive paste or plated microvias' },
+  'Type VI':  { id: 'Type VI',  notation: 'ELIC / Any-Layer', lamCycles: 5, summary: 'Every-Layer Interconnect (ELIC): copper-filled microvias on every layer pair' },
 };
 
 export const HDI_STRUCTURES = {
@@ -168,13 +189,51 @@ export function calcExtHdiBga(inputs, globalOpts = {}) {
   // Total board layers (adding solid reference planes: approx 1 plane per 1-2 signal layers, rounded to even)
   const recommendedTotalLayers = Math.max(4, Math.ceil((minSignalLayers * 1.65) / 2) * 2);
 
-  // Recommended HDI architecture
+  // Recommended HDI architecture & IPC-2226A Type I-VI Classification
   let recommendedHdiId = 'std-th';
-  if (pitchMm <= 0.35 || stackedTiers >= 4) recommendedHdiId = 'elic';
-  else if (pitchMm <= 0.40 || stackedTiers === 3) recommendedHdiId = '3+N+3';
-  else if (pitchMm <= 0.50 || stackedTiers === 2 || minSignalLayers >= 4) recommendedHdiId = '2+N+2';
-  else if (pitchMm <= 0.65 || !dogboneFeasible) recommendedHdiId = '1+N+1';
+  let ipc2226TypeId = 'Type I';
+  if (pitchMm <= 0.35 || stackedTiers >= 4) {
+    recommendedHdiId = 'elic';
+    ipc2226TypeId = 'Type VI';
+  } else if (pitchMm <= 0.40 || stackedTiers === 3) {
+    recommendedHdiId = '3+N+3';
+    ipc2226TypeId = 'Type III';
+  } else if (pitchMm <= 0.50 || stackedTiers === 2 || minSignalLayers >= 4) {
+    recommendedHdiId = '2+N+2';
+    ipc2226TypeId = 'Type III';
+  } else if (pitchMm <= 0.65 || !dogboneFeasible) {
+    recommendedHdiId = '1+N+1';
+    ipc2226TypeId = 'Type II';
+  }
   const hdiArch = HDI_STRUCTURES[recommendedHdiId];
+  const ipc2226Type = IPC2226_TYPES[ipc2226TypeId] || IPC2226_TYPES['Type II'];
+
+  // UV vs CO2 Laser Microvia Ablation Audit (Sierra HDI Design Guide)
+  const laserSystem = uViaDiamMm < 0.075 ? 'UV Laser (355 nm Required)' : 'CO₂ or UV-CO₂ Hybrid Laser';
+
+  // Exact HDI NEXT Crosstalk Saturation Length & 3W/5W Spacing Audit
+  // Exact physics: L_sat = (t_r * v_p) / 2  (explicitly corrects Sierra HDI Guide p.40 missing /2 erratum!)
+  const erHdi = Math.max(2.0, Number(globalOpts.er) || 3.8);
+  const vpInPerNs = 11.802852677 / Math.sqrt(erHdi);
+  const risetimeNs = Math.max(0.01, (Number(inputs.signalRisetimePs) || 50) / 1000);
+  const nextSatLengthIn = (risetimeNs * vpInPerNs) / 2.0;
+  const nextSatLengthMm = nextSatLengthIn * 25.4;
+  const spacingRatioW = spaceMm / Math.max(0.01, traceMm);
+  const spacingRuleVerdict =
+    spacingRatioW >= 4.0
+      ? '≥4W–5W (Low Crosstalk)'
+      : spacingRatioW >= 2.0
+      ? '3W Center-to-Center OK'
+      : 'Tight (<3W — Keep Parallel Run < L_sat)';
+  const crosstalkAudit = {
+    risetimePs: Math.round(risetimeNs * 1000),
+    vpInPerNs: Number(vpInPerNs.toFixed(2)),
+    nextSatLengthIn: Number(nextSatLengthIn.toFixed(3)),
+    nextSatLengthMm: Number(nextSatLengthMm.toFixed(1)),
+    spacingRatioW: Number(spacingRatioW.toFixed(2)),
+    spacingRuleVerdict,
+    laserSystem,
+  };
 
   // 4. Microvia Aspect Ratio & IPC-2226A / IPC-T-50M Geometry Check
   const aspectRatio = dielMm / uViaDiamMm;
@@ -298,6 +357,10 @@ export function calcExtHdiBga(inputs, globalOpts = {}) {
     recommendedTotalLayers,
     hdiArchitecture: hdiArch.label,
     hdiArchitectureId: hdiArch.id,
+    ipc2226Type: ipc2226Type.id,
+    ipc2226Notation: ipc2226Type.notation,
+    ipc2226Summary: ipc2226Type.summary,
+    crosstalkAudit,
     laminationCycles: hdiArch.lamCycles,
     relativeCostIndex: hdiArch.costIndex,
     microviaDiamMm: uViaDiamMm,

@@ -411,8 +411,8 @@ test('Imperial <-> Metric conversion invariance & LLM JSON schemas for all 4 ext
     assert.equal(resImp.status, resMet.status, `${id} status invariant across Imperial/Metric`);
   }
 
-  assert.equal(EXT_LLM_TOOL_SCHEMAS.length, 15);
-  assert.equal(MODULES.length, 34);
+  assert.equal(EXT_LLM_TOOL_SCHEMAS.length, 16);
+  assert.equal(MODULES.length, 35);
 });
 
 test('EXT Modern 2026 Compliance: Symmetric Prepreg(H) Mirroring, Diff Stripline Sync & Dedicated SMD Gap', () => {
@@ -761,10 +761,10 @@ test('EXT-6 SMT Stencil & 3D SPI: AR/Aspect, 5-Ball Powder Rule, QFN Window-Pane
 });
 
 // ============================================================================
-// 9. Global All-34-Module KPI Summary & Zero-NaN Smoke Verification
+// 9. Global All-35-Module KPI Summary & Zero-NaN Smoke Verification
 // ============================================================================
-test('All 34 registered modules execute cleanly and emit valid KPI summaries', () => {
-  assert.equal(MODULES.length, 34);
+test('All 35 registered modules execute cleanly and emit valid KPI summaries', () => {
+  assert.equal(MODULES.length, 35);
   for (const mod of MODULES) {
     const res = mod.calculator(mod.defaultInputs, DEFAULT_GLOBAL_OPTIONS);
     // Allow intentional Infinity for open-circuit heatsink parallel path when heatsink is disabled

@@ -20,6 +20,7 @@ import { buildExtFieldSolver2dScene } from './scenes/ext_field_solver_2d.js';
 import { buildExtIpc7351Scene } from './scenes/ext_ipc7351_land_pattern.js';
 import { buildExtFlexRigidFlexScene } from './scenes/ext_flex_rigidflex.js';
 import { buildExtLaminateCavityQaScene } from './scenes/ext_laminate_cavity_qa.js';
+import { buildExtUhdiMsapScene } from './scenes/ext_uhdi_msap.js';
 import { buildPpmXtalScene } from './scenes/ppm_xtal_scene.js';
 import { buildXlXcScene } from './scenes/xl_xc_scene.js';
 import { buildOhmsLawScene } from './scenes/ohms_law_scene.js';
@@ -1288,6 +1289,7 @@ export class SceneManager {
       'ext-ipc7351-land-pattern': () => buildExtIpc7351Scene(extCtx, inputs, result, globalOpts),
       'ext-flex-rigidflex': () => buildExtFlexRigidFlexScene(extCtx, inputs, result, globalOpts),
       'ext-laminate-cavity-qa': () => buildExtLaminateCavityQaScene(extCtx, inputs, result, globalOpts),
+      'ext-uhdi-msap': () => buildExtUhdiMsapScene(extCtx, inputs, result, globalOpts),
     };
 
     const fn = builders[sceneKey] || builders['via-properties'];

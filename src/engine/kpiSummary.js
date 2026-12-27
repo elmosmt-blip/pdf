@@ -1397,6 +1397,42 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         };
       }
 
+      case 'ext-uhdi-msap': {
+        const active = res.active || {};
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' ? 'FAIL' : 'WARN',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (extActions.length === 0) {
+          extActions.push({
+            level: 'PASS',
+            title: `${res.processNode?.shortLabel || 'mSAP'} ${res.traceWidthUm}/${res.traceSpaceUm} µm (${res.ipcClass})`,
+            detail: `Vertical ${active.sidewallDeg}° profile, UV-laser microvia AR ${f(res.microviaAR, 2)}:1, and ${res.bgaPitchMm} mm BGA escape pass.`,
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: `${String(res.processNode?.shortLabel || 'mSAP').toUpperCase()} Z0 / Z_DIFF`,
+            value: `${f(active.z0Ohm, 1)} / ${f(active.zDiffOhm, 1)} Ω`,
+            note: `Tol ±${active.impedanceTolPct}% · ΔZ vs Subtractive ${f(res.etchImpedanceShiftOhm, 1)} Ω`,
+          },
+          secondary: {
+            label: 'EXACT DC R & HF LOSS',
+            value: `${f(active.rDcOhmPerIn, 2)} Ω/in`,
+            note: `${f(res.totalLossDb, 2)} dB @ ${res.freqGHz} GHz (${res.traceLengthIn} in)`,
+          },
+          metrics: [
+            { label: 'MICROVIA AR', value: `${f(res.microviaAR, 2)}:1`, note: `${res.microviaDrillUm} µm UV drill`, tone: res.microviaAR > 1 ? 'red' : 'green' },
+            { label: 'CAPTURE RING', value: `${f(res.captureAnnularRingUm, 0)} µm`, note: `Req ≥${res.reqCaptureAnnularUm} µm` },
+            { label: 'BGA ESCAPE', value: `${active.tracksPerChannel} trk/ch`, note: `${active.escapeSignalLayers} Sig Layers` },
+            { label: 'IPC-2152 I_MAX', value: `${f(res.ipcMaxCurrentAmps, 2)} A`, note: `Drop ${f(res.dcVoltageDropMv, 1)} mV` },
+          ],
+          actions: extActions,
+        };
+      }
+
     default:
       return {
         release,

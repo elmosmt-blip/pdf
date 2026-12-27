@@ -39,6 +39,7 @@ export const SELF_CHARTED_MODULES = new Set([
   'ext-ipc7351-land-pattern',
   'ext-flex-rigidflex',
   'ext-laminate-cavity-qa',
+  'ext-uhdi-msap',
 ]);
 
 /**

@@ -30,7 +30,10 @@ import {
   toDisplayLargeLen,
   fromDisplayLargeLen,
 } from '../../engine/units.js';
-import { buildDefaultStackupLayers } from '../../engine/calculators/ext_stackup_planner.js';
+import {
+  buildDefaultStackupLayers,
+  PREPREG_PLY_CATALOG,
+} from '../../engine/calculators/ext_stackup_planner.js';
 import {
   IPC_DFM_CLASSES,
   MASK_IMAGING_MODES,
@@ -168,7 +171,7 @@ export function ExtStackupPlannerTab({
               const isDiff = v.startsWith('Diff');
               onChange({ lineType: v, targetImpedance: isDiff ? 100 : 50 });
             }}
-            options={['Microstrip', 'Stripline', 'Diff Microstrip', 'Diff Stripline']}
+            options={['Microstrip', 'Stripline', 'Diff Microstrip', 'Diff Stripline', 'CPWG', 'Diff CPWG']}
           />
           <SelectField
             label="Inverse Solver Mode"
@@ -309,6 +312,106 @@ export function ExtStackupPlannerTab({
         onChange={onChange}
         zLabel={result.isDiff ? 'Z_diff' : 'Z₀'}
       />
+
+      {/* Wave 3 Sierra Controlled Impedance Pro: Multi-Ply Harmonic Dk, LPI Mask Drop & BGA Neckdown TDR */}
+      <GroupBox
+        title="Controlled Impedance Pro (Multi-Ply Dk, Mask Drop & BGA Neckdown)"
+        badge={result.neckdownAudit?.transparent ? 'NECKDOWN TRANSPARENT' : `TDR ΔZ ${formatNum(result.neckdownAudit?.tdrEffectiveDeltaZOhm ?? 0, 1, sep)} Ω`}
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
+          <SelectField
+            label="Prepreg Ply 1"
+            value={(inputs.prepregPlies && inputs.prepregPlies[0]) || '1080'}
+            onChange={(v) => {
+              const p2 = (inputs.prepregPlies && inputs.prepregPlies[1]) || '2116';
+              onChange({ prepregPlies: [v, p2] });
+            }}
+            options={Object.values(PREPREG_PLY_CATALOG).map((p) => ({ value: p.id, label: p.label }))}
+          />
+          <SelectField
+            label="Prepreg Ply 2"
+            value={(inputs.prepregPlies && inputs.prepregPlies[1]) || '2116'}
+            onChange={(v) => {
+              const p1 = (inputs.prepregPlies && inputs.prepregPlies[0]) || '1080';
+              onChange({ prepregPlies: [p1, v] });
+            }}
+            options={Object.values(PREPREG_PLY_CATALOG).map((p) => ({ value: p.id, label: p.label }))}
+          />
+          <NumField
+            label="LPI Mask Overcoat"
+            value={inputs.solderMaskMils ?? 0}
+            onChange={(v) => onChange('solderMaskMils', v)}
+            unit="mil"
+            step={0.1}
+            min={0}
+            max={3.0}
+          />
+          <NumField
+            label="BGA Neckdown W"
+            value={inputs.neckdownWidthMils ?? Number(Math.max(2.5, result.solvedWidthMils * 0.72).toFixed(2))}
+            onChange={(v) => onChange('neckdownWidthMils', v)}
+            unit="mil"
+            step={0.25}
+            min={1.5}
+          />
+          <NumField
+            label="Neckdown Length"
+            value={inputs.neckdownLengthMils ?? 120}
+            onChange={(v) => onChange('neckdownLengthMils', v)}
+            unit="mil"
+            step={20}
+            min={10}
+          />
+          <NumField
+            label="Signal Risetime (tr)"
+            value={inputs.risetimePs ?? 50}
+            onChange={(v) => onChange('risetimePs', v)}
+            unit="ps"
+            step={5}
+            min={5}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[rgba(146,165,185,0.14)]">
+          <ToggleSwitch
+            label="Use Exact Multi-Ply Harmonic Dk_eff in Solver"
+            checked={Boolean(inputs.useMultiPlyDk)}
+            onChange={(v) => onChange('useMultiPlyDk', v)}
+          />
+          <span className="text-[10px] font-mono text-[#94a3b8]">
+            Mask ΔZ: <span className="text-[#53d1cc]">{formatNum(result.deltaZMaskOhms || 0, 2, sep)} Ω</span>
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <ReadoutField
+            label="Harmonic vs Arith Dk"
+            rawText={`${formatNum(result.multiPlyAudit?.dkHarmonic, 3, sep)} vs ${formatNum(result.multiPlyAudit?.dkArithmetic, 3, sep)}`}
+            highlight="teal"
+          />
+          <ReadoutField
+            label="2-Ply Pressed H / RC"
+            rawText={`${formatNum(result.multiPlyAudit?.totalThicknessMils, 1, sep)} mil · ${formatNum(result.multiPlyAudit?.avgResinPct, 0, sep)}%`}
+          />
+          <ReadoutField
+            label="Neckdown Z / TDR ΔZ"
+            rawText={`${formatNum(result.neckdownAudit?.zNeckOhm, 1, sep)} Ω (+${formatNum(result.neckdownAudit?.tdrEffectiveDeltaZOhm, 1, sep)})`}
+            highlight={result.neckdownAudit?.transparent ? 'emerald' : 'amber'}
+          />
+          <ReadoutField
+            label="Neckdown RL / Γ"
+            rawText={`${formatNum(result.neckdownAudit?.returnLossDb, 1, sep)} dB · Γ=${formatNum(result.neckdownAudit?.reflectionGamma, 3, sep)}`}
+          />
+          <ReadoutField
+            label="Max Transparent Neck"
+            rawText={`≤ ${result.neckdownAudit?.maxTransparentLengthMils ?? 0} mil (tr/6)`}
+            highlight={result.neckdownAudit?.transparent ? 'emerald' : 'amber'}
+          />
+          <ReadoutField
+            label="Harmonic ΔZ Correction"
+            rawText={`${(result.multiPlyAudit?.deltaZMethodOhm ?? 0) >= 0 ? '+' : ''}${formatNum(result.multiPlyAudit?.deltaZMethodOhm ?? 0, 2, sep)} Ω`}
+            highlight="gold"
+          />
+        </div>
+      </GroupBox>
 
       {/* Compact Full-Fit Multi-Layer Stackup Table Editor (All 8 Columns Fit Cleanly!) */}
       <GroupBox

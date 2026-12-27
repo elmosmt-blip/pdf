@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "test": "node --test tests/calculators.test.mjs tests/ext_calculators.test.mjs tests/eda_fab_exporters.test.mjs tests/serdes_hdi_fwe.test.mjs tests/emi_ir_planar.test.mjs tests/v9_field_mcp_importer.test.mjs tests/wave1_ipc6012f_dfm.test.mjs tests/wave2_ipc_modules.test.mjs",
+    "test": "node --test tests/calculators.test.mjs tests/ext_calculators.test.mjs tests/eda_fab_exporters.test.mjs tests/serdes_hdi_fwe.test.mjs tests/emi_ir_planar.test.mjs tests/v9_field_mcp_importer.test.mjs tests/wave1_ipc6012f_dfm.test.mjs tests/wave2_ipc_modules.test.mjs tests/wave3_sierra_uhdi_ci_hdi.test.mjs",
     "mcp": "node mcp/server.mjs"
   },
   "dependencies": {

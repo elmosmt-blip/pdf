@@ -475,6 +475,33 @@ export function ExtHdiBgaTab({ inputs, result, programOpts, onChange }) {
             />
           </div>
 
+          {result.crosstalkAudit && (
+            <div className="mt-2 bg-[#0b1119] border border-[rgba(83,209,204,0.22)] rounded-lg p-2 grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+              <div>
+                <span className="text-[#94a3b8] block text-[8.5px] uppercase">IPC-2226A Class</span>
+                <span className="text-[#53d1cc] font-semibold">
+                  {result.ipc2226Type} ({result.ipc2226Notation})
+                </span>
+              </div>
+              <div>
+                <span className="text-[#94a3b8] block text-[8.5px] uppercase">Laser Ablation</span>
+                <span className="text-[#ddbb83] font-semibold">{result.crosstalkAudit.laserSystem}</span>
+              </div>
+              <div>
+                <span className="text-[#94a3b8] block text-[8.5px] uppercase">NEXT L_sat (tr·vp/2)</span>
+                <span className="text-white font-semibold">
+                  {formatNum(result.crosstalkAudit.nextSatLengthIn, 3, sep)} in ({formatNum(result.crosstalkAudit.nextSatLengthMm, 1, sep)} mm)
+                </span>
+              </div>
+              <div>
+                <span className="text-[#94a3b8] block text-[8.5px] uppercase">Spacing Rule ({result.crosstalkAudit.spacingRatioW}W)</span>
+                <span className={result.crosstalkAudit.spacingRatioW >= 2 ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
+                  {result.crosstalkAudit.spacingRuleVerdict}
+                </span>
+              </div>
+            </div>
+          )}
+
           <div className="mt-auto space-y-1.5 border-t border-[rgba(146,165,185,0.16)] pt-2">
             {result.warnings.map((w, i) => (
               <div key={i} className="text-[11px] text-slate-300 bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded px-2.5 py-1.5 leading-snug">

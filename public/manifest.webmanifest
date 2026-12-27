@@ -1,7 +1,7 @@
 {
   "name": "PCB Engineering Toolkit 3D",
   "short_name": "PCB Toolkit 3D",
-  "description": "34-module 3D PCB, SI/PI, 2D EM Field Solver, IPC-6012F/7351B/2223/4101, HDI, IEC Safety, EMI/EMC & EDA Export Engineering Workbench",
+  "description": "35-module 3D PCB, SI/PI, UHDI/mSAP, 2D EM Field Solver, IPC-6012F/7351B/2223/4101, HDI, IEC Safety, EMI/EMC & EDA Export Engineering Workbench",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d1117",

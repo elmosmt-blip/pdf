@@ -901,7 +901,7 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
               />
             </div>
 
-            {/* Compact Per-Unit-Length Q2D Solver Summary Table */}
+            {/* Compact Per-Unit-Length Q2D Solver Summary + Sierra CI ±3σ Tolerance & Return Loss Budget */}
             <div className="mt-2.5 bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2 grid grid-cols-3 gap-2 text-[10px] font-mono">
               <div className="flex flex-col">
                 <span className="text-[8.5px] text-[#94a3b8] uppercase">Vacuum Cap C_air</span>
@@ -920,11 +920,33 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
                 </span>
               </div>
               <div className="flex flex-col">
-                <span className="text-[8.5px] text-[#94a3b8] uppercase">FVM Grid Cells</span>
+                <span className="text-[8.5px] text-[#94a3b8] uppercase">TDR Return Loss</span>
                 <span className="text-[#ddbb83] font-semibold">
-                  {result.gridNx}×{result.gridNy} ({((result.gridNx * result.gridNy) / 1000).toFixed(1)}k)
+                  {Number(result.returnLossDb ?? 60).toFixed(1)} dB (Γ={Number(result.reflectionGamma ?? 0).toFixed(3)})
                 </span>
               </div>
+              {result.sensitivityBudget && (
+                <>
+                  <div className="flex flex-col">
+                    <span className="text-[8.5px] text-[#94a3b8] uppercase">RSS 3σ Tolerance</span>
+                    <span className="text-[#53d1cc] font-semibold">
+                      ±{result.sensitivityBudget.rssDeltaZOhm.toFixed(2)} Ω (±{result.sensitivityBudget.rssDeltaZPct.toFixed(1)}%)
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[8.5px] text-[#94a3b8] uppercase">3σ Envelope</span>
+                    <span className="text-[#edf2f7] font-semibold">
+                      {result.sensitivityBudget.zMin3SigmaOhm.toFixed(1)}–{result.sensitivityBudget.zMax3SigmaOhm.toFixed(1)} Ω
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[8.5px] text-[#94a3b8] uppercase">CI Fab Grade</span>
+                    <span className={result.sensitivityBudget.rssDeltaZPct <= 7 ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
+                      {result.sensitivityBudget.toleranceGrade}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             {result.notes?.length > 0 && (

@@ -40,6 +40,8 @@ export {
   buildDefaultStackupLayers,
   analyzeStackupSymmetry,
   evalTransmissionImpedance,
+  computeMultiPlyPrepregDk,
+  PREPREG_PLY_CATALOG,
   EXT_STACKUP_PLANNER_SCHEMA,
 } from './ext_stackup_planner.js';
 
@@ -96,6 +98,7 @@ export {
   calcExtHdiBga,
   BGA_PITCH_PRESETS,
   HDI_STRUCTURES,
+  IPC2226_TYPES,
   EXT_HDI_BGA_SCHEMA,
 } from './ext_hdi_bga.js';
 
@@ -157,6 +160,14 @@ export {
   EXT_LAMINATE_CAVITY_QA_SCHEMA,
 } from './ext_laminate_cavity_qa.js';
 
+export {
+  calcExtUhdiMsap,
+  UHDI_PROCESS_NODES,
+  UHDI_DIELECTRIC_STYLES,
+  UHDI_PRESETS,
+  EXT_UHDI_MSAP_SCHEMA,
+} from './ext_uhdi_msap.js';
+
 import { EXT_STACKUP_PLANNER_SCHEMA } from './ext_stackup_planner.js';
 import { EXT_VIA_STITCHING_SCHEMA } from './ext_via_stitching.js';
 import { EXT_DFM_MASK_RING_SCHEMA } from './ext_dfm_mask_ring.js';
@@ -172,6 +183,7 @@ import { EXT_FIELD_SOLVER_2D_SCHEMA } from './ext_field_solver_2d.js';
 import { EXT_IPC7351_LAND_PATTERN_SCHEMA } from './ext_ipc7351_land_pattern.js';
 import { EXT_FLEX_RIGIDFLEX_SCHEMA } from './ext_flex_rigidflex.js';
 import { EXT_LAMINATE_CAVITY_QA_SCHEMA } from './ext_laminate_cavity_qa.js';
+import { EXT_UHDI_MSAP_SCHEMA } from './ext_uhdi_msap.js';
 
 export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_STACKUP_PLANNER_SCHEMA,
@@ -189,4 +201,5 @@ export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_IPC7351_LAND_PATTERN_SCHEMA,
   EXT_FLEX_RIGIDFLEX_SCHEMA,
   EXT_LAMINATE_CAVITY_QA_SCHEMA,
+  EXT_UHDI_MSAP_SCHEMA,
 ];
