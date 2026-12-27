@@ -234,6 +234,22 @@ test('Wave 3 EXT-16 3D CAD Scene (Full & Exact z<=0 Cutaway) & MCP Tool build wi
       if (cutaway) {
         assert.ok(box.max.z <= 0.16, `EXT-16 ${preset.id} cutaway maxZ=${box.max.z.toFixed(2)} clean near z=0`);
       }
+      // Verify zero trace-vs-BGA-ball collision across every preset
+      const balls = [];
+      const traces = [];
+      ctx.root.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        const b = new THREE.Box3().setFromObject(obj);
+        if (obj.geometry.type === 'SphereGeometry') balls.push(b);
+        if (obj.geometry.type === 'ExtrudeGeometry') traces.push(b);
+      });
+      for (const tb of traces) {
+        for (const bb of balls) {
+          if (tb.max.z < bb.min.z || tb.min.z > bb.max.z) continue;
+          const gapX = Math.max(bb.min.x - tb.max.x, tb.min.x - bb.max.x);
+          assert.ok(gapX > 0.08, `EXT-16 ${preset.id}: trace collides with BGA ball (gapX=${gapX.toFixed(3)})`);
+        }
+      }
       for (const fn of ctx.animators) fn(1.5, 0.016);
     }
   }
