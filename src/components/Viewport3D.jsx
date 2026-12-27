@@ -689,223 +689,132 @@ export default function Viewport3D({
           </div>
         )}
 
-        {/* Top-Left Subtle CAD Camera View Presets */}
-        <div className="no-print absolute top-2.5 left-2.5 flex items-center gap-1 bg-[#0b1119]/85 backdrop-blur-md p-1 rounded-lg border border-[rgba(146,165,185,0.2)]">
-          {[
-            { id: 'iso', label: 'ISO' },
-            { id: 'top', label: 'TOP' },
-            { id: 'front', label: 'FRONT' },
-            { id: 'side', label: 'SIDE' },
-          ].map((cam) => (
-            <button
-              key={cam.id}
-              type="button"
-              onClick={() => handleCameraPreset(cam.id)}
-              className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold transition ${
-                activeCam === cam.id
-                  ? 'bg-[#53d1cc]/20 text-[#6edcd8] border border-[#53d1cc]/55'
-                  : 'text-[#94a3b8] hover:text-white border border-transparent'
-              }`}
-            >
-              {cam.label}
-            </button>
-          ))}
+        {/* Top HUD Bar: Camera View Presets (left) + Compact 3D Color Key (right, auto-wraps so it NEVER overlaps ISO/TOP/FRONT/SIDE) */}
+        <div className="no-print pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5 z-10">
+          <div className="pointer-events-auto flex items-center gap-1 bg-[#0b1119]/85 backdrop-blur-md p-1 rounded-lg border border-[rgba(146,165,185,0.2)]">
+            {[
+              { id: 'iso', label: 'ISO' },
+              { id: 'top', label: 'TOP' },
+              { id: 'front', label: 'FRONT' },
+              { id: 'side', label: 'SIDE' },
+            ].map((cam) => (
+              <button
+                key={cam.id}
+                type="button"
+                onClick={() => handleCameraPreset(cam.id)}
+                className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold transition ${
+                  activeCam === cam.id
+                    ? 'bg-[#53d1cc]/20 text-[#6edcd8] border border-[#53d1cc]/55'
+                    : 'text-[#94a3b8] hover:text-white border border-transparent'
+                }`}
+              >
+                {cam.label}
+              </button>
+            ))}
+          </div>
+
+          {activeModule?.id === 'ext-loss-roughness' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Skin δ(f)</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#e58a42]" /> Roughness</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f44336]" /> tanδ</span>
+            </div>
+          )}
+          {activeModule?.id === 'xl-xc' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> E (XC)</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f6c343]" /> B (XL)</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-white" /> AC i(t)</span>
+            </div>
+          )}
+          {activeModule?.id === 'ppm-xtal' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Piezo</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f6c343]" /> C1/C2</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#60a5fa]" /> C_stray</span>
+            </div>
+          )}
+          {activeModule?.id === 'ohms-law' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#ef4444]" /> +V / RF</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#fde047]" /> I</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#3b82f6]" /> GND</span>
+            </div>
+          )}
+          {activeModule?.id === 'embedded-resistors' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#df823c]" /> Cu/µVia</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#94a3b8]" /> Film</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f6c343]" /> Heat</span>
+            </div>
+          )}
+          {activeModule?.id === 'thermal' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f97316]" /> Die Tj</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#df823c]" /> Vias</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#38bdf8]" /> Plume</span>
+            </div>
+          )}
+          {activeModule?.id === 'er-effective' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#38bdf8]" /> Air E</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f59e0b]" /> Core E</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#a78bfa]" /> H-Wave</span>
+            </div>
+          )}
+          {activeModule?.id === 'ext-ipc7351-land-pattern' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#e5b842]" /> ENIG Pad</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#cfd6de]" /> SAC305</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Courtyard</span>
+            </div>
+          )}
+          {activeModule?.id === 'ext-flex-rigidflex' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#c96a14]" /> Kapton PI</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#d97b38]" /> RA Cu</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Neutral Axis</span>
+            </div>
+          )}
+          {activeModule?.id === 'ext-laminate-cavity-qa' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              {result?.activeSubtab === 'Cavities' ? (
+                <>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#e5b842]" /> Floor</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> PTH ≥30m</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#ddbb83]" /> Trace ≥20m</span>
+                </>
+              ) : result?.activeSubtab === 'QA & Coupons' ? (
+                <>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#34d399]" /> Pass</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> TDR</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f59e0b]" /> IST</span>
+                </>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#eef4fa]" /> E-Glass</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#d97b38]" /> PTH</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#34d399]" /> ΔZ Reflow</span>
+                </>
+              )}
+            </div>
+          )}
+          {activeModule?.id === 'ext-uhdi-msap' && (
+            <div className="hidden sm:flex items-center gap-2 bg-[#0b1119]/85 backdrop-blur-md px-2 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#b86830]" /> Sub 72°</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#f09446]" /> mSAP/SAP</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#67e8f9]" /> Seed</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#eab949]" /> µVia</span>
+            </div>
+          )}
         </div>
 
-        {/* Top-Right Compact 3D Color Key for Multi-Physics Scenes */}
-        {activeModule?.id === 'ext-loss-roughness' && (
-          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Skin δ(f) &amp; J_RF
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#e58a42]" /> Cu Roughness
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#f44336]" /> E-Loss tanδ
-            </span>
-          </div>
-        )}
-        {activeModule?.id === 'xl-xc' && (
-          <>
-            <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> E-Field (XC)
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#f6c343]" /> B-Field (XL)
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-white" /> AC i(t)
-              </span>
-            </div>
-            <XlXcPhasorScope result={result} />
-          </>
-        )}
-        {activeModule?.id === 'ppm-xtal' && (
-          <>
-            <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Piezo Shear
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#f6c343]" /> C1/C2 &amp; Clock
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#60a5fa]" /> C_stray → GND
-              </span>
-            </div>
-            <XtalPierceHud result={result} />
-          </>
-        )}
-        {activeModule?.id === 'ohms-law' && (
-          <>
-            <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#ef4444]" /> +V / RF IN
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#fde047]" /> Current I
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#3b82f6]" /> GND
-              </span>
-            </div>
-            <OhmsCircuitHud result={result} />
-          </>
-        )}
-        {activeModule?.id === 'embedded-resistors' && (
-          <>
-            <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#df823c]" /> L1/L2 Cu &amp; Microvia
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#94a3b8]" /> Resistive Film
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#f6c343]" /> Current I &amp; Heat
-              </span>
-            </div>
-            <EmbeddedResistorHud result={result} />
-          </>
-        )}
-        {activeModule?.id === 'thermal' && (
-          <>
-            <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#f97316]" /> Die Hotspot Tj
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#df823c]" /> Thermal Vias
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#38bdf8]" /> Airflow / Plume
-              </span>
-            </div>
-            <ThermalFlowHud result={result} />
-          </>
-        )}
-        {activeModule?.id === 'er-effective' && (
-          <>
-            <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#38bdf8]" /> Air E (Dk 1)
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#f59e0b]" /> Core E (Dk)
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#a78bfa]" /> H-Field &amp; Wave
-              </span>
-            </div>
-            <ErEffectiveHud result={result} />
-          </>
-        )}
-        {activeModule?.id === 'ext-ipc7351-land-pattern' && (
-          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#e5b842]" /> ENIG Pad
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#cfd6de]" /> SAC305 Fillet
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Courtyard
-            </span>
-          </div>
-        )}
-        {activeModule?.id === 'ext-flex-rigidflex' && (
-          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#c96a14]" /> Kapton PI
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#d97b38]" /> RA Cu / Hatch
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Neutral Axis / ε
-            </span>
-          </div>
-        )}
-        {activeModule?.id === 'ext-laminate-cavity-qa' && (
-          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-            {result?.activeSubtab === 'Cavities' ? (
-              <>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#e5b842]" /> Wirebond / Floor
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> PTH ≥30 mil
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#ddbb83]" /> Trace ≥20 mil
-                </span>
-              </>
-            ) : result?.activeSubtab === 'QA & Coupons' ? (
-              <>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#34d399]" /> Pass Coupon
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> TDR Step
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#f59e0b]" /> Reflection / IST
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#eef4fa]" /> E-Glass Weave
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#d97b38]" /> PTH Barrel
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#34d399]" /> ΔZ Reflow Vector
-                </span>
-              </>
-            )}
-          </div>
-        )}
-
-        {activeModule?.id === 'ext-uhdi-msap' && (
-          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#b86830]" /> Subtractive (72°)
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#f09446]" /> mSAP/SAP (88–89°)
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#67e8f9]" /> Cu Seed Film
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-[#eab949]" /> UV Microvia
-            </span>
-          </div>
-        )}
+        {activeModule?.id === 'xl-xc' && <XlXcPhasorScope result={result} />}
+        {activeModule?.id === 'ppm-xtal' && <XtalPierceHud result={result} />}
+        {activeModule?.id === 'ohms-law' && <OhmsCircuitHud result={result} />}
+        {activeModule?.id === 'embedded-resistors' && <EmbeddedResistorHud result={result} />}
+        {activeModule?.id === 'thermal' && <ThermalFlowHud result={result} />}
+        {activeModule?.id === 'er-effective' && <ErEffectiveHud result={result} />}
 
         {/* Bottom-Left Subtle Orbit Hint */}
         <div className="no-print pointer-events-none absolute bottom-2.5 left-2.5 text-[10px] font-mono text-[#94a3b8] bg-[#0b1119]/80 backdrop-blur-sm px-2.5 py-0.5 rounded-md border border-[rgba(146,165,185,0.16)]">

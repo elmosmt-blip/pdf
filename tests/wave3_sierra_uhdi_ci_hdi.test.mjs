@@ -300,3 +300,92 @@ test('Full Workbench SSR Integrity: <App />, <Viewport3D />, <TabWorkspace />, <
   }
 });
 
+test('Real SceneManager 3D Integrity: ALL 35 scenes × cutaway × showFields have finite camera, Box3, sprites & 0 errors', async () => {
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    createElement() {
+      return {
+        width: 512,
+        height: 128,
+        getContext() {
+          const ctx2d = {
+            clearRect() {}, fillRect() {}, strokeRect() {}, beginPath() {}, roundRect() {},
+            moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {}, arc() {},
+            ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {}, setLineDash() {},
+            save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, clip() {},
+            drawImage() {}, putImageData() {},
+            createImageData(w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
+            measureText(s) { return { width: (s?.length || 5) * 14 }; },
+            fillText() {}, strokeText() {},
+            createLinearGradient() { return { addColorStop() {} }; },
+            createRadialGradient() { return { addColorStop() {} }; },
+          };
+          return new Proxy(ctx2d, {
+            get(t, p) { return p in t ? t[p] : () => {}; },
+            set(t, p, v) { t[p] = v; return true; },
+          });
+        },
+      };
+    },
+  };
+  const origErr = console.error;
+  const sceneErrors = [];
+  console.error = (...args) => sceneErrors.push(args.map(String).join(' '));
+
+  try {
+    const { SceneManager } = await import('../src/viewer3d/SceneManager.js');
+    const { MODULES } = await import('../src/registry/modules.js');
+    const { DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS } = await import('../src/engine/units.js');
+
+    const mgr = Object.create(SceneManager.prototype);
+    mgr.fr4Tex = null; mgr.coreTex = null; mgr.ptfTex = null;
+    mgr.nicrTex = null; mgr.graniteTex = null; mgr.brushedSteelTex = null;
+    mgr.mats = mgr._createSharedMaterials();
+    mgr.activeGroup = new THREE.Group();
+    mgr.animators = [];
+    mgr.wireframe = false;
+    mgr.sceneKey = null;
+    mgr.defaultCamPos = new THREE.Vector3();
+    mgr.defaultTarget = new THREE.Vector3();
+    mgr.camera = new THREE.PerspectiveCamera(40, 1.33, 0.1, 100);
+    mgr.controls = { target: new THREE.Vector3(), update() {} };
+
+    for (const mod of MODULES) {
+      const inputs = structuredClone(mod.defaultInputs);
+      const res = mod.calculator(inputs, DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS);
+      for (const cutaway of [false, true]) {
+        for (const showFields of [true, false]) {
+          mgr.cutaway = cutaway;
+          mgr.showFields = showFields;
+          mgr.sceneKey = null;
+          mgr.updateScene(mod.sceneKey, inputs, res, DEFAULT_GLOBAL_OPTIONS, true);
+          mgr.activeGroup.updateMatrixWorld(true);
+
+          assert.ok(mgr.activeGroup.children.length > 0, `${mod.sceneKey} empty activeGroup`);
+          const box = new THREE.Box3().setFromObject(mgr.activeGroup);
+          assert.equal(box.isEmpty(), false, `${mod.sceneKey} empty Box3`);
+          for (const v of [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z]) {
+            assert.ok(typeof v === 'number' && Number.isFinite(v), `${mod.sceneKey} non-finite Box3`);
+          }
+          for (const v of [
+            mgr.camera.position.x, mgr.camera.position.y, mgr.camera.position.z,
+            mgr.controls.target.x, mgr.controls.target.y, mgr.controls.target.z,
+          ]) {
+            assert.ok(typeof v === 'number' && Number.isFinite(v), `${mod.sceneKey} camera NaN (cut=${cutaway}, fields=${showFields})`);
+          }
+          mgr.activeGroup.traverse((o) => {
+            for (const v of [o.position.x, o.position.y, o.position.z, o.scale.x, o.scale.y, o.scale.z]) {
+              assert.ok(typeof v === 'number' && Number.isFinite(v), `${mod.sceneKey} bad transform on ${o.type}: ${v}`);
+            }
+          });
+          for (const fn of mgr.animators) fn(1.25, 0.016);
+        }
+      }
+    }
+    assert.equal(sceneErrors.length, 0, `SceneManager errors: ${sceneErrors.join(' | ')}`);
+  } finally {
+    console.error = origErr;
+    globalThis.document = prevDoc;
+  }
+});
+

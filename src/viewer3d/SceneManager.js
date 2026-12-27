@@ -1177,8 +1177,15 @@ export class SceneManager {
   }
 
   _addCadDimension(p0Arr, p1Arr, caption, labelOffset = [0, 0.22, 0], colorHex = '#6edcd8') {
-    const p0 = new THREE.Vector3(...p0Arr);
-    const p1 = new THREE.Vector3(...p1Arr);
+    let off = labelOffset;
+    let col = colorHex;
+    if (typeof off === 'string') {
+      col = off;
+      off = [0, 0.22, 0];
+    }
+    if (!Array.isArray(off) || off.length < 3) off = [0, 0.22, 0];
+    const p0 = p0Arr instanceof THREE.Vector3 ? p0Arr.clone() : new THREE.Vector3(...p0Arr);
+    const p1 = p1Arr instanceof THREE.Vector3 ? p1Arr.clone() : new THREE.Vector3(...p1Arr);
     const dir = p1.clone().sub(p0);
     const len = dir.length();
     if (len < 1e-4) return;
@@ -1192,12 +1199,12 @@ export class SceneManager {
         p0.clone().sub(tick), p0.clone().add(tick),
         p1.clone().sub(tick), p1.clone().add(tick),
       ],
-      colorHex,
+      col,
       0.78
     );
     const mid = p0.clone().add(p1).multiplyScalar(0.5);
     const sp = createCadDimensionLabel(caption, '#d8e3ee');
-    sp.position.set(mid.x + labelOffset[0], mid.y + labelOffset[1], mid.z + labelOffset[2]);
+    sp.position.set(mid.x + Number(off[0] || 0), mid.y + Number(off[1] || 0), mid.z + Number(off[2] || 0));
     this.activeGroup.add(sp);
   }
 

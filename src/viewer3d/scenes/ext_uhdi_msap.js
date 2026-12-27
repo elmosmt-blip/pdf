@@ -374,23 +374,26 @@ export function buildExtUhdiMsapScene(ctxOrRes, inputsArg, resArg, globalOpts = 
       pulseMeshes.push({ mesh: pulse, phase: dx > 0 ? 0.5 : 0.0 });
     }
 
-    // CAD Dimensions
+    // CAD Dimensions (p0Arr, p1Arr, caption, labelOffset, colorHex)
     ctx.addCadDimension(
-      new THREE.Vector3(leftCenter - subWBot / 2 - pairGapSub / 2 - subWBot / 2, yDielTop + cuH + 0.32, zFront - 0.12),
-      new THREE.Vector3(leftCenter + subWBot / 2 + pairGapSub / 2 + subWBot / 2, yDielTop + cuH + 0.32, zFront - 0.12),
+      [leftCenter - subWBot - pairGapSub / 2, yDielTop + cuH + 0.34, zFront - 0.12],
+      [leftCenter + subWBot + pairGapSub / 2, yDielTop + cuH + 0.34, zFront - 0.12],
       `Sub 72° · Z0=${Number(compSub.z0Ohm || 55).toFixed(1)}Ω`,
+      [0, 0.24, 0],
       '#f59e0b'
     );
     ctx.addCadDimension(
-      new THREE.Vector3(rightCenter - msapWBot / 2 - pairGapMsap / 2 - msapWBot / 2, yDielTop + cuH + 0.32, zFront - 0.12),
-      new THREE.Vector3(rightCenter + msapWBot / 2 + pairGapMsap / 2 + msapWBot / 2, yDielTop + cuH + 0.32, zFront - 0.12),
+      [rightCenter - msapWBot - pairGapMsap / 2, yDielTop + cuH + 0.34, zFront - 0.12],
+      [rightCenter + msapWBot + pairGapMsap / 2, yDielTop + cuH + 0.34, zFront - 0.12],
       `${node.shortLabel || 'mSAP'} ${active.sidewallDeg || 88}° · Z0=${Number(active.z0Ohm || 50).toFixed(1)}Ω`,
+      [0, 0.24, 0],
       '#53d1cc'
     );
     ctx.addCadDimension(
-      new THREE.Vector3(viaX + capPadR + 0.25, -dielH, viaZ),
-      new THREE.Vector3(viaX + capPadR + 0.25, yDielTop, viaZ),
+      [viaX + capPadR + 0.24, -dielH, viaZ],
+      [viaX + capPadR + 0.24, yDielTop, viaZ],
       `µVia AR ${Number(res.microviaAR || 0.7).toFixed(2)}:1`,
+      [0.42, 0.0, 0],
       '#eab949'
     );
 
