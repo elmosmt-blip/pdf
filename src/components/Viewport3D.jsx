@@ -822,6 +822,73 @@ export default function Viewport3D({
             <ErEffectiveHud result={result} />
           </>
         )}
+        {activeModule?.id === 'ext-ipc7351-land-pattern' && (
+          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#e5b842]" /> ENIG Pad
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#cfd6de]" /> SAC305 Fillet
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Courtyard
+            </span>
+          </div>
+        )}
+        {activeModule?.id === 'ext-flex-rigidflex' && (
+          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#c96a14]" /> Kapton PI
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#d97b38]" /> RA Cu / Hatch
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> Neutral Axis / ε
+            </span>
+          </div>
+        )}
+        {activeModule?.id === 'ext-laminate-cavity-qa' && (
+          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
+            {result?.activeSubtab === 'Cavities' ? (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#e5b842]" /> Wirebond / Floor
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> PTH ≥30 mil
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#ddbb83]" /> Trace ≥20 mil
+                </span>
+              </>
+            ) : result?.activeSubtab === 'QA & Coupons' ? (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#34d399]" /> Pass Coupon
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#53d1cc]" /> TDR Step
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#f59e0b]" /> Reflection / IST
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#eef4fa]" /> E-Glass Weave
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#d97b38]" /> PTH Barrel
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#34d399]" /> ΔZ Reflow Vector
+                </span>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Bottom-Left Subtle Orbit Hint */}
         <div className="no-print pointer-events-none absolute bottom-2.5 left-2.5 text-[10px] font-mono text-[#94a3b8] bg-[#0b1119]/80 backdrop-blur-sm px-2.5 py-0.5 rounded-md border border-[rgba(146,165,185,0.16)]">

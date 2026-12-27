@@ -161,29 +161,122 @@ test('EXT-15 Laminates, Cavities & QA: Rogers RO4003C/4350B slash sheets, §3.3.
   assert.equal(qaFail.status, 'critical');
 });
 
+import * as THREE from 'three';
+
+function makeMockExtCtx({ cutaway = false, showFields = true } = {}) {
+  const root = new THREE.Group();
+  const animators = [];
+  const mats = {
+    fr4Mask: new THREE.MeshStandardMaterial({ color: '#1b5c37' }),
+    fr4Core: new THREE.MeshStandardMaterial({ color: '#7c8c4c' }),
+    copper: new THREE.MeshStandardMaterial({ color: '#d97b38' }),
+    copperDark: new THREE.MeshStandardMaterial({ color: '#a85a24' }),
+    gold: new THREE.MeshStandardMaterial({ color: '#e5b842' }),
+    solder: new THREE.MeshStandardMaterial({ color: '#cfd6de' }),
+    icEpoxy: new THREE.MeshStandardMaterial({ color: '#24262b' }),
+  };
+  return {
+    root,
+    activeGroup: root,
+    mats,
+    coreTex: null,
+    fr4Tex: null,
+    cutaway,
+    showFields,
+    addMesh(geo, mat, pos = [0, 0, 0], rot = [0, 0, 0]) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.rotation.set(rot[0], rot[1], rot[2]);
+      root.add(m);
+      return m;
+    },
+    addLineSegments(points, colorHex = '#94a3b8', opacity = 0.72) {
+      const geo = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+      const lines = new THREE.LineSegments(geo, mat);
+      root.add(lines);
+      return lines;
+    },
+    addCadDimension() {},
+    addCadTag() {},
+    addAnimator(fn) {
+      animators.push(fn);
+    },
+    animators,
+  };
+}
+
+function assertCleanGeometry(group, label) {
+  let meshCount = 0;
+  let probeCount = 0;
+  group.traverse((obj) => {
+    if (obj.isMesh && obj.geometry) {
+      meshCount += 1;
+      if (obj.userData?.probe) probeCount += 1;
+      const posAttr = obj.geometry.attributes?.position;
+      if (posAttr) {
+        const arr = posAttr.array;
+        for (let i = 0; i < arr.length; i++) {
+          assert.ok(Number.isFinite(arr[i]), `${label}: NaN vertex in mesh #${meshCount}`);
+        }
+      }
+    }
+  });
+  assert.ok(meshCount >= 6, `${label}: expected >= 6 CAD meshes, got ${meshCount}`);
+  assert.ok(probeCount >= 2, `${label}: expected >= 2 hover probes, got ${probeCount}`);
+}
+
 // ============================================================================
-// 4. Wave 2 3D Scenes & MCP Tool Dispatcher Integration
+// 4. Wave 2 3D Scenes (Full & Cutaway extCtx) & MCP Tool Dispatcher Integration
 // ============================================================================
-test('Wave 2 3D Scenes & MCP Tools build cleanly with zero NaN across all variants', () => {
-  for (const presetId of ['0603', 'soic8', 'qfn32']) {
+test('Wave 2 3D Scenes (Full + Cutaway + Fields + Hover Probes) & MCP Tools build cleanly with zero NaN', () => {
+  for (const presetId of ['0603', 'soic8', 'lqfp48', 'qfn32']) {
     const r = calcExtIpc7351LandPattern(IPC7351_PRESETS[presetId]);
+    // Standalone fallback still supported
     const s = buildExtIpc7351Scene(r);
-    assert.ok(s.group && s.group.children.length > 3, `EXT-13 3D scene (${presetId}) built`);
-    if (s.animate) s.animate(0.016);
+    assert.ok(s.group && s.group.children.length > 3, `EXT-13 standalone scene (${presetId}) built`);
+    if (s.animate) s.animate(0.5, 0.016);
+
+    // Full extCtx CAD studio (Cutaway OFF and ON)
+    for (const cutaway of [false, true]) {
+      const ctx = makeMockExtCtx({ cutaway, showFields: true });
+      const cam = buildExtIpc7351Scene(ctx, IPC7351_PRESETS[presetId], r, { units: 'Metric' });
+      assert.ok(Array.isArray(cam.pos) && Array.isArray(cam.target), `EXT-13 cam (${presetId}, cut=${cutaway})`);
+      assertCleanGeometry(ctx.root, `EXT-13 (${presetId}, cut=${cutaway})`);
+      for (const fn of ctx.animators) fn(1.2, 0.016);
+    }
   }
 
-  for (const flexType of ['Type 1', 'Type 4']) {
-    const r = calcExtFlexRigidFlex({ flexType, applicationMode: 'Dynamic', unbondedAirGap: flexType === 'Type 4' });
+  for (const flexType of ['Type 1', 'Type 2', 'Type 4']) {
+    const inp = { flexType, applicationMode: 'Dynamic', unbondedAirGap: flexType === 'Type 4', adhesiveMode: 'Acrylic' };
+    const r = calcExtFlexRigidFlex(inp);
     const s = buildExtFlexRigidFlexScene(r);
-    assert.ok(s.group && s.group.children.length >= 1, `EXT-14 3D scene (${flexType}) built`);
-    if (s.animate) s.animate(0.016);
+    assert.ok(s.group && s.group.children.length >= 1, `EXT-14 standalone scene (${flexType}) built`);
+    if (s.animate) s.animate(0.5, 0.016);
+
+    for (const cutaway of [false, true]) {
+      const ctx = makeMockExtCtx({ cutaway, showFields: true });
+      const cam = buildExtFlexRigidFlexScene(ctx, inp, r, { units: 'Metric' });
+      assert.ok(Array.isArray(cam.pos) && Array.isArray(cam.target), `EXT-14 cam (${flexType}, cut=${cutaway})`);
+      assertCleanGeometry(ctx.root, `EXT-14 (${flexType}, cut=${cutaway})`);
+      for (const fn of ctx.animators) fn(1.2, 0.016);
+    }
   }
 
   for (const activeSubtab of ['Laminates', 'Cavities', 'QA & Coupons']) {
-    const r = calcExtLaminateCavityQa({ activeSubtab, cavityType: 'Type 3' });
+    const inp = { activeSubtab, cavityType: 'Type 3' };
+    const r = calcExtLaminateCavityQa(inp);
     const s = buildExtLaminateCavityQaScene(r);
-    assert.ok(s.group && s.group.children.length >= 1, `EXT-15 3D scene (${activeSubtab}) built`);
-    if (s.animate) s.animate(0.016);
+    assert.ok(s.group && s.group.children.length >= 1, `EXT-15 standalone scene (${activeSubtab}) built`);
+    if (s.animate) s.animate(0.5, 0.016);
+
+    for (const cutaway of [false, true]) {
+      const ctx = makeMockExtCtx({ cutaway, showFields: true });
+      const cam = buildExtLaminateCavityQaScene(ctx, inp, r, { units: 'Imperial' });
+      assert.ok(Array.isArray(cam.pos) && Array.isArray(cam.target), `EXT-15 cam (${activeSubtab}, cut=${cutaway})`);
+      assertCleanGeometry(ctx.root, `EXT-15 (${activeSubtab}, cut=${cutaway})`);
+      for (const fn of ctx.animators) fn(1.2, 0.016);
+    }
   }
 
   // Verify all 3 new modules are callable via MCP dispatcher

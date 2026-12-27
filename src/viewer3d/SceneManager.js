@@ -1285,24 +1285,9 @@ export class SceneManager {
         if (animate) this.animators.push(animate);
         return { pos: [5.2, 4.4, 9.6], target: [0.0, 1.4, 0.4] };
       },
-      'ext-ipc7351-land-pattern': () => {
-        const { group, animate } = buildExtIpc7351Scene(result, inputs);
-        this.activeGroup.add(group);
-        if (animate) this.animators.push(animate);
-        return { pos: [5.6, 5.2, 6.4], target: [0.0, 0.25, 0.0] };
-      },
-      'ext-flex-rigidflex': () => {
-        const { group, animate } = buildExtFlexRigidFlexScene(result, inputs);
-        this.activeGroup.add(group);
-        if (animate) this.animators.push(animate);
-        return { pos: [6.4, 4.2, 7.6], target: [0.6, 0.8, 0.0] };
-      },
-      'ext-laminate-cavity-qa': () => {
-        const { group, animate } = buildExtLaminateCavityQaScene(result, inputs);
-        this.activeGroup.add(group);
-        if (animate) this.animators.push(animate);
-        return { pos: [6.2, 5.0, 7.2], target: [0.0, 0.2, 0.0] };
-      },
+      'ext-ipc7351-land-pattern': () => buildExtIpc7351Scene(extCtx, inputs, result, globalOpts),
+      'ext-flex-rigidflex': () => buildExtFlexRigidFlexScene(extCtx, inputs, result, globalOpts),
+      'ext-laminate-cavity-qa': () => buildExtLaminateCavityQaScene(extCtx, inputs, result, globalOpts),
     };
 
     const fn = builders[sceneKey] || builders['via-properties'];
