@@ -46,23 +46,7 @@ export default function App() {
   const [activeFabId, setActiveFabId] = useState(null);
   const [snapshotDataUrl, setSnapshotDataUrl] = useState(null);
   const [toast, setToast] = useState(null);
-  const [lang, setLang] = useState(() => {
-    try {
-      return localStorage.getItem('pcb_toolkit_lang') || 'en';
-    } catch {
-      return 'en';
-    }
-  });
   const snapshotGetterRef = useRef(null);
-
-  const handleChangeLang = useCallback((nextLang) => {
-    setLang(nextLang);
-    try {
-      localStorage.setItem('pcb_toolkit_lang', nextLang);
-    } catch {
-      /* ignore storage errors */
-    }
-  }, []);
 
   // Restore shareable #cfg= URL hash on first load
   useEffect(() => {
@@ -529,8 +513,6 @@ export default function App() {
         onResetDefaults={handleResetDefaults}
         onPrint={handlePrint}
         onOpenModal={(type) => setActiveModal(type)}
-        lang={lang}
-        onChangeLang={handleChangeLang}
       />
 
       {/* Locked 3-Column Zero-Void Desktop CAD Workbench */}

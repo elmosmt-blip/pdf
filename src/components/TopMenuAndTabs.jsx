@@ -15,10 +15,9 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { DOMAIN_CATEGORIES, MODULES, MODULE_GROUPS, MODULE_MAP, UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
-import { SUPPORTED_LANGUAGES, t } from '../engine/i18n.js';
 
 /**
- * Utility Menu Bar + Compact 4-Row 23-Module Tab Bar (5 + 7 + 7 + 4)
+ * Utility Menu Bar + Clean 2-Row Domain-Grouped Navigation Bar (6 Domains -> 34 Modules)
  * Note: Header owns `relative z-[60]` with solid opaque background so dropdown
  * menus (`z-[70]`) ALWAYS stack cleanly above `<main>` cards, sidebars, and WebGL.
  */
@@ -34,8 +33,6 @@ export default function TopMenuAndTabs({
   onResetDefaults,
   onPrint,
   onOpenModal,
-  lang = 'en',
-  onChangeLang,
 }) {
   const [openMenu, setOpenMenu] = useState(null);
   const [showUnsupportedSub, setShowUnsupportedSub] = useState(false);
@@ -170,7 +167,7 @@ export default function TopMenuAndTabs({
               onClick={() => toggleMenu('file')}
               className={menuBtnCls('file')}
             >
-              {t(lang, 'menuFile')}
+              File
             </button>
             {openMenu === 'file' && (
               <div className={`${dropdownPanelCls} w-64`}>
@@ -205,7 +202,7 @@ export default function TopMenuAndTabs({
                   className="w-full px-3 py-1.5 text-left text-[12px] text-[#6edcd8] hover:bg-[#53d1cc]/15 hover:text-white flex items-center gap-2 cursor-pointer font-medium"
                 >
                   <Upload className="w-3.5 h-3.5 text-[#53d1cc]" />
-                  {t(lang, 'importStackup')}
+                  Import .kicad_pcb / IPC-2581
                 </button>
                 <button
                   type="button"
@@ -458,27 +455,8 @@ export default function TopMenuAndTabs({
             className="px-2 py-0.5 rounded-md bg-[#111924] border border-[rgba(146,165,185,0.22)] hover:border-[#53d1cc]/60 text-[11px] text-[#cbd5e1] hover:text-white flex items-center gap-1 transition cursor-pointer"
           >
             <Link2 className="w-3 h-3 text-[#53d1cc]" />
-            <span className="hidden lg:inline">{t(lang, 'shareLink')}</span>
+            <span className="hidden lg:inline">Share</span>
           </button>
-
-          {/* EN / RU / DE / ZH Localization Switcher (v9.0) */}
-          <div className="hidden sm:flex items-center rounded-md bg-[#0a1018] border border-[rgba(146,165,185,0.2)] p-0.5">
-            {SUPPORTED_LANGUAGES.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                title={l.name}
-                onClick={() => onChangeLang?.(l.id)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition cursor-pointer ${
-                  lang === l.id
-                    ? 'bg-[#53d1cc]/25 text-[#6edcd8] font-bold'
-                    : 'text-[#64748b] hover:text-slate-200'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -498,7 +476,7 @@ export default function TopMenuAndTabs({
                     : 'bg-[#0f1620] text-[#94a3b8] border-[rgba(146,165,185,0.16)] hover:bg-[#15202e] hover:text-[#eceae4]'
                 }`}
               >
-                <span>{t(lang, `domains.${cat.id}`) || cat.label}</span>
+                <span>{cat.label}</span>
                 <span className="px-1 py-0 rounded bg-[#080d14] text-[9.5px] font-mono text-[#94a3b8]">
                   {cat.moduleIds.length}
                 </span>

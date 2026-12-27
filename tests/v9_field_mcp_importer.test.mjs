@@ -3,8 +3,8 @@
 //   - EXT-12: 2D Quasi-Static Finite-Difference Laplace EM Field Solver
 //   - 32-Tool Model Context Protocol (MCP) JSON-RPC 2.0 Stdio Server
 //   - Real .kicad_pcb (S-Expression) & IPC-2581 (.xml) Stackup Importer
-//   - EN / RU / DE / ZH Localization & Offline PWA Assets
-//   - 31-Module / 6-Domain / 12 EXT Schema Synchronization & Zero-NaN Guards
+//   - Offline PWA Assets (Manifest / Service Worker / SVG Icon)
+//   - 34-Module / 6-Domain / 15 EXT Schema Synchronization & Zero-NaN Guards
 // ============================================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,6 @@ import {
 } from '../src/engine/importers/stackupImporter.js';
 import { exportIpc2581Xml } from '../src/engine/exporters/edaExporters.js';
 import { FAB_PRESET_MAP } from '../src/engine/fabPresets.js';
-import { SUPPORTED_LANGUAGES, t } from '../src/engine/i18n.js';
 
 function assertNear(actual, expected, tol, label) {
   assert.ok(
@@ -293,19 +292,12 @@ test('Stackup Importer performs lossless IPC-2581C XML round-trip and parses KiC
 });
 
 // ----------------------------------------------------------------------------
-// 5. Localization (EN / RU / DE / ZH) & Offline PWA Manifest Verification
+// 5. Offline PWA Manifest / Service Worker / SVG Icon Verification
 // ----------------------------------------------------------------------------
-test('EN / RU / DE / ZH localization & Offline PWA manifest / SW / SVG icon are valid', () => {
-  assert.equal(SUPPORTED_LANGUAGES.length, 4);
-  for (const l of SUPPORTED_LANGUAGES) {
-    assert.ok(t(l.id, 'menuFile').length > 0);
-    for (const dom of DOMAIN_CATEGORIES) {
-      const lbl = t(l.id, `domains.${dom.id}`);
-      assert.ok(lbl && !lbl.startsWith('domains.'), `${l.id} missing translation for ${dom.id}`);
-    }
-  }
+test('Offline PWA manifest / SW / SVG icon are valid (English-only UI)', () => {
   const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8'));
   assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.description.includes('34-module'));
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 1);
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/icon.svg'));
 });

@@ -1046,7 +1046,7 @@ export default function ToolModals({
             ['IPC-7351B SMD Land Pattern & Footprint Calculator', 'Exact RSS Z_max / G_min / X_max pad synthesis across Density Levels M/N/L, Courtyard excess (0.50/0.25/0.10 mm & 0.15 mm <1608), Zero Orientation Level A/B, QFN thermal pad & IPC footprint naming.'],
             ['IPC-2223E/F & IPC-6013E Flex & Rigid-Flex Calculator', 'Static (6×/12×/24×) vs Dynamic (100×/150×/200×) bend radius, ε = t/(2R+t) strain for RA vs ED foil, acrylic ≤10% adhesive cap, Type 1–4 PTH & copper wrap plating (incl. >1.5 mm low-Tg 35/30 µm).'],
             ['IPC-4101/4103/4202 Laminates, IPC-6012F §3.3.10 Cavities & IPC-TM-650 QA', 'Material selector with Z-axis α1/α2 reflow expansion, Type 1–3 milled cavity depth/keepout DFM (30 mil PTH / 20 mil trace), official IPC-TM-650 (2.6.26A IST, 2.6.27B Reflow, 2.5.5.7A TDR, 2.5.5.14 VNA) & IPC-2221 App. A coupon matrix.'],
-            ['Model Context Protocol (MCP) Server & CAD Stackup Importer', '35-tool JSON-RPC 2.0 stdio MCP server (`node mcp/server.mjs`), lossless .kicad_pcb / IPC-2581C (IPC-4101 tolerances) stackup importer, EN/RU/DE/ZH localization, and offline PWA support.'],
+            ['Model Context Protocol (MCP) Server & CAD Stackup Importer', '35-tool JSON-RPC 2.0 stdio MCP server (`node mcp/server.mjs`), lossless .kicad_pcb / IPC-2581C (IPC-4101 tolerances) stackup importer, and offline PWA support.'],
           ].map(([title, desc]) => (
             <div key={title} className="smt-card-deep p-3">
               <div className="font-semibold text-[#53d1cc]">{title}</div>
