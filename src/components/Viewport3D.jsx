@@ -890,8 +890,8 @@ export default function Viewport3D({
           </div>
         )}
 
-        {sceneKey === 'ext-uhdi-msap' && (
-          <div className="no-print pointer-events-none hidden md:flex items-center gap-2.5 absolute top-10 right-2.5 bg-[#0b1119]/84 backdrop-blur-sm px-2.5 py-1 rounded-md border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#cbd5e1]">
+        {activeModule?.id === 'ext-uhdi-msap' && (
+          <div className="no-print pointer-events-none hidden sm:flex absolute top-2.5 right-2.5 items-center gap-2.5 bg-[#0b1119]/85 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[rgba(146,165,185,0.2)] text-[9.5px] font-mono text-[#a6b2be]">
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-[#b86830]" /> Subtractive (72°)
             </span>

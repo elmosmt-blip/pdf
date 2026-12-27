@@ -242,3 +242,61 @@ test('Wave 3 EXT-16 3D CAD Scene (Full & Exact z<=0 Cutaway) & MCP Tool build wi
   const mcp16 = dispatchMcpToolCall('calc_ext_uhdi_msap', { processNode: 'msap', traceWidthUm: 25, traceSpaceUm: 25 });
   assert.ok(Number.isFinite(mcp16.active.z0Ohm) && mcp16.active.z0Ohm > 10);
 });
+
+test('Full Workbench SSR Integrity: <App />, <Viewport3D />, <TabWorkspace />, <ModuleSweepChart /> across all 35 modules', async () => {
+  const React = (await import('react')).default;
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createServer } = await import('vite');
+
+  const server = await createServer({
+    server: { middlewareMode: true },
+    appType: 'custom',
+    logLevel: 'error',
+    ssr: { external: ['react', 'react-dom', 'recharts', 'lucide-react', 'three'] },
+  });
+
+  try {
+    const pick = (m, k) => m[k] || m.default;
+    const App = (await server.ssrLoadModule('/src/App.jsx')).default;
+    const appHtml = renderToStaticMarkup(React.createElement(App));
+    assert.ok(appHtml.length > 10000, 'Full <App /> root rendered');
+    assert.equal(appHtml.includes('WORKBENCH RENDER RECOVERY'), false, 'No ErrorBoundary recovery screen on <App />');
+    assert.equal(/\bNaN\b/.test(appHtml), false, 'No NaN in <App />');
+    assert.equal(/\bundefined\b/.test(appHtml), false, 'No undefined in <App />');
+
+    const { MODULES } = await server.ssrLoadModule('/src/registry/modules.js');
+    const TabWorkspace = pick(await server.ssrLoadModule('/src/components/TabWorkspace.jsx'), 'TabWorkspace');
+    const Viewport3D = pick(await server.ssrLoadModule('/src/components/Viewport3D.jsx'), 'Viewport3D');
+    const ModuleSweepChart = pick(await server.ssrLoadModule('/src/components/ModuleSweepChart.jsx'), 'ModuleSweepChart');
+    const { DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS } = await server.ssrLoadModule('/src/engine/units.js');
+
+    const noop = () => {};
+    for (const mod of MODULES) {
+      const inputs = structuredClone(mod.defaultInputs);
+      const result = mod.calculator(inputs, DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS);
+      for (const [name, Comp] of [
+        ['TabWorkspace', TabWorkspace],
+        ['Viewport3D', Viewport3D],
+        ['ModuleSweepChart', ModuleSweepChart],
+      ]) {
+        const html = renderToStaticMarkup(
+          React.createElement(Comp, {
+            activeModule: mod,
+            inputs,
+            result,
+            globalOpts: DEFAULT_GLOBAL_OPTIONS,
+            programOpts: DEFAULT_PROGRAM_OPTIONS,
+            onChange: noop,
+            onGlobalChange: noop,
+            onResetModule: noop,
+          })
+        );
+        assert.equal(/\bNaN\b/.test(html), false, `No NaN in ${mod.id} ${name}`);
+        assert.equal(/\bundefined\b/.test(html), false, `No undefined in ${mod.id} ${name}`);
+      }
+    }
+  } finally {
+    await server.close();
+  }
+});
+
