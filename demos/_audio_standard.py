@@ -128,6 +128,7 @@ def mix_standard_master(total_s, vo_windows, scene_cuts, out_wav, min_tempo=1.02
     vo_bus = np.zeros(n_samp, dtype=np.float64)
     vo_mask = np.zeros(n_samp, dtype=np.float64)
 
+    placed = []
     for path, t_start, t_max_end in vo_windows:
         raw_dur = probe_wav_dur(path)
         avail = max(1.0, t_max_end - t_start)
@@ -145,10 +146,18 @@ def mix_standard_master(total_s, vo_windows, scene_cuts, out_wav, min_tempo=1.02
         seg = seg * gain
         vo_bus[i0:i1] += seg
         vo_mask[i0:i1] = np.maximum(vo_mask[i0:i1], np.abs(seg))
+        end_s = i1 / SR
+        placed.append((os.path.basename(path), t_start, end_s))
         print(
             f"  VO {os.path.basename(path)}: raw={raw_dur:5.2f}s  start={t_start:6.2f}s  "
-            f"dur={len(seg)/SR:5.2f}s  end={i1/SR:6.2f}s (max {t_max_end:6.2f}s)  tempo={tempo:.3f}"
+            f"dur={len(seg)/SR:5.2f}s  end={end_s:6.2f}s (max {t_max_end:6.2f}s)  tempo={tempo:.3f}"
         )
+
+    for (n1, _, e1), (n2, s2, _) in zip(placed, placed[1:]):
+        if e1 > s2 + 0.02:
+            raise RuntimeError(
+                f"VO overlap detected: {n1} ends at {e1:.2f}s > {n2} starts at {s2:.2f}s — shorten script!"
+            )
 
     win = int(0.28 * SR)
     duck_env = np.convolve(vo_mask, np.ones(win) / win, mode="same")
