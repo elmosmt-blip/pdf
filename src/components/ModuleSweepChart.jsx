@@ -36,6 +36,9 @@ export const SELF_CHARTED_MODULES = new Set([
   'ext-emi-slot-shield',
   'ext-ir-planar-mag',
   'ext-field-solver-2d',
+  'ext-ipc7351-land-pattern',
+  'ext-flex-rigidflex',
+  'ext-laminate-cavity-qa',
 ]);
 
 /**

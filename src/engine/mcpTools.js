@@ -1,6 +1,6 @@
 // ============================================================================
-// Unified 31-Tool MCP Schema Registry & Dispatcher (v9.0)
-// Exposes EVERY SINGLE ONE of the 31 PCB calculators + Stackup Importer as
+// Unified 34-Module / 35-Tool MCP Schema Registry & Dispatcher (v10.0)
+// Exposes EVERY SINGLE ONE of the 34 PCB calculators + Stackup Importer as
 // deterministic JSON-Schema callable tools for AI Agents & CI/CD pipelines.
 // ============================================================================
 import { MODULES, MODULE_MAP } from '../registry/modules.js';
@@ -23,7 +23,7 @@ function inferJsonSchemaFromDefaults(defaults) {
 }
 
 /**
- * Build full MCP tool catalog covering all 31 calculators + stackup importer (32 tools total)
+ * Build full MCP tool catalog covering all 34 calculators + stackup importer (35 tools total)
  */
 export function buildMcpToolCatalog() {
   const calcTools = MODULES.map((mod) => {

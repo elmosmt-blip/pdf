@@ -17,6 +17,9 @@ import { buildExtSerdesChannelScene } from './scenes/ext_serdes_channel.js';
 import { buildExtEmiSlotShieldScene } from './scenes/ext_emi_slot_shield.js';
 import { buildExtIrPlanarMagScene } from './scenes/ext_ir_planar_mag.js';
 import { buildExtFieldSolver2dScene } from './scenes/ext_field_solver_2d.js';
+import { buildExtIpc7351Scene } from './scenes/ext_ipc7351_land_pattern.js';
+import { buildExtFlexRigidFlexScene } from './scenes/ext_flex_rigidflex.js';
+import { buildExtLaminateCavityQaScene } from './scenes/ext_laminate_cavity_qa.js';
 import { buildPpmXtalScene } from './scenes/ppm_xtal_scene.js';
 import { buildXlXcScene } from './scenes/xl_xc_scene.js';
 import { buildOhmsLawScene } from './scenes/ohms_law_scene.js';
@@ -1281,6 +1284,24 @@ export class SceneManager {
         this.activeGroup.add(group);
         if (animate) this.animators.push(animate);
         return { pos: [5.2, 4.4, 9.6], target: [0.0, 1.4, 0.4] };
+      },
+      'ext-ipc7351-land-pattern': () => {
+        const { group, animate } = buildExtIpc7351Scene(result, inputs);
+        this.activeGroup.add(group);
+        if (animate) this.animators.push(animate);
+        return { pos: [5.6, 5.2, 6.4], target: [0.0, 0.25, 0.0] };
+      },
+      'ext-flex-rigidflex': () => {
+        const { group, animate } = buildExtFlexRigidFlexScene(result, inputs);
+        this.activeGroup.add(group);
+        if (animate) this.animators.push(animate);
+        return { pos: [6.4, 4.2, 7.6], target: [0.6, 0.8, 0.0] };
+      },
+      'ext-laminate-cavity-qa': () => {
+        const { group, animate } = buildExtLaminateCavityQaScene(result, inputs);
+        this.activeGroup.add(group);
+        if (animate) this.animators.push(animate);
+        return { pos: [6.2, 5.0, 7.2], target: [0.0, 0.2, 0.0] };
       },
     };
 

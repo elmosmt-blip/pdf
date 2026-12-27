@@ -302,7 +302,7 @@ export function analyzeStackupSymmetry(layers) {
   for (let i = 0; i < n; i++) {
     const l = layers[i];
     const isCu = l.type === 'Signal' || l.type === 'Plane';
-    const cuOz = isCu ? Number(l.cuOz ?? l.thicknessMils / OZ_TO_MILS) : 0;
+    const cuOz = isCu ? Number(l.cuOz ?? l.copperOz ?? l.thicknessMils / OZ_TO_MILS) : 0;
     const thk = clampPos(l.thicknessMils, 0.1);
     if (i < Math.floor(mid)) {
       if (isCu) topCuOz += cuOz;
@@ -328,8 +328,8 @@ export function analyzeStackupSymmetry(layers) {
     }
 
     if (aCu) {
-      const cuA = Number(a.cuOz ?? a.thicknessMils / OZ_TO_MILS);
-      const cuB = Number(b.cuOz ?? b.thicknessMils / OZ_TO_MILS);
+      const cuA = Number(a.cuOz ?? a.copperOz ?? a.thicknessMils / OZ_TO_MILS);
+      const cuB = Number(b.cuOz ?? b.copperOz ?? b.thicknessMils / OZ_TO_MILS);
       if (Math.abs(cuA - cuB) > 0.12) {
         asymmetricIndices.add(i);
         asymmetricIndices.add(j);
@@ -667,6 +667,17 @@ export function calcExtStackupPlanner(inputs = {}, globalOpts = {}) {
       code: 'FINE_TRACE_WIDTH',
       severity: 'WARN',
       message: `Synthesized width W=${solvedW.toFixed(2)} mils (< 3.5 mils) requires tight HDI etching.`,
+    });
+  }
+  // IPC-6012F (effective Jan 2024): minimum pressed dielectric spacing 65 µm (2.56 mil)
+  const thinDielLayers = previewLayers.filter(
+    (l) => (l.type === 'Prepreg' || l.type === 'Core') && Number(l.thicknessMils) < 2.56
+  );
+  if (thinDielLayers.length > 0) {
+    warnings.push({
+      code: 'IPC6012F_MIN_DIELECTRIC',
+      severity: 'WARN',
+      message: `${thinDielLayers[0].name} (${thinDielLayers[0].thicknessMils.toFixed(2)} mil / ${(thinDielLayers[0].thicknessMils * 25.4).toFixed(0)} µm) is below IPC-6012F 65 µm (2.56 mil) minimum pressed dielectric.`,
     });
   }
   if (symmetry.warpRisk === 'HIGH') {

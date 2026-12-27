@@ -367,7 +367,7 @@ function CommandPaletteModal({
         id: 'act:units',
         kind: 'action',
         title: `Switch Units to ${globalOpts?.units === 'Metric' ? 'Imperial (mils/in)' : 'Metric (mm/µm)'}`,
-        subtitle: 'Toggle global engineering measurement system across all 31 modules',
+        subtitle: 'Toggle global engineering measurement system across all 34 modules',
         badge: 'ACTION',
         keywords: 'units metric imperial mils mm toggle',
         run: () => {
@@ -401,7 +401,7 @@ function CommandPaletteModal({
         id: 'act:export',
         kind: 'action',
         title: 'Export Project Configuration (JSON)',
-        subtitle: 'Download complete 31-module project snapshot as JSON file',
+        subtitle: 'Download complete 34-module project snapshot as JSON file',
         badge: 'ACTION',
         keywords: 'export json save backup download',
         run: () => {
@@ -740,7 +740,7 @@ function EdaExportModal({
     { id: 'kicad-stackup', label: 'KiCad Stackup (.json)', desc: 'KiCad 8/9/10 normalized JSON + (stackup ...) S-expr' },
     { id: 'kicad-dru', label: 'KiCad DRC (.kicad_dru)', desc: 'Reverse-order custom rules (Fab + Impedance + IEC HV)' },
     { id: 'bom-csv', label: 'Stackup BOM (.csv)', desc: 'Fabrication drawing layer & dielectric BOM' },
-    { id: 'mcp-server', label: `MCP Server (${MCP_TOOL_CATALOG.length} Tools)`, desc: 'JSON-RPC 2.0 stdio server config + 31 calculators & importer for AI Agents' },
+    { id: 'mcp-server', label: `MCP Server (${MCP_TOOL_CATALOG.length} Tools)`, desc: 'JSON-RPC 2.0 stdio server config + 34 calculators & importer for AI Agents' },
   ];
 
   const previewText = useMemo(() => {
@@ -1033,7 +1033,7 @@ export default function ToolModals({
             ['Modified Wheeler (Planar Inductors)', 'Mohan et al. (1999) square, hexagonal, octagonal, circular spiral & meander PCB inductor inductance, Q(f), and SRF.'],
             ['Stackup Impedance Synthesis & Symmetry', 'Multi-layer stackup editor with bisection / Nelder-Mead inverse solver (W, S, H) and centerline bow/warp symmetry audit.'],
             ['Return Path, Via Stitching & Stub Resonance', 'λ/10–λ/20 GND stitching pitch, loop return inductance, quarter-wave stub resonance f_q ≈ v / (4·L_stub), backdrill & anti-pad advisor.'],
-            ['IPC-2222 / IPC-7351B Mask & Annular Ring DFM', 'Annular ring, residual solder mask web dam, solder bridging risk, and fine-pitch SMD tombstoning audit with mils & µm margins.'],
+            ['IPC-2222 / IPC-6012F Mask & Annular Ring DFM', 'Separates IPC-2222 A/B/C design targets from IPC-6012F Class 2/3 acceptance, color-aware LDI/Film solder mask web dam, copper-to-edge, silkscreen legibility, and SMT tombstoning audit.'],
             ['Hammerstad-Bekkedahl & Huray Roughness Loss', 'Skin depth δ(f), smooth + copper roughness factor K_rough(f), dielectric loss α_diel in dB/in & dB/m synced across 2D spectrum and 3D viewport.'],
             ['IEC 60664-1:2020 & IEC 62368-1 HV Creepage & Slots', 'Tables F.1/F.2/F.4/F.5/F.8/A.2 & Table 10 impulse clearance, altitude derating (2–10 km), CTI material groups, PD slot width X, and air slot/barrier creepage routing.'],
             ['IPC-7525B / J-STD-005 / IPC-7095D SMT Stencil & 3D SPI', 'Area Ratio & Aspect Ratio release limits, J-STD-005 5-ball powder screening, SPI Transfer Efficiency & CoV, QFN window-pane voiding, and step-down keepout K1/K2.'],
@@ -1043,7 +1043,10 @@ export default function ToolModals({
             ['CISPR 32 / FCC Part 15 EMI Slot Antenna & Shield Can (Ott 2009)', 'Half-wave slot resonance, split-plane return-current detour loop inductance & stitching cap shunting, Schelkunoff barrier SE, and waveguide-below-cutoff aperture leakage SE.'],
             ['Swiss-Cheese PDN DC IR Drop & Planar Transformer (Dowell 1966)', 'BGA anti-pad porosity & ligament web current crowding, non-uniform via array sharing, exact Dowell AC resistance F_R(Δ, m), winding interleaving (PPPPSSSS/PPSSPPSS/PSPSPSPS), and leakage inductance.'],
             ['2D Quasi-Static Finite-Volume EM Field Solver (∇·(ε∇V)=0)', 'Solves heterogeneous PCB cross-sections with conformal solder mask overcoat, trapezoidal copper etch angle, inhomogeneous asymmetric stripline (Core Dk1 ≠ Prepreg Dk2), CBCPW, and Differential Even/Odd modes + live |E(x,y)| heatmap.'],
-            ['Model Context Protocol (MCP) Server & CAD Stackup Importer', '32-tool JSON-RPC 2.0 stdio MCP server (`node mcp/server.mjs`), lossless .kicad_pcb / IPC-2581 stackup importer, EN/RU/DE/ZH localization, and offline PWA support.'],
+            ['IPC-7351B SMD Land Pattern & Footprint Calculator', 'Exact RSS Z_max / G_min / X_max pad synthesis across Density Levels M/N/L, Courtyard excess (0.50/0.25/0.10 mm & 0.15 mm <1608), Zero Orientation Level A/B, QFN thermal pad & IPC footprint naming.'],
+            ['IPC-2223E/F & IPC-6013E Flex & Rigid-Flex Calculator', 'Static (6×/12×/24×) vs Dynamic (100×/150×/200×) bend radius, ε = t/(2R+t) strain for RA vs ED foil, acrylic ≤10% adhesive cap, Type 1–4 PTH & copper wrap plating (incl. >1.5 mm low-Tg 35/30 µm).'],
+            ['IPC-4101/4103/4202 Laminates, IPC-6012F §3.3.10 Cavities & IPC-TM-650 QA', 'Material selector with Z-axis α1/α2 reflow expansion, Type 1–3 milled cavity depth/keepout DFM (30 mil PTH / 20 mil trace), official IPC-TM-650 (2.6.26A IST, 2.6.27B Reflow, 2.5.5.7A TDR, 2.5.5.14 VNA) & IPC-2221 App. A coupon matrix.'],
+            ['Model Context Protocol (MCP) Server & CAD Stackup Importer', '35-tool JSON-RPC 2.0 stdio MCP server (`node mcp/server.mjs`), lossless .kicad_pcb / IPC-2581C (IPC-4101 tolerances) stackup importer, EN/RU/DE/ZH localization, and offline PWA support.'],
           ].map(([title, desc]) => (
             <div key={title} className="smt-card-deep p-3">
               <div className="font-semibold text-[#53d1cc]">{title}</div>

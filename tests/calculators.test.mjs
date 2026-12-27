@@ -28,14 +28,14 @@ function assertNear(actual, expected, tol, label = '') {
 }
 
 // ============================================================================
-// 1. Registry Integrity & Smoke Test Across All 31 Modules (19 Base + 12 Ext)
+// 1. Registry Integrity & Smoke Test Across All 34 Modules (19 Base + 15 Ext)
 // ============================================================================
-test('Registry contains exactly 31 synchronized modules across 4 tab rows (5 + 7 + 7 + 12)', () => {
-  assert.equal(MODULES.length, 31);
-  assert.equal(new Set(MODULE_IDS).size, 31);
-  assert.equal(new Set(MODULES.map((m) => m.tabLabel)).size, 31);
-  assert.equal(new Set(MODULES.map((m) => m.menuLabel)).size, 31);
-  assert.equal(new Set(MODULES.map((m) => m.sceneKey)).size, 31);
+test('Registry contains exactly 34 synchronized modules across 4 tab rows (5 + 7 + 7 + 15)', () => {
+  assert.equal(MODULES.length, 34);
+  assert.equal(new Set(MODULE_IDS).size, 34);
+  assert.equal(new Set(MODULES.map((m) => m.tabLabel)).size, 34);
+  assert.equal(new Set(MODULES.map((m) => m.menuLabel)).size, 34);
+  assert.equal(new Set(MODULES.map((m) => m.sceneKey)).size, 34);
 
   const row1 = MODULES.filter((m) => m.tabRow === 1);
   const row2 = MODULES.filter((m) => m.tabRow === 2);
@@ -44,11 +44,11 @@ test('Registry contains exactly 31 synchronized modules across 4 tab rows (5 + 7
   assert.equal(row1.length, 5);
   assert.equal(row2.length, 7);
   assert.equal(row3.length, 7);
-  assert.equal(row4.length, 12);
+  assert.equal(row4.length, 15);
   assert.ok(UNSUPPORTED_FUNCTIONS.length >= 3);
 });
 
-test('Smoke test: every single one of the 31 registry calculators executes cleanly in Imperial and Metric', () => {
+test('Smoke test: every single one of the 34 registry calculators executes cleanly in Imperial and Metric', () => {
   const initialInputs = createInitialModuleInputs();
   for (const mod of MODULES) {
     for (const units of ['Imperial', 'Metric']) {

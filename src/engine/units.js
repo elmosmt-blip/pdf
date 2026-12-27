@@ -24,6 +24,10 @@ export const IN_TO_M = 0.0254;
 export const SUBSTRATE_PRESETS = [
   { id: 'FR-4 STD', name: 'FR-4 STD', er: 4.6, tg: 130, df: 0.020, kThermal: 0.30 },
   { id: 'FR-4 High Tg', name: 'FR-4 High Tg (370HR)', er: 4.2, tg: 180, df: 0.016, kThermal: 0.35 },
+  { id: 'FR-4 Tg155 (NP-155F)', name: 'NanYa NP-155F (JLCPCB Tg155)', er: 4.4, tg: 155, df: 0.020, kThermal: 0.34 },
+  { id: 'FR-4 Tg150 (Shengyi)', name: 'Shengyi S1141 (PCBWay Tg150)', er: 4.6, tg: 150, df: 0.018, kThermal: 0.34 },
+  { id: 'FR-4 Improved Tg150 (eC)', name: 'Isola DE104 / Tg150 (Eurocircuits)', er: 4.3, tg: 150, df: 0.016, kThermal: 0.35 },
+  { id: 'Isola 370HR (Tg180)', name: 'Isola 370HR (IPC-6012F Class 3)', er: 3.92, tg: 180, df: 0.016, kThermal: 0.38 },
   { id: 'Isola FR408HR', name: 'Isola FR408HR', er: 3.68, tg: 190, df: 0.0092, kThermal: 0.38 },
   { id: 'Megtron 6', name: 'Panasonic Megtron 6', er: 3.4, tg: 185, df: 0.002, kThermal: 0.40 },
   { id: 'Rogers RO4350B', name: 'Rogers RO4350B', er: 3.48, tg: 280, df: 0.0037, kThermal: 0.69 },
@@ -35,6 +39,62 @@ export const SUBSTRATE_PRESETS = [
   { id: 'PTFE', name: 'PTFE / Teflon', er: 2.1, tg: 260, df: 0.0002, kThermal: 0.25 },
   { id: 'Custom', name: 'Custom Dielectric', er: 4.6, tg: 130, df: 0.020, kThermal: 0.30 },
 ];
+
+// Official IPC-6012F (Sept 2023) Table 3-17 (Internal / Finished-by-Weight)
+// and Table 3-18 (External Starting Foil + Plating, Class 1/2 vs Class 3)
+export const IPC_CU_OZ_TO_UM = 34.798; // Exact IPC-4562 1 oz/ft² foil nominal mass thickness
+export const SATURN_CU_OZ_TO_MILS = 1.4; // Saturn PCB Toolkit V8.48 standard oz-to-mils mapping
+
+export const IPC_6012F_COPPER_TABLES = [
+  { id: '0.125oz', oz: 0.125, startNominalUm: 4.3,  innerMinUm: 3.2,   outerMinClass2Um: 23.1,  outerMinClass3Um: 28.1  },
+  { id: '0.25oz',  oz: 0.25,  startNominalUm: 8.5,  innerMinUm: 5.5,   outerMinClass2Um: 26.2,  outerMinClass3Um: 31.2  },
+  { id: '0.375oz', oz: 0.375, startNominalUm: 12.0, innerMinUm: 9.3,   outerMinClass2Um: 29.3,  outerMinClass3Um: 34.3  },
+  { id: '0.5oz',   oz: 0.5,   startNominalUm: 17.1, innerMinUm: 11.4,  outerMinClass2Um: 33.4,  outerMinClass3Um: 38.4  },
+  { id: '1oz',     oz: 1.0,   startNominalUm: 34.3, innerMinUm: 24.9,  outerMinClass2Um: 47.9,  outerMinClass3Um: 52.9  },
+  { id: '1.5oz',   oz: 1.5,   startNominalUm: 51.4, innerMinUm: 40.3,  outerMinClass2Um: 63.3,  outerMinClass3Um: 68.3  },
+  { id: '2oz',     oz: 2.0,   startNominalUm: 68.6, innerMinUm: 55.7,  outerMinClass2Um: 78.7,  outerMinClass3Um: 83.7  },
+  { id: '3oz',     oz: 3.0,   startNominalUm: 102.9,innerMinUm: 86.6,  outerMinClass2Um: 108.6, outerMinClass3Um: 113.6 },
+  { id: '4oz',     oz: 4.0,   startNominalUm: 137.2,innerMinUm: 117.5, outerMinClass2Um: 139.5, outerMinClass3Um: 144.5 },
+];
+
+export function getIpc6012fFinishedCopper(ozOrId, opts = {}) {
+  const { isInternal = false, ipcClass = 'Class 2', specifiedAsFinished = false } = opts;
+  const ozVal =
+    typeof ozOrId === 'number'
+      ? ozOrId
+      : Number(String(ozOrId || '1oz').replace(/oz$/i, '')) || 1.0;
+
+  let row = IPC_6012F_COPPER_TABLES[0];
+  let bestDiff = Math.abs(ozVal - row.oz);
+  for (const r of IPC_6012F_COPPER_TABLES) {
+    const d = Math.abs(ozVal - r.oz);
+    if (d < bestDiff) {
+      bestDiff = d;
+      row = r;
+    }
+  }
+  const scale = row.oz > 0 && bestDiff > 0.25 ? ozVal / row.oz : 1.0;
+  const useTable317 = isInternal || specifiedAsFinished;
+  const isClass3 = String(ipcClass).includes('3');
+  const minFinishedUm =
+    (useTable317
+      ? row.innerMinUm
+      : isClass3
+      ? row.outerMinClass3Um
+      : row.outerMinClass2Um) * scale;
+
+  return {
+    oz: ozVal,
+    matchedId: row.id,
+    startNominalUm: row.startNominalUm * scale,
+    innerMinUm: row.innerMinUm * scale,
+    outerMinClass2Um: row.outerMinClass2Um * scale,
+    outerMinClass3Um: row.outerMinClass3Um * scale,
+    minFinishedUm,
+    minFinishedMils: minFinishedUm / 25.4,
+    tableRef: useTable317 ? 'IPC-6012F Table 3-17' : 'IPC-6012F Table 3-18',
+  };
+}
 
 // Saturn PCB V8.48 exact oz-to-mils mapping (0.5oz = 0.70 mils, 1oz = 1.40 mils -> total 2.10 mils)
 export const BASE_COPPER_OPTIONS = [
@@ -94,6 +154,9 @@ export function getCopperOption(id) {
 }
 
 export function getPlatingOption(id) {
+  if (id === 'none' || id === 'None' || id === '' || id === '0oz') {
+    return PLATING_OPTIONS[0]; // Bare PCB (0.0 mils) — prevents silent 1oz fallback!
+  }
   return PLATING_OPTIONS.find((o) => o.id === id) || PLATING_OPTIONS[2];
 }
 

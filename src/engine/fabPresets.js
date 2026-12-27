@@ -4,7 +4,7 @@
 //   - JLCPCB Controlled Impedance Stackups & Capabilities (jlcpcb.com/impedance)
 //   - PCBWay 4L/6L Standard Builds & Capabilities (pcbway.com/capabilities)
 //   - Eurocircuits STANDARD Pool Class 6C / 8D (eurocircuits.com)
-//   - IPC-6012E Class 3 High-Reliability (Aerospace / Medical / Automotive)
+//   - IPC-6012F Class 3 High-Reliability (Aerospace / Medical / Automotive)
 // ============================================================================
 import { MIL_TO_MM } from './units.js';
 
@@ -60,7 +60,7 @@ export const FAB_PRESETS = [
       df: 0.02,
       tg: 155,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'B',
@@ -109,7 +109,7 @@ export const FAB_PRESETS = [
       df: 0.02,
       tg: 155,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'B',
@@ -158,7 +158,7 @@ export const FAB_PRESETS = [
       df: 0.02,
       tg: 155,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'B',
@@ -211,7 +211,7 @@ export const FAB_PRESETS = [
       df: 0.02,
       tg: 155,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'B',
@@ -268,7 +268,7 @@ export const FAB_PRESETS = [
       df: 0.018,
       tg: 150,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'B',
@@ -317,7 +317,7 @@ export const FAB_PRESETS = [
       df: 0.018,
       tg: 150,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'B',
@@ -370,7 +370,7 @@ export const FAB_PRESETS = [
       df: 0.016,
       tg: 150,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'B',
@@ -419,7 +419,7 @@ export const FAB_PRESETS = [
       df: 0.016,
       tg: 150,
       baseCopperId: '1oz',
-      platingId: 'none',
+      platingId: 'Bare PCB',
     },
     dfm: {
       ipcClass: 'C',
@@ -456,9 +456,9 @@ export const FAB_PRESETS = [
   },
   {
     id: 'ipc-class3-6l-370hr',
-    vendor: 'IPC-6012E Class 3',
-    code: 'IPC6012E-C3-6L-370HR',
-    label: 'IPC-6012E Class 3 High-Rel (6L Isola 370HR)',
+    vendor: 'IPC-6012F Class 3',
+    code: 'IPC6012F-C3-6L-370HR',
+    label: 'IPC-6012F Class 3 High-Rel (6L Isola 370HR)',
     shortLabel: 'IPC Class 3 (6L)',
     tier: 'Aerospace / Medical / Automotive (Zero Breakout)',
     layerCount: 6,
@@ -471,11 +471,11 @@ export const FAB_PRESETS = [
       er: 3.92,
       df: 0.016,
       tg: 180,
-      baseCopperId: '1oz',
+      baseCopperId: '0.5oz',
       platingId: '1oz',
     },
     dfm: {
-      ipcClass: 'A',
+      ipcClass: 'Class 3',
       minTraceWidthMm: 0.127,
       minTraceSpaceMm: 0.127,
       minDrillMm: 0.20,
@@ -492,7 +492,7 @@ export const FAB_PRESETS = [
       impedanceTolPct: 5,
       minHolePlatingUm: 25,
       pofvIncluded: true,
-      notes: 'IPC-6012E Class 3: avg PTH wall Cu ≥ 25 µm (thin-pt ≥ 20 µm), zero breakout, IPC-SM-840 Class H mask, ±5% Z0.',
+      notes: 'IPC-6012F Class 3: avg PTH wall Cu ≥ 25 µm (thin-pt ≥ 20 µm), Table 3-18 outer Cu ≥ 38.4 µm (0.5oz start + 1oz plating), zero breakout, IPC-SM-840 Class H mask, ±5% Z0.',
     },
     layers: [
       makeCuLayer('l1', 'L1 Top', 'Signal', 0.043, 1.0),

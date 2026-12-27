@@ -1,4 +1,10 @@
-import { CU_RHO_20, MIL_TO_MM, clampPos } from '../units.js';
+import {
+  CU_RHO_20,
+  IPC_6012F_COPPER_TABLES,
+  MIL_TO_MM,
+  clampPos,
+  getIpc6012fFinishedCopper,
+} from '../units.js';
 
 // Standard E24 (5%/1%) & E96 (1%) resistor decade lookup helpers
 const E24_BASE = [
@@ -329,8 +335,12 @@ export function calcConversion(inputs) {
     mils: cuOz * 1.4,
     um: cuOz * 35.56,
     mm: cuOz * 0.03556,
-    exactIpcUm: cuOz * 34.79,
+    exactIpcUm: cuOz * 34.798,
     exactIpcMils: cuOz * 1.37,
+    ipc6012f: {
+      ...getIpc6012fFinishedCopper(cuOz, { isInternal: false, ipcClass: 'Class 2' }),
+      tables: IPC_6012F_COPPER_TABLES,
+    },
   };
 
   // 3. Temperature (canonical: °C)

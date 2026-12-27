@@ -85,11 +85,12 @@ export function parseKicadPcbStackup(text) {
     if (rl.rawType === 'copper' || rl.name.endsWith('.Cu')) {
       copperCount++;
       const isOuter = rl.name === 'F.Cu' || rl.name === 'B.Cu';
+      const ozVal = guessOzFromMils(thickMils || 1.378);
       layers.push({
         name: rl.name,
         type: isOuter ? 'Signal' : copperCount % 2 === 0 ? 'Plane' : 'Signal',
         thicknessMils: thickMils || 1.378,
-        copperOz: guessOzFromMils(thickMils || 1.378),
+        cuOz: ozVal,
         er: 1,
         tanD: 0,
       });
@@ -99,7 +100,7 @@ export function parseKicadPcbStackup(text) {
         name: rl.material || (isCore ? 'Core' : 'Prepreg'),
         type: isCore ? 'Core' : 'Prepreg',
         thicknessMils: thickMils || 4.0,
-        copperOz: 0,
+        cuOz: 0,
         er: rl.er || 4.2,
         tanD: rl.tanD || 0.02,
       });
@@ -140,8 +141,10 @@ export function parseIpc2581Stackup(xmlText) {
   while ((sm = specRegex.exec(xmlText)) !== null) {
     const sName = sm[1];
     const body = sm[2];
-    const erM = body.match(/type="DIELECTRIC_CONSTANT"[^>]*value="([0-9.]+)"/i);
-    const dfM = body.match(/type="LOSS_TANGENT"[^>]*value="([0-9.]+)"/i);
+    const erM = body.match(/type="DIELECTRIC_CONSTANT"[^>]*>(?:<Property\s+[^>]*?)?value="([0-9.]+)"/i)
+      || body.match(/type="DIELECTRIC_CONSTANT"[^>]*value="([0-9.]+)"/i);
+    const dfM = body.match(/type="LOSS_TANGENT"[^>]*>(?:<Property\s+[^>]*?)?value="([0-9.]+)"/i)
+      || body.match(/type="LOSS_TANGENT"[^>]*value="([0-9.]+)"/i);
     specMap[sName] = {
       er: erM ? parseFloat(erM[1]) : 4.2,
       tanD: dfM ? parseFloat(dfM[1]) : 0.02,
@@ -159,23 +162,26 @@ export function parseIpc2581Stackup(xmlText) {
     if (nameM && fnM) layerFnMap[nameM[1]] = fnM[1].toUpperCase();
   }
 
-  // Extract <StackupLayer layerOrGroupRef="..." thickness="..." .../>
-  const suLayerRegex = /<StackupLayer\s+([^>]+)\/?>/gi;
+  // Extract <StackupLayer layerOrGroupRef="..." thickness="..." ...> (including child <SpecRef id="..."/>)
+  const suLayerRegex = /<StackupLayer\s+([^>]+)(?:\/>|>([\s\S]*?)<\/StackupLayer>)/gi;
   const layers = [];
   let copperCount = 0;
   let sl;
   while ((sl = suLayerRegex.exec(xmlText)) !== null) {
     const attrs = sl[1];
+    const innerBody = sl[2] || '';
     const refM = attrs.match(/layerOrGroupRef="([^"]+)"/i);
     const thickM = attrs.match(/thickness="([0-9.]+)"/i);
-    const specRefM = attrs.match(/specRef="([^"]+)"/i);
+    const specRefAttr = attrs.match(/specRef="([^"]+)"/i);
+    const specRefChild = innerBody.match(/<SpecRef\s+id="([^"]+)"/i);
     if (!refM) continue;
     const name = refM[1];
     const fn = layerFnMap[name] || '';
     if (fn.includes('MASK') || fn.includes('SILK') || fn.includes('PASTE')) continue;
 
     const thickMils = Number(toMils(thickM ? parseFloat(thickM[1]) : 0.035).toFixed(3));
-    const sp = (specRefM && specMap[specRefM[1]]) || { er: 4.2, tanD: 0.02 };
+    const specKey = specRefAttr?.[1] || specRefChild?.[1] || `SPEC_${name}`;
+    const sp = specMap[specKey] || { er: 4.2, tanD: 0.02 };
 
     if (fn.includes('SIGNAL') || fn.includes('PLANE') || fn.includes('CONDUCTOR') || fn.includes('MIXED')) {
       copperCount++;
@@ -183,7 +189,7 @@ export function parseIpc2581Stackup(xmlText) {
         name,
         type: fn.includes('PLANE') ? 'Plane' : 'Signal',
         thicknessMils: thickMils || 1.378,
-        copperOz: guessOzFromMils(thickMils || 1.378),
+        cuOz: guessOzFromMils(thickMils || 1.378),
         er: 1,
         tanD: 0,
       });
@@ -193,7 +199,7 @@ export function parseIpc2581Stackup(xmlText) {
         name,
         type: isCore ? 'Core' : 'Prepreg',
         thicknessMils: thickMils || 4.0,
-        copperOz: 0,
+        cuOz: 0,
         er: sp.er,
         tanD: sp.tanD,
       });

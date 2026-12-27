@@ -31,7 +31,12 @@ import {
   fromDisplayLargeLen,
 } from '../../engine/units.js';
 import { buildDefaultStackupLayers } from '../../engine/calculators/ext_stackup_planner.js';
-import { IPC_DFM_CLASSES, SMD_PACKAGE_PRESETS } from '../../engine/calculators/ext_dfm_mask_ring.js';
+import {
+  IPC_DFM_CLASSES,
+  MASK_IMAGING_MODES,
+  SMD_PACKAGE_PRESETS,
+  SOLDER_MASK_COLORS,
+} from '../../engine/calculators/ext_dfm_mask_ring.js';
 import { ROUGHNESS_FOIL_PRESETS } from '../../engine/calculators/ext_loss_roughness.js';
 import {
   IEC_STANDARD_MODES,
@@ -620,6 +625,20 @@ export function ExtViaStitchingTab({ inputs, result, globalOpts, programOpts, on
               </span>
             </div>
             <p className="text-[#a6b2be] leading-snug text-[11px]">{result.backdrillAdvice}</p>
+            {result.backdrillDfm && (
+              <div className="mt-1.5 pt-1.5 border-t border-[rgba(146,165,185,0.14)] flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-[#94a3b8]">
+                <span>
+                  Bit: <b className="text-[#53d1cc]">Ø{formatNum(toDisplaySmallLen(result.backdrillDfm.bitNomMils, units), units === 'Metric' ? 2 : 0, sep)} {sUnit}</b> (+10 mil)
+                </span>
+                <span>Depth Tol: ±2 mil</span>
+                <span>
+                  Min Antipad:{' '}
+                  <b className={result.backdrillDfm.antipadOk ? 'text-[#4caf50]' : 'text-[#f6c343]'}>
+                    Ø{formatNum(toDisplaySmallLen(result.backdrillDfm.minAntipadMils, units), units === 'Metric' ? 2 : 0, sep)} {sUnit}
+                  </b>
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded-lg p-2.5">
@@ -659,14 +678,34 @@ export function ExtDfmMaskRingTab({
   const handleClassChange = (cls) => {
     const spec = IPC_DFM_CLASSES[cls];
     if (spec && cls !== 'Custom') {
+      const colorSpec = SOLDER_MASK_COLORS[inputs.maskColor || 'Green'];
+      const colorDam =
+        (inputs.maskImaging || 'LDI') === 'Film'
+          ? colorSpec.minDamFilmMils
+          : colorSpec.minDamLdiMils;
       onChange({
         ipcClass: cls,
-        minAnnularRingMils: spec.minAnnularRingMils,
-        minMaskWebMils: spec.minMaskWebMils,
+        minAnnularRingMils:
+          cls === 'Class 3' && (inputs.holeFeature || 'PTH') === 'Via'
+            ? spec.minViaAnnularRingMils
+            : spec.minAnnularRingMils,
+        minMaskWebMils: Math.max(spec.minMaskWebMils, colorDam),
       });
     } else {
       onChange('ipcClass', cls);
     }
+  };
+
+  const handleMaskColorOrImagingChange = (nextColor, nextImaging) => {
+    const colorSpec = SOLDER_MASK_COLORS[nextColor] || SOLDER_MASK_COLORS.Green;
+    const imgSpec = MASK_IMAGING_MODES[nextImaging] || MASK_IMAGING_MODES.LDI;
+    const colorDam = nextImaging === 'Film' ? colorSpec.minDamFilmMils : colorSpec.minDamLdiMils;
+    onChange({
+      maskColor: nextColor,
+      maskImaging: nextImaging,
+      minMaskWebMils: colorDam,
+      maskExpansionMils: imgSpec.recommendedExpansionMils,
+    });
   };
 
   const handlePackageChange = (pkg) => {
@@ -688,13 +727,35 @@ export function ExtDfmMaskRingTab({
     <div className="flex flex-col gap-3">
       <FabPresetStrip activeFabId={activeFabId} onApplyFabPreset={onApplyFabPreset} compact />
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <GroupBox title="Annular Ring & Mask Rules" className="xl:col-span-6">
+        <GroupBox title="Annular Ring & Solder Mask Rules" className="xl:col-span-6">
           <div className="grid grid-cols-2 gap-2.5">
             <SelectField
-              label="IPC / Fab DFM Class"
+              label="IPC-2222 Level / IPC-6012F Class"
               value={inputs.ipcClass}
               onChange={handleClassChange}
               options={Object.values(IPC_DFM_CLASSES).map((c) => ({ value: c.id, label: c.label }))}
+              className="col-span-2"
+            />
+            <SelectField
+              label="Hole Feature"
+              value={inputs.holeFeature || 'PTH'}
+              onChange={(v) => onChange('holeFeature', v)}
+              options={[
+                { value: 'PTH', label: 'PTH (Component Lead)' },
+                { value: 'Via', label: 'Via (Interconnect)' },
+              ]}
+            />
+            <SelectField
+              label="Mask Color (Dam Floor)"
+              value={inputs.maskColor || 'Green'}
+              onChange={(v) => handleMaskColorOrImagingChange(v, inputs.maskImaging || 'LDI')}
+              options={Object.values(SOLDER_MASK_COLORS).map((c) => ({ value: c.id, label: c.label }))}
+            />
+            <SelectField
+              label="Mask Imaging Process"
+              value={inputs.maskImaging || 'LDI'}
+              onChange={(v) => handleMaskColorOrImagingChange(inputs.maskColor || 'Green', v)}
+              options={Object.values(MASK_IMAGING_MODES).map((m) => ({ value: m.id, label: m.label }))}
               className="col-span-2"
             />
             <NumField
@@ -737,6 +798,14 @@ export function ExtDfmMaskRingTab({
               />
             )}
           </div>
+          {result.breakoutRule && (
+            <div className="mt-2 px-2.5 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)] text-[10.5px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-1.5">
+              <span>{result.breakoutRule}</span>
+              <span className="text-[#53d1cc]">
+                PTH Wall ≥ {result.minPthWallAvgUm} µm avg / {result.minPthWallThinUm} µm min
+              </span>
+            </div>
+          )}
         </GroupBox>
 
         <GroupBox title="SMD Package & Tombstoning" className="xl:col-span-6">
@@ -779,8 +848,69 @@ export function ExtDfmMaskRingTab({
         </GroupBox>
       </div>
 
+      {/* Extended DFM 2024: Drill Proximity, Trace/Space vs Copper Weight & Silkscreen */}
+      <GroupBox title="Fab DFM 2024: Drill Proximity, Etching & Silkscreen">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-9 gap-2">
+          <NumField
+            label="Drill-to-Cu"
+            value={Number(toDisplaySmallLen(inputs.drillToCopperMils ?? 12, units).toFixed(units === 'Metric' ? 3 : 1))}
+            onChange={(v) => onChange('drillToCopperMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Hole Wall"
+            value={Number(toDisplaySmallLen(inputs.holeToHoleWallMils ?? 14, units).toFixed(units === 'Metric' ? 3 : 1))}
+            onChange={(v) => onChange('holeToHoleWallMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Drill-to-Edge"
+            value={Number(toDisplaySmallLen(inputs.drillToEdgeMils ?? 22, units).toFixed(units === 'Metric' ? 3 : 1))}
+            onChange={(v) => onChange('drillToEdgeMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Copper Wt"
+            value={inputs.copperWeightOz ?? 1.0}
+            onChange={(v) => onChange('copperWeightOz', v)}
+            unit="oz"
+            step={0.5}
+          />
+          <NumField
+            label="Trace Width"
+            value={Number(toDisplaySmallLen(inputs.traceWidthMils ?? 5, units).toFixed(units === 'Metric' ? 3 : 1))}
+            onChange={(v) => onChange('traceWidthMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Trace Space"
+            value={Number(toDisplaySmallLen(inputs.traceSpaceMils ?? 5, units).toFixed(units === 'Metric' ? 3 : 1))}
+            onChange={(v) => onChange('traceSpaceMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Silk Stroke"
+            value={Number(toDisplaySmallLen(inputs.silkLineWidthMils ?? 5, units).toFixed(units === 'Metric' ? 3 : 1))}
+            onChange={(v) => onChange('silkLineWidthMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Silk Height"
+            value={Number(toDisplaySmallLen(inputs.silkTextHeightMils ?? 32, units).toFixed(units === 'Metric' ? 2 : 0))}
+            onChange={(v) => onChange('silkTextHeightMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Silk-to-Pad"
+            value={Number(toDisplaySmallLen(inputs.silkToPadMils ?? 6, units).toFixed(units === 'Metric' ? 3 : 1))}
+            onChange={(v) => onChange('silkToPadMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+        </div>
+      </GroupBox>
+
       {/* Clean Full-Width 2-Line CAD DFM Audit Rows (Zero Squashed Vertical Columns!) */}
-      <GroupBox title="DFM Rules & Numeric Margins (mils & µm)" badge={`Class ${result.ipcClass}`}>
+      <GroupBox title="DFM Rules & Numeric Margins (mils & µm)" badge={result.ipcStandard || `Class ${result.ipcClass}`}>
         <div className="border border-[rgba(146,165,185,0.16)] rounded-lg bg-[#0b1119] divide-y divide-[rgba(146,165,185,0.12)]">
           {result.checks.map((chk) => {
             const badgeCls =

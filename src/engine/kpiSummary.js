@@ -1292,6 +1292,111 @@ export function buildModuleKpiSummary(mod, inputs, res, globalOpts, sep = '.') {
         };
       }
 
+      case 'ext-ipc7351-land-pattern': {
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' ? 'FAIL' : 'WARN',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (extActions.length === 0) {
+          extActions.push({
+            level: 'PASS',
+            title: `IPC-7351B ${res.ipcName}`,
+            detail: `RSS land pattern compliant (${res.zeroOrientation}, Pin 1 ${res.pin1Location}).`,
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: 'PAD SIZE (L × W)',
+            value: `${f(res.padLengthMm, 2)} × ${f(res.padWidthMm, 2)} mm`,
+            note: `${f(res.padLengthMils, 1)} × ${f(res.padWidthMils, 1)} mil`,
+          },
+          secondary: {
+            label: 'COURTYARD (IPC-7351B)',
+            value: `${f(res.courtyardLengthMm, 2)} × ${f(res.courtyardWidthMm, 2)} mm`,
+            note: `Excess +${f(res.courtyardExcessMm, 2)} mm (${res.densityLevel})`,
+          },
+          metrics: [
+            { label: 'Z_MAX OUTER', value: `${f(res.zMaxMm, 2)} mm`, note: 'Outer heel-to-toe' },
+            { label: 'G_MIN GAP', value: `${f(res.gMinMm, 2)} mm`, note: 'Inner pad clearance' },
+            { label: 'MASK WEB', value: `${f(res.adjMaskWebMm, 3)} mm`, note: 'Min 0.10 mm LPI dam' },
+            { label: 'IPC NAME', value: res.ipcName, note: res.zeroOrientation },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-flex-rigidflex': {
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' ? 'FAIL' : 'WARN',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (extActions.length === 0) {
+          extActions.push({
+            level: 'PASS',
+            title: `IPC-2223E/F & IPC-6013E (${res.ipcClass})`,
+            detail: `${res.flexType} ${res.applicationMode} bend radius, strain, and PTH/wrap plating pass.`,
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: `MIN BEND RADIUS (${res.minRadiusMultiplier}×t)`,
+            value: `${f(res.minBendRadiusMm, 2)} mm`,
+            note: `Actual R=${f(res.bendRadiusMm, 2)} mm (${f(res.bendRatioActual, 1)}×t)`,
+          },
+          secondary: {
+            label: 'CU BENDING STRAIN (ε)',
+            value: `${f(res.cuStrainPct, 2)} %`,
+            note: `Limit ≤ ${f(res.maxCuStrainLimitPct, 2)}% (${res.copperFoilType} Cu)`,
+          },
+          metrics: [
+            { label: 'FLEX THICK', value: `${f(res.totalFlexThicknessUm, 0)} µm`, note: `${res.copperLayerCount}L ${res.adhesiveMode}` },
+            { label: 'EST CYCLES', value: res.estFlexCycles >= 1e6 ? `${(res.estFlexCycles / 1e6).toFixed(1)}M+` : `${res.estFlexCycles}`, note: 'Coffin-Manson est.' },
+            { label: 'IPC-6013E PTH', value: res.minPthAvgUm > 0 ? `≥${res.minPthAvgUm} µm` : 'N/A', note: `Actual ${f(res.pthWallPlatingUm, 0)} µm` },
+            { label: 'CU WRAP', value: res.minWrapUm > 0 ? `≥${res.minWrapUm} µm` : 'N/A', note: `Actual ${f(res.cuWrapUm, 0)} µm` },
+          ],
+          actions: extActions,
+        };
+      }
+
+      case 'ext-laminate-cavity-qa': {
+        const extActions = (res.warnings || []).map((w) => ({
+          level: w.severity === 'FAIL' ? 'FAIL' : 'WARN',
+          title: w.code.replace(/_/g, ' '),
+          detail: w.message,
+        }));
+        if (extActions.length === 0) {
+          extActions.push({
+            level: 'PASS',
+            title: `${res.selectedLaminate.standard} · ${res.cavityType} · IPC-TM-650`,
+            detail: 'Selected laminate, embedded cavity keepouts, and QA coupons all pass.',
+          });
+        }
+        return {
+          release,
+          primary: {
+            label: 'SELECTED LAMINATE',
+            value: res.selectedLaminate.standard,
+            note: `Dk ${res.selectedLaminate.dk} · Df ${res.selectedLaminate.df} · Tg ${res.selectedLaminate.tgC}°C`,
+          },
+          secondary: {
+            label: 'Z-CTE EXPANSION / CAVITY',
+            value: `${f(res.selectedLaminate.zExpansionPct, 2)}% · ${f(res.remainingFloorMils, 1)} mil`,
+            note: `${res.cavityType} floor ±${res.depthTolMils} mil`,
+          },
+          metrics: [
+            { label: 'IST 2.6.26A', value: `${f(res.istDeltaRPct, 2)}%`, note: res.istPass ? 'PASS ≤10%' : 'FAIL >10%' },
+            { label: 'REFLOW 2.6.27B', value: `${f(res.reflowDeltaRPct, 2)}%`, note: res.reflowPass ? 'PASS <5%' : 'FAIL ≥5%' },
+            { label: 'TDR 2.5.5.7A', value: `${res.tdrErrorPct >= 0 ? '+' : ''}${f(res.tdrErrorPct, 2)}%`, note: `Limit ±${res.tdrLimitPct}%` },
+            { label: 'REQ COUPONS', value: `${res.requiredCoupons.filter((c) => c.mandatory).length} / ${res.requiredCoupons.length}`, note: 'IPC-2221 App. A' },
+          ],
+          actions: extActions,
+        };
+      }
+
     default:
       return {
         release,

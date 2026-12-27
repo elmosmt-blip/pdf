@@ -190,13 +190,16 @@ export function exportIpc2581Xml(params) {
     .join('\n');
 
   const stackupLayers = norm.allLayers
-    .map((l) =>
-      [
-        `          <StackupLayer layerOrGroupRef="${escXml(l.refId)}" thickness="${l.thicknessMm.toFixed(4)}" tolPlus="${(l.thicknessMm * 0.1).toFixed(4)}" tolMinus="${(l.thicknessMm * 0.1).toFixed(4)}" sequence="${l.seq}">`,
+    .map((l) => {
+      // IPC-4101 thickness tolerances: Prepreg ±15% (B-stage resin flow), Core/Cu/Mask ±10%
+      const tolFrac = l.type === 'Prepreg' ? 0.15 : 0.10;
+      const tolVal = (l.thicknessMm * tolFrac).toFixed(4);
+      return [
+        `          <StackupLayer layerOrGroupRef="${escXml(l.refId)}" thickness="${l.thicknessMm.toFixed(4)}" tolPlus="${tolVal}" tolMinus="${tolVal}" sequence="${l.seq}">`,
         `            <SpecRef id="SPEC_${escXml(l.refId)}"/>`,
         `          </StackupLayer>`,
-      ].join('\n')
-    )
+      ].join('\n');
+    })
     .join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>

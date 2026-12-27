@@ -482,7 +482,7 @@ export default function TopMenuAndTabs({
         </div>
       </div>
 
-      {/* v9.0 Clean 2-Row Domain-Grouped Navigation Bar (6 Engineering Domains -> 31 Modules) */}
+      {/* v10.0 Clean 2-Row Domain-Grouped Navigation Bar (6 Engineering Domains -> 34 Modules) */}
       <div className="px-3 py-1.5 bg-[#0d1117] flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-1">
           {DOMAIN_CATEGORIES.map((cat) => {

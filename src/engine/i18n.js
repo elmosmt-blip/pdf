@@ -21,7 +21,7 @@ export const TRANSLATIONS = {
     compareAb: 'A/B Diff',
     edaExport: 'EDA / MCP',
     signOff: 'Sign-Off',
-    searchPlaceholder: 'Search 31 tools (Ctrl+K)',
+    searchPlaceholder: 'Search 34 tools (Ctrl+K)',
     domains: {
       'si-hs': 'SI & High-Speed',
       'vias-hdi': 'Vias, HDI & BGA',
@@ -31,7 +31,7 @@ export const TRANSLATIONS = {
       'rf-circuits': 'RF & Circuits',
     },
     importStackup: 'Import .kicad_pcb / IPC-2581',
-    mcpStudio: 'MCP Server (31 Tools)',
+    mcpStudio: 'MCP Server (35 Tools)',
   },
   ru: {
     menuFile: 'Файл',
@@ -44,7 +44,7 @@ export const TRANSLATIONS = {
     compareAb: 'Сравн. A/B',
     edaExport: 'EDA / MCP',
     signOff: 'Отчёт PDF',
-    searchPlaceholder: 'Поиск по 31 модулю (Ctrl+K)',
+    searchPlaceholder: 'Поиск по 34 модулям (Ctrl+K)',
     domains: {
       'si-hs': 'SI и Высокоскорост.',
       'vias-hdi': 'Via, HDI и BGA',
@@ -54,7 +54,7 @@ export const TRANSLATIONS = {
       'rf-circuits': 'ВЧ и Цепи',
     },
     importStackup: 'Импорт .kicad_pcb / IPC-2581',
-    mcpStudio: 'MCP-сервер (31 модуль)',
+    mcpStudio: 'MCP-сервер (35 инстр.)',
   },
   de: {
     menuFile: 'Datei',
@@ -67,7 +67,7 @@ export const TRANSLATIONS = {
     compareAb: 'A/B Diff',
     edaExport: 'EDA / MCP',
     signOff: 'Freigabe',
-    searchPlaceholder: '31 Rechner suchen (Ctrl+K)',
+    searchPlaceholder: '34 Rechner suchen (Ctrl+K)',
     domains: {
       'si-hs': 'SI & High-Speed',
       'vias-hdi': 'Vias, HDI & BGA',
@@ -77,7 +77,7 @@ export const TRANSLATIONS = {
       'rf-circuits': 'HF & Schaltungen',
     },
     importStackup: 'Import .kicad_pcb / IPC-2581',
-    mcpStudio: 'MCP-Server (31 Tools)',
+    mcpStudio: 'MCP-Server (35 Tools)',
   },
   zh: {
     menuFile: '文件',
@@ -90,7 +90,7 @@ export const TRANSLATIONS = {
     compareAb: 'A/B 对比',
     edaExport: 'EDA / MCP',
     signOff: '签核报告',
-    searchPlaceholder: '搜索 31 个模块 (Ctrl+K)',
+    searchPlaceholder: '搜索 34 个模块 (Ctrl+K)',
     domains: {
       'si-hs': '信号完整性 / 高速',
       'vias-hdi': '过孔 / HDI / BGA',
@@ -100,7 +100,7 @@ export const TRANSLATIONS = {
       'rf-circuits': '射频与电路',
     },
     importStackup: '导入 .kicad_pcb / IPC-2581',
-    mcpStudio: 'MCP 服务 (31 工具)',
+    mcpStudio: 'MCP 服务 (35 工具)',
   },
 };
 

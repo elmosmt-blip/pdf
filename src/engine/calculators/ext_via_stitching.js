@@ -221,6 +221,33 @@ export function calcExtViaStitching(inputs = {}, globalOpts = {}) {
     });
   }
 
+  // Controlled-Depth Backdrilling DFM (Altium / IPC-6012F High-Speed Rules):
+  const backdrillBitMinMils = viaHoleMils + 8.0;
+  const backdrillBitNomMils = viaHoleMils + 10.0;
+  const backdrillDepthTolMils = 2.0;
+  const backdrillMaxStubMils = 10.0;
+  const backdrillPlaneClearanceMils = 10.0;
+  const backdrillMinAntipadMils = backdrillBitNomMils + 2.0 * backdrillPlaneClearanceMils;
+  const backdrillAntipadOk = antiPadMils >= backdrillMinAntipadMils;
+  const backdrillDfm = {
+    bitMinMils: backdrillBitMinMils,
+    bitNomMils: backdrillBitNomMils,
+    depthTolMils: backdrillDepthTolMils,
+    targetMaxStubMils: backdrillMaxStubMils,
+    minPlaneClearanceMils: backdrillPlaneClearanceMils,
+    minAntipadMils: backdrillMinAntipadMils,
+    antipadOk: backdrillAntipadOk,
+    stubWithin10Mil: effectiveStubMils <= backdrillMaxStubMils,
+  };
+
+  if (backdrillEnabled && !backdrillAntipadOk) {
+    warnings.push({
+      code: 'BACKDRILL_ANTIPAD_TIGHT',
+      severity: 'WARN',
+      message: `Backdrill bit Ø${backdrillBitNomMils.toFixed(0)} mil (+10 mil oversize) needs antipad ≥ Ø${backdrillMinAntipadMils.toFixed(0)} mil for 10 mil plane clearance (current Ø${antiPadMils.toFixed(0)} mil).`,
+    });
+  }
+
   const hasFail = warnings.some((w) => w.severity === 'FAIL');
   const hasWarn = warnings.some((w) => w.severity === 'WARN');
   const status = hasFail ? 'critical' : hasWarn ? 'warn' : 'ok';
@@ -259,6 +286,7 @@ export function calcExtViaStitching(inputs = {}, globalOpts = {}) {
     stubQuarterWaveGHz,
     backdrillRecommendation,
     backdrillAdvice,
+    backdrillDfm,
     antiPadStatus,
     antiPadAdvice,
     recommendedAntiPadMinMils,

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ============================================================================
-// PCB Engineering Toolkit 3D — Model Context Protocol (MCP) Stdio Server (v9.0)
-// Spec-compliant JSON-RPC 2.0 stdio server exposing all 31 PCB calculators +
-// CAD Stackup Importer (32 tools total) with zero external dependencies!
+// PCB Engineering Toolkit 3D — Model Context Protocol (MCP) Stdio Server (v10.0)
+// Spec-compliant JSON-RPC 2.0 stdio server exposing all 34 PCB calculators +
+// CAD Stackup Importer (35 tools total) with zero external dependencies!
 // Usage: node mcp/server.mjs
 // ============================================================================
 import readline from 'node:readline';

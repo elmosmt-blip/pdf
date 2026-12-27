@@ -876,6 +876,28 @@ export function ConversionTab({ inputs, result, programOpts, onChange }) {
             rawText={`${formatNum(result.copper.exactIpcMils, 2, sep)} mils (${formatNum(result.copper.exactIpcUm, 1, sep)} µm)`}
             className="col-span-2"
           />
+          {result.copper.ipc6012f && (
+            <>
+              <ReadoutField
+                label="IPC-6012F Table 3-17 (Internal Min)"
+                rawText={`${formatNum(result.copper.ipc6012f.innerMinUm, 1, sep)} µm (${formatNum(result.copper.ipc6012f.innerMinUm / 25.4, 2, sep)} mil)`}
+              />
+              <ReadoutField
+                label="IPC-6012F Table 3-18 (Ext Class 2)"
+                rawText={`${formatNum(result.copper.ipc6012f.outerMinClass2Um, 1, sep)} µm (${formatNum(result.copper.ipc6012f.outerMinClass2Um / 25.4, 2, sep)} mil)`}
+                highlight="emerald"
+              />
+              <ReadoutField
+                label="IPC-6012F Table 3-18 (Ext Class 3)"
+                rawText={`${formatNum(result.copper.ipc6012f.outerMinClass3Um, 1, sep)} µm (${formatNum(result.copper.ipc6012f.outerMinClass3Um / 25.4, 2, sep)} mil)`}
+                highlight="gold"
+              />
+              <ReadoutField
+                label="Starting Foil Nominal"
+                rawText={`${formatNum(result.copper.ipc6012f.startNominalUm, 1, sep)} µm (matched ${result.copper.ipc6012f.matchedId})`}
+              />
+            </>
+          )}
         </div>
       )}
 

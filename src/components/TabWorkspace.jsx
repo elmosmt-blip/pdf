@@ -41,6 +41,11 @@ import {
   ExtIrPlanarMagTab,
 } from './tabs/GroupGTabs.jsx';
 import FieldSolver2dTab from './tabs/FieldSolver2dTab.jsx';
+import {
+  ExtIpc7351Tab,
+  ExtFlexRigidFlexTab,
+  ExtLaminateCavityQaTab,
+} from './tabs/Wave2IpcTabs.jsx';
 
 const TAB_COMPONENTS = {
   bandwidth: BandwidthTab,
@@ -74,6 +79,9 @@ const TAB_COMPONENTS = {
   'ext-emi-slot-shield': ExtEmiSlotShieldTab,
   'ext-ir-planar-mag': ExtIrPlanarMagTab,
   'ext-field-solver-2d': FieldSolver2dTab,
+  'ext-ipc7351-land-pattern': ExtIpc7351Tab,
+  'ext-flex-rigidflex': ExtFlexRigidFlexTab,
+  'ext-laminate-cavity-qa': ExtLaminateCavityQaTab,
 };
 
 export default function TabWorkspace({

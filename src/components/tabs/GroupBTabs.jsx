@@ -194,6 +194,23 @@ export function ViaPropertiesTab({ inputs, result, globalOpts, programOpts, onCh
             />
           </div>
 
+          {result.backdrillDfm && result.ipc6012f && (
+            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10.5px] font-mono">
+              <div className="px-2.5 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)] flex items-center justify-between gap-2">
+                <span className="text-slate-400">Backdrill Bit / Min Antipad</span>
+                <span className={result.backdrillDfm.antipadOk ? 'text-[#53d1cc]' : 'text-[#f6c343]'}>
+                  Ø{formatNum(toDisplaySmallLen(result.backdrillDfm.bitNomMils, units), units === 'Metric' ? 2 : 0, sep)} / ≥Ø{formatNum(toDisplaySmallLen(result.backdrillDfm.minAntipadMils, units), units === 'Metric' ? 2 : 0, sep)} {sUnit} (±2 mil depth)
+                </span>
+              </div>
+              <div className="px-2.5 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)] flex items-center justify-between gap-2">
+                <span className="text-slate-400">IPC-6012F Wall ({formatNum(result.ipc6012f.platingThicknessUm, 1, sep)} µm)</span>
+                <span className={result.ipc6012f.class3AvgPass ? 'text-[#4caf50]' : result.ipc6012f.class2AvgPass ? 'text-[#53d1cc]' : 'text-[#f44336]'}>
+                  {result.ipc6012f.class3AvgPass ? 'Class 3 PASS (≥25µm)' : result.ipc6012f.class2AvgPass ? 'Class 2 PASS (≥20µm)' : 'Below Class 2 (<20µm)'}
+                </span>
+              </div>
+            </div>
+          )}
+
           <div className="flex-1 min-h-[165px] w-full bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded p-2 flex flex-col">
             <div className="shrink-0 flex items-center justify-between text-[10px] font-mono text-gray-400 mb-1">
               <span>Via Impedance (Ω) &amp; Current (A) vs Hole Diameter ({sUnit})</span>
@@ -249,6 +266,24 @@ export function PadstackTab({ inputs, result, globalOpts, programOpts, onChange 
             value={inputs.densityLevel}
             onChange={(v) => onChange('densityLevel', v)}
             options={['Level A (Most)', 'Level B (Nominal)', 'Level C (Least)']}
+          />
+          <SelectField
+            label="IPC-6012F Acceptance Class"
+            value={inputs.ipcClass || 'Class 2'}
+            onChange={(v) => onChange('ipcClass', v)}
+            options={[
+              { id: 'Class 2', label: 'Class 2 (Dedicated Service)' },
+              { id: 'Class 3', label: 'Class 3 (High-Rel / 0° Breakout)' },
+            ]}
+          />
+          <SelectField
+            label="PCB Layer Count"
+            value={String(inputs.layerCount || 4)}
+            onChange={(v) => onChange('layerCount', Number(v))}
+            options={['2', '4', '6', '8', '10', '12', '16'].map((n) => ({
+              id: n,
+              label: `${n}L ${Number(n) > 8 ? '(>8L +2 mil)' : '(≤8L)'}`,
+            }))}
           />
           <NumField
             label={inputs.holeType === 'Via' ? 'Target Finished Hole' : 'Component Lead Diam'}
@@ -355,6 +390,14 @@ export function PadstackTab({ inputs, result, globalOpts, programOpts, onChange 
             highlight={result.aspectRatio > 10 ? 'amber' : 'default'}
           />
         </div>
+        {result.formulaRef && (
+          <div className="mt-2.5 px-2.5 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)] flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono">
+            <span className="text-slate-300">{result.formulaRef}</span>
+            <span className={result.teardropsRecommended ? 'text-[#f6c343]' : 'text-[#4caf50]'}>
+              {result.teardropsRecommended ? 'Teardrops Recommended (Class 3 / Tight AR)' : 'Standard Pad Entry OK'}
+            </span>
+          </div>
+        )}
       </GroupBox>
     </div>
   );
@@ -435,6 +478,29 @@ export function MechanicalTab({
             unit="%"
             step={5}
           />
+          <SelectField
+            label="Bow & Twist Assembly (IPC-6012)"
+            value={inputs.assemblyType || 'SMT'}
+            onChange={(v) => onChange('assemblyType', v)}
+            options={[
+              { id: 'SMT', label: 'SMT Standard (≤ 0.75%)' },
+              { id: 'Fine-Pitch / BGA', label: 'Fine-Pitch / BGA (≤ 0.50%)' },
+              { id: 'Non-SMT / Through-Hole', label: 'Non-SMT / THT (≤ 1.50%)' },
+            ]}
+          />
+          <SelectField
+            label="Drill Tolerance & IPC Class"
+            value={`${inputs.drillTolMode || 'Standard (IPC-6012)'}|${inputs.ipcClass || 'Class 2'}`}
+            onChange={(v) => {
+              const [dm, cls] = v.split('|');
+              onChange({ drillTolMode: dm, ipcClass: cls });
+            }}
+            options={[
+              { id: 'Standard (IPC-6012)|Class 2', label: 'Std ±3/±2 mil · Class 2' },
+              { id: 'Standard (IPC-6012)|Class 3', label: 'Std ±3/±2 mil · Class 3' },
+              { id: 'Tight / Press-Fit|Class 3', label: 'Tight ±2/±1 mil · Class 3' },
+            ]}
+          />
           <SliderField
             label="3D Exploded View Expansion"
             value={inputs.explodeFactor ?? 0.65}
@@ -457,7 +523,7 @@ export function MechanicalTab({
           />
           <ReadoutField
             label="Pressing Tolerance (IPC-6012)"
-            rawText={`±${result.thicknessTolPct}% (±${formatNum(toDisplaySmallLen(result.thicknessTolMils, units), 2, sep)} ${sUnit})`}
+            rawText={`±${formatNum(result.thicknessTolPct, result.thicknessTolPct === 10 ? 0 : 1, sep)}% (±${formatNum(toDisplaySmallLen(result.thicknessTolMils, units), 2, sep)} ${sUnit})`}
           />
           <ReadoutField
             label="Drill Aspect Ratio"
@@ -477,13 +543,34 @@ export function MechanicalTab({
             rawText={`${formatNum(result.totalMassG, 1, sep)} g (${formatNum(result.totalMassOz, 2, sep)} oz)`}
           />
           <ReadoutField
-            label="Max Bow & Twist (0.75%)"
-            value={toDisplaySmallLen(result.maxBowTwistMils, units)}
-            decimals={2}
-            unit={sUnit}
-            sep={sep}
+            label={`Bow & Twist (${formatNum(result.bowTwistLimitPct ?? 0.75, 2, sep)}%)`}
+            rawText={`Bow L/W ${formatNum(toDisplaySmallLen(result.maxBowLengthMils ?? result.maxBowTwistMils, units), 1, sep)}/${formatNum(toDisplaySmallLen(result.maxBowWidthMils ?? result.maxBowTwistMils, units), 1, sep)} · Twist ${formatNum(toDisplaySmallLen(result.maxTwistMils ?? result.maxBowTwistMils * 2, units), 1, sep)} ${sUnit}`}
           />
         </div>
+
+        {/* IPC-6012F Finished Cu (Table 3-17/3-18) + Min 65 µm Dielectric + Hole Tol */}
+        {result.ipc6012fOuterCu && (
+          <div className="mb-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-mono">
+            <div className="px-2 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)]">
+              <div className="text-slate-400">IPC-6012F Min Cu ({result.ipcClass})</div>
+              <div className="text-[#53d1cc]">
+                Ext ≥ {formatNum(result.ipc6012fOuterCu.minFinishedUm, 1, sep)} µm · Int ≥ {formatNum(result.ipc6012fInnerCu.minFinishedUm, 1, sep)} µm
+              </div>
+            </div>
+            <div className="px-2 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)]">
+              <div className="text-slate-400">Hole Tol (PTH / NPTH)</div>
+              <div className="text-slate-200">
+                ±{formatNum(toDisplaySmallLen(result.drillTolPthMils, units), units === 'Metric' ? 3 : 1, sep)} / ±{formatNum(toDisplaySmallLen(result.drillTolNpthMils, units), units === 'Metric' ? 3 : 1, sep)} {sUnit}
+              </div>
+            </div>
+            <div className="px-2 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)]">
+              <div className="text-slate-400">IPC-6012F Min Dielectric</div>
+              <div className={result.ipc6012fMinDielOk ? 'text-[#4caf50]' : 'text-[#f6c343]'}>
+                {formatNum(result.minDielectricLayerMils, 2, sep)} mil {result.ipc6012fMinDielOk ? '≥ 2.56 mil (65µm) OK' : '< 2.56 mil WARN'}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Layer Stackup Breakdown */}
         <div className="max-h-[120px] overflow-y-auto border border-[rgba(146,165,185,0.18)] rounded bg-[#0b1119]">
@@ -608,6 +695,28 @@ export function MinSpacingTab({ inputs, result, globalOpts, programOpts, onChang
             highlight={result.eFieldKvPerMm > 1.5 ? 'amber' : 'default'}
           />
         </div>
+        {result.featureClearances && (
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-[10px] font-mono">
+            <div className="px-2 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)]">
+              <div className="text-slate-400">Routed Edge</div>
+              <div className="text-[#53d1cc]">≥ {formatNum(toDisplaySmallLen(result.featureClearances.routedBoardEdgeMils, units), units === 'Metric' ? 2 : 1, sep)} {sUnit}</div>
+            </div>
+            <div className="px-2 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)]">
+              <div className="text-slate-400">V-Score Edge</div>
+              <div className="text-[#53d1cc]">≥ {formatNum(toDisplaySmallLen(result.featureClearances.vScoreEdgeMils, units), units === 'Metric' ? 2 : 1, sep)} {sUnit}</div>
+            </div>
+            <div className="px-2 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)]">
+              <div className="text-slate-400">Drill-to-Cu</div>
+              <div className="text-[#53d1cc]">≥ {formatNum(toDisplaySmallLen(result.featureClearances.drillToCopperMils, units), units === 'Metric' ? 2 : 1, sep)} {sUnit}</div>
+            </div>
+          </div>
+        )}
+        {result.cafRisk && (
+          <div className="mt-2 px-2.5 py-2 rounded border bg-amber-500/10 border-amber-400/35 text-amber-200 text-[11px] leading-snug">
+            <span className="font-mono font-bold mr-1.5">[CAF RISK]</span>
+            {result.cafNote}
+          </div>
+        )}
         {result.ipc9592RegimeNote && (
           <div
             className={`mt-2.5 px-2.5 py-2 rounded border text-[11px] leading-snug ${

@@ -131,6 +131,32 @@ export {
   EXT_FIELD_SOLVER_2D_SCHEMA,
 } from './ext_field_solver_2d.js';
 
+export {
+  calcExtIpc7351LandPattern,
+  IPC7351_FAMILIES,
+  IPC7351_PRESETS,
+  IPC7351_DENSITY_LEVELS,
+  IPC7351_ZERO_ORIENTATIONS,
+  EXT_IPC7351_LAND_PATTERN_SCHEMA,
+} from './ext_ipc7351_land_pattern.js';
+
+export {
+  calcExtFlexRigidFlex,
+  FLEX_TYPES,
+  FLEX_APPLICATION_MODES,
+  FLEX_COPPER_FOILS,
+  FLEX_ADHESIVE_MODES,
+  EXT_FLEX_RIGIDFLEX_SCHEMA,
+} from './ext_flex_rigidflex.js';
+
+export {
+  calcExtLaminateCavityQa,
+  IPC_LAMINATE_CATALOG,
+  IPC_TM650_METHODS,
+  CAVITY_TYPES,
+  EXT_LAMINATE_CAVITY_QA_SCHEMA,
+} from './ext_laminate_cavity_qa.js';
+
 import { EXT_STACKUP_PLANNER_SCHEMA } from './ext_stackup_planner.js';
 import { EXT_VIA_STITCHING_SCHEMA } from './ext_via_stitching.js';
 import { EXT_DFM_MASK_RING_SCHEMA } from './ext_dfm_mask_ring.js';
@@ -143,6 +169,9 @@ import { EXT_SERDES_CHANNEL_SCHEMA } from './ext_serdes_channel.js';
 import { EXT_EMI_SLOT_SHIELD_SCHEMA } from './ext_emi_slot_shield.js';
 import { EXT_IR_PLANAR_MAG_SCHEMA } from './ext_ir_planar_mag.js';
 import { EXT_FIELD_SOLVER_2D_SCHEMA } from './ext_field_solver_2d.js';
+import { EXT_IPC7351_LAND_PATTERN_SCHEMA } from './ext_ipc7351_land_pattern.js';
+import { EXT_FLEX_RIGIDFLEX_SCHEMA } from './ext_flex_rigidflex.js';
+import { EXT_LAMINATE_CAVITY_QA_SCHEMA } from './ext_laminate_cavity_qa.js';
 
 export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_STACKUP_PLANNER_SCHEMA,
@@ -157,4 +186,7 @@ export const EXT_LLM_TOOL_SCHEMAS = [
   EXT_EMI_SLOT_SHIELD_SCHEMA,
   EXT_IR_PLANAR_MAG_SCHEMA,
   EXT_FIELD_SOLVER_2D_SCHEMA,
+  EXT_IPC7351_LAND_PATTERN_SCHEMA,
+  EXT_FLEX_RIGIDFLEX_SCHEMA,
+  EXT_LAMINATE_CAVITY_QA_SCHEMA,
 ];
