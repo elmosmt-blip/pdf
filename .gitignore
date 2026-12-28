@@ -6,6 +6,8 @@ dist/
 demos/*/build/
 demos/*/*.mp4
 demos/*/audio/
+demos/*/scenes/
+demos/*/preview_*.jpg
 google_drive/
 __pycache__/
 **/__pycache__/
