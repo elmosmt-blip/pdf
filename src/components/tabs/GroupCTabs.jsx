@@ -48,9 +48,9 @@ export function PdnTab({ inputs, result, globalOpts, programOpts, onChange }) {
   return (
     <div className="flex-1 flex flex-col gap-3">
       <GroupBox title="Power Delivery Network Impedance" className="flex-1 flex flex-col">
-        <div className="flex-1 min-h-0 flex flex-col 2xl:grid 2xl:grid-cols-12 gap-3">
-          {/* Left PDN Inputs */}
-          <div className="shrink-0 2xl:col-span-5 grid grid-cols-2 gap-2.5">
+        <div className="flex-1 min-h-0 flex flex-col gap-3">
+          {/* PDN Inputs */}
+          <div className="shrink-0 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <NumField
               label="Voltage Rail"
               value={inputs.voltageRail}
@@ -108,8 +108,8 @@ export function PdnTab({ inputs, result, globalOpts, programOpts, onChange }) {
             />
           </div>
 
-          {/* Right Live Recharts Log-Log |Z|(f) Plot (Matching Screenshot 7!) */}
-          <div className="flex-1 min-h-[210px] 2xl:col-span-7 bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded p-2 flex flex-col">
+          {/* Live Recharts Log-Log |Z|(f) Plot */}
+          <div className="flex-1 min-h-[210px] bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded p-2 flex flex-col">
             <div className="shrink-0 text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
               <span>PDN |Z|(f) Profile (100 kHz – 1 GHz)</span>
               <span className="text-[10px] font-mono text-[#53d1cc]">
@@ -262,9 +262,9 @@ export function FusingCurrentTab({ inputs, result, globalOpts, programOpts, onCh
 
   return (
     <GroupBox title="Fusing Current — Onderdonk's Equation">
-      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-3">
-        <div className="2xl:col-span-6 flex flex-col gap-2.5">
-          <div className="grid grid-cols-2 gap-2.5">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <NumField
               label="Conductor Width"
               value={Number(toDisplaySmallLen(inputs.widthMils, units).toFixed(3))}
@@ -356,8 +356,8 @@ export function FusingCurrentTab({ inputs, result, globalOpts, programOpts, onCh
           </div>
         </div>
 
-        <div className="2xl:col-span-6 flex flex-col justify-between gap-2.5">
-          <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex flex-col justify-between gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <ReadoutField
               label="Conductor Cross Section"
               value={toDisplayAreaSmall(result.crossSectionSqMils, units)}
@@ -1828,7 +1828,7 @@ export function EmbeddedResistorsTab({ inputs, result, globalOpts, programOpts, 
           </div>
 
           {/* 4. Compact Parameters Row (5 Engineering Inputs) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <NumField
               label="Sheet R"
               value={inputs.sheetResistance}
@@ -1918,8 +1918,8 @@ export function EmbeddedResistorsTab({ inputs, result, globalOpts, programOpts, 
           </div>
 
           {/* 6. Electrical Envelope, Tolerance Window & Thermal Utilization Bar */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 bg-[#0d131b] border border-[rgba(146,165,185,0.18)] rounded-lg p-2.5 text-[10.5px] font-mono">
-            <div className="xl:col-span-7 flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-300">
+          <div className="flex flex-col gap-2 bg-[#0d131b] border border-[rgba(146,165,185,0.18)] rounded-lg p-2.5 text-[10.5px] font-mono">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-300">
               <span>
                 <span className="text-slate-500">V_max:</span>{' '}
                 <strong className="text-[#6edcd8]">{formatNum(result.maxVoltageV, 2, sep)} V</strong>
@@ -1942,7 +1942,7 @@ export function EmbeddedResistorsTab({ inputs, result, globalOpts, programOpts, 
               </span>
             </div>
 
-            <div className="xl:col-span-5 flex flex-col justify-center gap-1">
+            <div className="flex flex-col justify-center gap-1">
               <div className="flex items-center justify-between text-[10px]">
                 <span className="text-slate-400">
                   {result.appliedVoltageV > 0
@@ -2181,7 +2181,7 @@ export function PlanarInductorsTab({ inputs, result, globalOpts, programOpts, on
   const sUnit = smallLenUnit(units);
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+    <div className="flex flex-col gap-3">
       <GroupBox title="Planar Coil Geometry (Modified Wheeler)">
         <div className="grid grid-cols-2 gap-2.5">
           <SelectField
@@ -2391,7 +2391,7 @@ export function PpmXtalTab({ inputs, result, programOpts, onChange }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <NumField
             label="Nominal Frequency"
             value={inputs.nominalFreq}
@@ -2551,7 +2551,7 @@ export function PpmXtalTab({ inputs, result, programOpts, onChange }) {
         </div>
 
         {/* Industry Protocol Compliance Matrix (Zero-Truncation PASS / TIGHT / FAIL Cards) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
           {(result.protocolCompliance || []).map((p) => {
             const shortNames = {
               wifi: 'Wi-Fi 11',
@@ -2884,7 +2884,7 @@ export function XlXcTab({ inputs, result, programOpts, onChange }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+          <div className="flex flex-col gap-2">
             <div className="grid grid-cols-12 gap-2 items-center bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg px-2.5 py-1.5">
               <NumField
                 label="Capacitance C"

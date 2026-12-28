@@ -238,9 +238,9 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
     <div className="flex-1 flex flex-col gap-2.5">
       <StatusBanner status={result.status} text={result.statusText} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
-        {/* LEFT COLUMN: Compact 3-Col Engineering Inputs (Chart stays ABOVE THE FOLD!) */}
-        <div className="xl:col-span-6 flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5">
+        {/* Compact 3-Col Engineering Inputs */}
+        <div className="flex flex-col gap-2.5">
           <GroupBox title="Return-Path Split & Slot Antenna" badge="CISPR 32 / FCC">
             <div className="grid grid-cols-3 gap-2">
               <SelectField
@@ -425,9 +425,9 @@ export function ExtEmiSlotShieldTab({ inputs, onChange, result }) {
           </GroupBox>
         </div>
 
-        {/* RIGHT COLUMN: Unclipped Single-Value Readouts + Dual SIwave/HFSS Diagram */}
-        <div className="xl:col-span-6 flex flex-col">
-          <GroupBox title="EMC & Shielding Telemetry" badge={`${inputs.evalFreqMhz} MHz`} className="h-full flex flex-col">
+        {/* Unclipped Single-Value Readouts + Dual SIwave/HFSS Diagram */}
+        <div className="flex flex-col">
+          <GroupBox title="EMC & Shielding Telemetry" badge={`${inputs.evalFreqMhz} MHz`} className="flex flex-col">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <ReadoutField
                 label="Shield SE"
@@ -895,12 +895,12 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
 
       <StatusBanner status={result.status} text={result.statusText} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
-        {/* LEFT COLUMN: Clean FieldWidgets Inputs */}
-        <div className="xl:col-span-5 flex flex-col">
+      <div className="flex flex-col gap-3">
+        {/* Clean FieldWidgets Inputs */}
+        <div className="flex flex-col">
           {!isPlanar ? (
-            <GroupBox title="Power Plane & BGA Matrix" badge="DC PDN" className="h-full">
-              <div className="grid grid-cols-2 gap-2.5">
+            <GroupBox title="Power Plane & BGA Matrix" badge="DC PDN">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <NumField
                   label="Rail Voltage"
                   value={inputs.railVoltageV}
@@ -1030,8 +1030,8 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
               </div>
             </GroupBox>
           ) : (
-            <GroupBox title="Planar Winding & Ferrite" badge="Dowell 1966" className="h-full">
-              <div className="grid grid-cols-2 gap-2.5">
+            <GroupBox title="Planar Winding & Ferrite" badge="Dowell 1966">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <SelectField
                   label="Interleaving Topology"
                   value={inputs.interleaveMode}
@@ -1040,7 +1040,7 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
                     value: m.id,
                     label: m.label,
                   }))}
-                  className="col-span-2"
+                  className="col-span-2 sm:col-span-3"
                 />
                 <NumField
                   label="Switching Frequency"
@@ -1134,10 +1134,10 @@ export function ExtIrPlanarMagTab({ inputs, onChange, result }) {
           )}
         </div>
 
-        {/* RIGHT COLUMN: Telemetry Readouts + Sigrity/MMF Visual (Height-Matched to Left Column) */}
-        <div className="xl:col-span-7 flex flex-col">
+        {/* Telemetry Readouts + Sigrity/MMF Visual */}
+        <div className="flex flex-col">
           {!isPlanar ? (
-            <GroupBox title="DC IR Drop & Via Crowding" badge={`${result.tempC.toFixed(0)}°C Cu`} className="h-full flex flex-col">
+            <GroupBox title="DC IR Drop & Via Crowding" badge={`${result.tempC.toFixed(0)}°C Cu`} className="flex flex-col">
               <div className="grid grid-cols-3 gap-2">
                 <ReadoutField
                   label="Total DC IR Drop"

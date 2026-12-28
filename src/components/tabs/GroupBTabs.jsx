@@ -252,7 +252,7 @@ export function PadstackTab({ inputs, result, globalOpts, programOpts, onChange 
   const aUnit = smallAreaUnit(units);
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+    <div className="flex flex-col gap-3">
       <GroupBox title="Padstack & Thermal Relief Specification">
         <div className="grid grid-cols-2 gap-2.5">
           <SelectField
@@ -275,6 +275,7 @@ export function PadstackTab({ inputs, result, globalOpts, programOpts, onChange 
               { id: 'Class 2', label: 'Class 2 (Dedicated Service)' },
               { id: 'Class 3', label: 'Class 3 (High-Rel / 0° Breakout)' },
             ]}
+            className="col-span-2"
           />
           <SelectField
             label="PCB Layer Count"
@@ -423,8 +424,8 @@ export function MechanicalTab({
   return (
     <div className="flex flex-col gap-3">
       <FabPresetStrip activeFabId={activeFabId} onApplyFabPreset={onApplyFabPreset} compact />
-      <div className="grid grid-cols-1 2xl:grid-cols-12 gap-3">
-      <GroupBox title="PCB Dimensions & Stackup Build" className="2xl:col-span-5">
+      <div className="flex flex-col gap-3">
+      <GroupBox title="PCB Dimensions & Stackup Build">
         <div className="grid grid-cols-2 gap-2">
           <NumField
             label="Board Length"
@@ -514,7 +515,7 @@ export function MechanicalTab({
         </div>
       </GroupBox>
 
-      <GroupBox title="Stackup Thickness, Tolerances & Mass Summary" className="2xl:col-span-7">
+      <GroupBox title="Stackup Thickness, Tolerances & Mass Summary">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2.5">
           <ReadoutField
             label="Total Stackup Thickness"
@@ -610,7 +611,7 @@ export function MinSpacingTab({ inputs, result, globalOpts, programOpts, onChang
   const sUnit = smallLenUnit(units);
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+    <div className="flex flex-col gap-3">
       <GroupBox title="Voltage, Altitude & Coating Parameters">
         <div className="grid grid-cols-2 gap-2.5">
           <SelectField

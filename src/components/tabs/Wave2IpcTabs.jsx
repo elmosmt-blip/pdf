@@ -324,19 +324,20 @@ export function ExtIpc7351Tab({ inputs = {}, result, programOpts = {}, onChange 
             options={Object.values(IPC7351_FAMILIES).map((f) => ({ id: f.id, label: f.label }))}
             className="col-span-2 sm:col-span-3"
           />
-          <SelectField
-            label="Density Level (A / B / C)"
-            value={inputs.densityLevel}
-            onChange={(v) => onChange('densityLevel', v)}
-            options={IPC7351_DENSITY_LEVELS}
-            className="col-span-2"
-          />
-          <SelectField
-            label="Zero Orientation (Pin 1)"
-            value={inputs.zeroOrientation || 'Level A'}
-            onChange={(v) => onChange('zeroOrientation', v)}
-            options={IPC7351_ZERO_ORIENTATIONS}
-          />
+          <div className="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <SelectField
+              label="Density Level (A / B / C)"
+              value={inputs.densityLevel}
+              onChange={(v) => onChange('densityLevel', v)}
+              options={IPC7351_DENSITY_LEVELS}
+            />
+            <SelectField
+              label="Zero Orientation (Pin 1)"
+              value={inputs.zeroOrientation || 'Level A'}
+              onChange={(v) => onChange('zeroOrientation', v)}
+              options={IPC7351_ZERO_ORIENTATIONS}
+            />
+          </div>
           <NumField label="L min (Overall)" value={inputs.lMinMm} onChange={(v) => onChange('lMinMm', v)} unit="mm" step={0.05} />
           <NumField label="L max (Overall)" value={inputs.lMaxMm} onChange={(v) => onChange('lMaxMm', v)} unit="mm" step={0.05} />
           <NumField label="Body Width" value={inputs.bodyWidthMm} onChange={(v) => onChange('bodyWidthMm', v)} unit="mm" step={0.05} />
@@ -1293,19 +1294,20 @@ export function ExtLaminateCavityQaTab({ inputs = {}, result, globalOpts = {}, p
             }
           >
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <SelectField
-                label="Cavity Classification (Types 1 / 2 / 3)"
-                value={inputs.cavityType}
-                onChange={(v) => onChange('cavityType', v)}
-                options={CAVITY_TYPES}
-                className="col-span-2"
-              />
-              <SelectField
-                label="Fabrication Process"
-                value={inputs.cavityMethod}
-                onChange={(v) => onChange('cavityMethod', v)}
-                options={['Controlled-Depth Milling', 'Pre-Routed + Lamination']}
-              />
+              <div className="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <SelectField
+                  label="Cavity Classification (Types 1 / 2 / 3)"
+                  value={inputs.cavityType}
+                  onChange={(v) => onChange('cavityType', v)}
+                  options={CAVITY_TYPES}
+                />
+                <SelectField
+                  label="Fabrication Process"
+                  value={inputs.cavityMethod}
+                  onChange={(v) => onChange('cavityMethod', v)}
+                  options={['Controlled-Depth Milling', 'Pre-Routed + Lamination']}
+                />
+              </div>
               <NumField
                 label="Board Thickness (H)"
                 value={Number(toDisplaySmallLen(inputs.boardThicknessMils ?? 62, units).toFixed(2))}

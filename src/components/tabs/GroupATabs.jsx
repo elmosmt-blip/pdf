@@ -45,16 +45,20 @@ export function BandwidthTab({ inputs, result, globalOpts, programOpts, onChange
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <GroupBox title="Input Method">
-          <RadioList
-            value={inputs.inputMethod}
-            onChange={(v) => onChange('inputMethod', v)}
-            options={['Signal Risetime', 'Frequency']}
-          />
-        </GroupBox>
-
-        <GroupBox title={inputs.inputMethod === 'Frequency' ? 'Signal Frequency' : 'Signal Risetime'}>
+      <GroupBox
+        title="Signal Input & Reference Constants"
+        badge={`Er_eff = ${formatNum(result.erEff, 4, sep)}`}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="flex flex-col gap-1">
+            <span className="text-[10.5px] font-medium text-[#94a3b8]">Input Method</span>
+            <RadioList
+              value={inputs.inputMethod}
+              onChange={(v) => onChange('inputMethod', v)}
+              options={['Signal Risetime', 'Frequency']}
+              inline
+            />
+          </div>
           {inputs.inputMethod === 'Frequency' ? (
             <NumField
               label="Signal Bandwidth / Frequency"
@@ -74,30 +78,25 @@ export function BandwidthTab({ inputs, result, globalOpts, programOpts, onChange
               min={0.01}
             />
           )}
-        </GroupBox>
-
-        <GroupBox title="Reference Constants">
-          <button
-            type="button"
-            onClick={() => setShowLightInfo((s) => !s)}
-            className="smt-btn w-full py-1.5 px-2.5 text-[11.5px] flex items-center justify-center gap-1.5"
-          >
-            <Info className="w-3.5 h-3.5 text-[#53d1cc]" />
-            Speed of Light
-          </button>
-          {showLightInfo ? (
-            <div className="mt-1.5 text-[10.5px] font-mono text-[#53d1cc] bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded p-1.5">
-              c = {C_LIGHT.toLocaleString()} m/s (11.803 in/ns)
+          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 bg-[#0b1119] border border-[rgba(146,165,185,0.18)] rounded px-2.5 py-1.5">
+            <button
+              type="button"
+              onClick={() => setShowLightInfo((s) => !s)}
+              className="smt-btn py-1 px-2.5 text-[11px] flex items-center gap-1.5"
+            >
+              <Info className="w-3.5 h-3.5 text-[#53d1cc]" />
+              Speed of Light
+            </button>
+            <div className="text-[10.5px] font-mono text-[#53d1cc]">
+              {showLightInfo
+                ? `c = ${C_LIGHT.toLocaleString()} m/s (11.803 in/ns)`
+                : `Mode: ${result.circuit} · Er_eff = ${formatNum(result.erEff, 4, sep)}`}
             </div>
-          ) : (
-            <div className="mt-1.5 text-[10.5px] text-slate-400 font-mono">
-              Mode: {result.circuit} · Er_eff = {formatNum(result.erEff, 4, sep)}
-            </div>
-          )}
-        </GroupBox>
-      </div>
+          </div>
+        </div>
+      </GroupBox>
 
-      <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+      <div className="flex flex-col gap-3">
         <GroupBox title="IPC-2251 Method">
           <div className="flex flex-col gap-2.5">
             <ReadoutField
@@ -185,7 +184,7 @@ export function ConductorImpedanceTab({ inputs, result, globalOpts, programOpts,
   const topo = inputs.topology;
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+    <div className="flex flex-col gap-3">
       <GroupBox title="Transmission Line Geometry">
         <div className="grid grid-cols-2 gap-2.5">
           <SelectField
@@ -318,7 +317,6 @@ export function ConductorImpedanceTab({ inputs, result, globalOpts, programOpts,
         sep={sep}
         onChange={onChange}
         zLabel="Z₀"
-        className="2xl:col-span-2"
       />
     </div>
   );
@@ -335,7 +333,7 @@ export function ConductorPropertiesTab({ inputs, result, globalOpts, programOpts
   const aUnit = smallAreaUnit(units);
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+    <div className="flex flex-col gap-3">
       <GroupBox title="Conductor Inputs">
         <div className="grid grid-cols-2 gap-2.5">
           <NumField
@@ -464,7 +462,7 @@ export function DifferentialPairsTab({ inputs, result, globalOpts, programOpts, 
   const lUnit = largeLenUnit(units);
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+    <div className="flex flex-col gap-3">
       <GroupBox title="Differential Pair & Coupling Parameters">
         <div className="grid grid-cols-2 gap-2.5">
           <SelectField
@@ -600,7 +598,6 @@ export function DifferentialPairsTab({ inputs, result, globalOpts, programOpts, 
         sep={sep}
         onChange={onChange}
         zLabel="Z_diff"
-        className="2xl:col-span-2"
       />
     </div>
   );
@@ -1079,7 +1076,7 @@ export function WavelengthTab({ inputs, result, globalOpts, programOpts, onChang
   const lUnit = units === 'Metric' ? 'mm' : 'mils';
 
   return (
-    <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
+    <div className="flex flex-col gap-3">
       <GroupBox title="Frequency & Dielectric Inputs">
         <div className="grid grid-cols-2 gap-2.5">
           <NumField

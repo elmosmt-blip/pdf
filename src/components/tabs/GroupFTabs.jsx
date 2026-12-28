@@ -70,41 +70,43 @@ export function ExtFiberWeaveTab({ inputs, result, globalOpts, programOpts, onCh
 
   return (
     <div className="flex-1 flex flex-col gap-3">
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <GroupBox title="IPC-4412 Glass Fabric & Pair Geometry" badge={result.glassFamily} className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2.5">
+      <div className="flex flex-col gap-3">
+        <GroupBox title="IPC-4412 Glass Fabric & Pair Geometry" badge={result.glassFamily}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <SelectField
               label="Glass Weave Style (IPC-4412C)"
               value={inputs.glassStyle}
               onChange={(v) => onChange('glassStyle', v)}
               options={Object.values(GLASS_WEAVE_STYLES).map((g) => ({ value: g.id, label: g.label }))}
-              className="col-span-2"
+              className="col-span-2 sm:col-span-3"
             />
             <SelectField
               label="Serial Protocol Budget"
               value={inputs.protocolId}
               onChange={(v) => onChange('protocolId', v)}
               options={Object.values(FWE_PROTOCOL_PRESETS).map((p) => ({ value: p.id, label: p.label }))}
-              className="col-span-2"
+              className="col-span-2 sm:col-span-3"
             />
-            <SelectField
-              label="Routing Axis"
-              value={inputs.routingAxis}
-              onChange={(v) => onChange('routingAxis', v)}
-              options={[
-                { value: 'Warp', label: 'Along Warp (Crosses Weft)' },
-                { value: 'Weft', label: 'Along Weft (Crosses Warp)' },
-              ]}
-            />
-            <SelectField
-              label="Prepreg Ply Count"
-              value={String(inputs.plyCount)}
-              onChange={(v) => onChange('plyCount', Number(v))}
-              options={[
-                { value: '1', label: '1-Ply (Single Glass)' },
-                { value: '2', label: '2-Ply (Phase-Averaged)' },
-              ]}
-            />
+            <div className="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <SelectField
+                label="Routing Axis"
+                value={inputs.routingAxis}
+                onChange={(v) => onChange('routingAxis', v)}
+                options={[
+                  { value: 'Warp', label: 'Along Warp (Crosses Weft)' },
+                  { value: 'Weft', label: 'Along Weft (Crosses Warp)' },
+                ]}
+              />
+              <SelectField
+                label="Prepreg Ply Count"
+                value={String(inputs.plyCount)}
+                onChange={(v) => onChange('plyCount', Number(v))}
+                options={[
+                  { value: '1', label: '1-Ply (Single Glass)' },
+                  { value: '2', label: '2-Ply (Phase-Averaged)' },
+                ]}
+              />
+            </div>
             <NumField
               label="Trace Width (W)"
               value={Number(toDisplaySmallLen(inputs.traceWidthMils, units).toFixed(units === 'Metric' ? 3 : 2))}
@@ -147,8 +149,8 @@ export function ExtFiberWeaveTab({ inputs, result, globalOpts, programOpts, onCh
           </div>
         </GroupBox>
 
-        <GroupBox title="Intra-Pair Skew & Mitigation Synthesis" badge={result.modulation} className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2">
+        <GroupBox title="Intra-Pair Skew & Mitigation Synthesis" badge={result.modulation}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <ReadoutField
               label="Worst-Case Total Skew"
               value={result.totalSkewWorstPs}
@@ -310,9 +312,9 @@ export function ExtHdiBgaTab({ inputs, result, programOpts, onChange }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <GroupBox title="BGA Matrix & Microvia Stack Parameters" className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2.5">
+      <div className="flex flex-col gap-3">
+        <GroupBox title="BGA Matrix & Microvia Stack Parameters">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <NumField
               label="BGA Ball Pitch"
               value={inputs.bgaPitchMm}
@@ -414,8 +416,8 @@ export function ExtHdiBgaTab({ inputs, result, programOpts, onChange }) {
           </div>
         </GroupBox>
 
-        <GroupBox title="Fanout & WP-023 Audit" badge={result.hdiArchitecture} className="xl:col-span-6 h-full flex flex-col">
-          <div className="grid grid-cols-2 gap-2">
+        <GroupBox title="Fanout & WP-023 Audit" badge={result.hdiArchitecture}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <ReadoutField
               label="Microvia Aspect Ratio"
               rawText={`${formatNum(result.aspectRatio, 2, sep)}:1`}
@@ -637,15 +639,15 @@ export function ExtSerdesChannelTab({ inputs, result, globalOpts, programOpts, o
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <GroupBox title="SerDes Protocol & Causal Djordjevic-Sarkar Inputs" className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2.5">
+      <div className="flex flex-col gap-3">
+        <GroupBox title="SerDes Protocol & Causal Djordjevic-Sarkar Inputs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <SelectField
               label="SerDes Standard"
               value={inputs.protocolId}
               onChange={handleProtocolChange}
               options={Object.values(SERDES_PROTOCOL_PRESETS).map((p) => ({ value: p.id, label: p.label }))}
-              className="col-span-2"
+              className="col-span-2 sm:col-span-3"
             />
             <NumField
               label="Datasheet Dk @ f_ref"
@@ -711,13 +713,13 @@ export function ExtSerdesChannelTab({ inputs, result, globalOpts, programOpts, o
               label="Backdrill Via Stubs (≤ 8 mil)"
               checked={Boolean(inputs.backdrilled)}
               onChange={(v) => onChange('backdrilled', v)}
-              className="col-span-2"
+              className="col-span-2 sm:col-span-3"
             />
           </div>
         </GroupBox>
 
-        <GroupBox title={`Channel Loss Budget @ ${result.nyquistGhz} GHz Nyquist`} badge={result.modulation} className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2">
+        <GroupBox title={`Channel Loss Budget @ ${result.nyquistGhz} GHz Nyquist`} badge={result.modulation}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <ReadoutField
               label="Total Channel IL"
               value={result.totalInsertionLossDb}

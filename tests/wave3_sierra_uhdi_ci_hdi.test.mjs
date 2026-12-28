@@ -405,3 +405,137 @@ test('Real SceneManager 3D Integrity: ALL 35 scenes × cutaway × showFields hav
   }
 });
 
+test('Center-Pane Layout & Dropdown Lint: ZERO viewport-breakpoint card splits across all 35 tabs', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const tabsDir = path.resolve('src/components/tabs');
+  const files = fs.readdirSync(tabsDir).filter((f) => f.endsWith('.jsx')).sort();
+  assert.ok(files.length >= 10, `Expected >= 10 tab files, found ${files.length}`);
+
+  const forbiddenPatterns = [
+    /\bxl:grid-cols-(12|9|5|4)\b/,
+    /\b2xl:grid-cols-(12|2)\b/,
+    /\b(xl|2xl):col-span-\d+\b/,
+    /\bmd:grid-cols-3\b/,
+  ];
+
+  const violations = [];
+  for (const file of files) {
+    const content = fs.readFileSync(path.join(tabsDir, file), 'utf8');
+    const lines = content.split('\n');
+    lines.forEach((line, idx) => {
+      for (const re of forbiddenPatterns) {
+        if (re.test(line)) {
+          violations.push(`${file}:${idx + 1} matched ${re}: ${line.trim()}`);
+        }
+      }
+      // Also guard against <SelectField> placed directly inside a 4-column grid container
+      if (/<SelectField\b/.test(line)) {
+        for (let j = idx - 1; j >= Math.max(0, idx - 12); j--) {
+          if (/\b(?:sm:|md:|lg:|xl:)?grid-cols-4\b/.test(lines[j])) {
+            violations.push(`${file}:${idx + 1} <SelectField> inside cramped 4-column grid at line ${j + 1}`);
+            break;
+          }
+          if (/\bgrid-cols-[123]\b/.test(lines[j])) break;
+        }
+      }
+    });
+  }
+  assert.deepEqual(violations, [], `Layout/dropdown violations found:\n${violations.join('\n')}`);
+});
+
+test('EXT-3 Solid Cutaway 3D Integrity: strict z <= 0.02 half-section, zero overhang & bold framing', async () => {
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    createElement() {
+      return {
+        width: 512,
+        height: 128,
+        getContext() {
+          return new Proxy({}, {
+            get(_, p) {
+              if (p === 'measureText') return (s) => ({ width: (s?.length || 5) * 14 });
+              if (p === 'createLinearGradient' || p === 'createRadialGradient') return () => ({ addColorStop() {} });
+              if (p === 'createImageData') return (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+              return () => {};
+            },
+            set(t, p, v) { t[p] = v; return true; },
+          });
+        },
+      };
+    },
+  };
+  try {
+    const { SceneManager } = await import('../src/viewer3d/SceneManager.js');
+    const { MODULES } = await import('../src/registry/modules.js');
+    const { DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS } = await import('../src/engine/units.js');
+
+    const mgr = Object.create(SceneManager.prototype);
+    mgr.fr4Tex = null; mgr.coreTex = null; mgr.ptfTex = null;
+    mgr.nicrTex = null; mgr.graniteTex = null; mgr.brushedSteelTex = null;
+    mgr.mats = mgr._createSharedMaterials();
+    mgr.activeGroup = new THREE.Group();
+    mgr.animators = [];
+    mgr.wireframe = false;
+    mgr.sceneKey = null;
+    mgr.defaultCamPos = new THREE.Vector3();
+    mgr.defaultTarget = new THREE.Vector3();
+    mgr.camera = new THREE.PerspectiveCamera(40, 560 / 480, 0.1, 100);
+    mgr.controls = { target: new THREE.Vector3(), update() { mgr.camera.lookAt(this.target); } };
+
+    const mod = MODULES.find((m) => m.sceneKey === 'ext-dfm-mask-ring');
+    for (const variant of [
+      { maskColor: 'Green', smdPackage: '0402', ipcClass: 'Class 2' },
+      { maskColor: 'Matte Black', smdPackage: '0201', ipcClass: 'Class 3' },
+      { maskColor: 'Blue', smdPackage: '0603', ipcClass: 'Level A' },
+    ]) {
+      const inputs = { ...structuredClone(mod.defaultInputs), ...variant };
+      const res = mod.calculator(inputs, DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS);
+      mgr.cutaway = true;
+      mgr.showFields = true;
+      mgr.sceneKey = null;
+      mgr.updateScene(mod.sceneKey, inputs, res, DEFAULT_GLOBAL_OPTIONS, true);
+      mgr.activeGroup.updateMatrixWorld(true);
+      mgr.camera.lookAt(mgr.controls.target);
+      mgr.camera.updateMatrixWorld(true);
+      mgr.camera.updateProjectionMatrix();
+
+      const meshBox = new THREE.Box3();
+      mgr.activeGroup.traverse((o) => {
+        if (o.isMesh && o.geometry) {
+          o.updateWorldMatrix(true, false);
+          o.geometry.computeBoundingBox();
+          if (o.geometry.boundingBox && !o.geometry.boundingBox.isEmpty()) {
+            meshBox.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+          }
+        }
+      });
+      assert.ok(meshBox.max.z <= 0.02, `EXT-3 ${variant.maskColor} cutaway leaked +Z: ${meshBox.max.z}`);
+      assert.ok(meshBox.min.x >= -2.75 && meshBox.max.x <= 2.75, `EXT-3 X overhang: [${meshBox.min.x}, ${meshBox.max.x}]`);
+
+      const corners = [
+        new THREE.Vector3(meshBox.min.x, meshBox.min.y, meshBox.min.z),
+        new THREE.Vector3(meshBox.max.x, meshBox.min.y, meshBox.min.z),
+        new THREE.Vector3(meshBox.min.x, meshBox.max.y, meshBox.min.z),
+        new THREE.Vector3(meshBox.max.x, meshBox.max.y, meshBox.min.z),
+        new THREE.Vector3(meshBox.min.x, meshBox.min.y, meshBox.max.z),
+        new THREE.Vector3(meshBox.max.x, meshBox.min.y, meshBox.max.z),
+        new THREE.Vector3(meshBox.min.x, meshBox.max.y, meshBox.max.z),
+        new THREE.Vector3(meshBox.max.x, meshBox.max.y, meshBox.max.z),
+      ];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const c of corners) {
+        c.project(mgr.camera);
+        minX = Math.min(minX, c.x); maxX = Math.max(maxX, c.x);
+        minY = Math.min(minY, c.y); maxY = Math.max(maxY, c.y);
+      }
+      const wPct = ((maxX - minX) / 2) * 100;
+      const hPct = ((maxY - minY) / 2) * 100;
+      assert.ok(wPct >= 65 && hPct >= 35, `EXT-3 weak framing: ${wPct.toFixed(0)}%W × ${hPct.toFixed(0)}%H`);
+    }
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+

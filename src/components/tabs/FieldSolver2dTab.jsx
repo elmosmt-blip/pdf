@@ -692,17 +692,17 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
         <span className="font-semibold">{result.statusText}</span>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
-        {/* LEFT COLUMN: Geometry & Dielectric Setup */}
-        <div className="xl:col-span-5 flex flex-col">
-          <GroupBox title="2D Cross-Section" badge="∇·(ε∇V) = 0" className="h-full">
-            <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-col gap-3">
+        {/* Geometry & Dielectric Setup */}
+        <div className="flex flex-col">
+          <GroupBox title="2D Cross-Section" badge="∇·(ε∇V) = 0">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               <SelectField
                 label="Cross-Section Topology"
                 value={inputs.topology}
                 onChange={setVal('topology')}
                 options={FIELD_SOLVER_TOPOLOGIES.map((top) => ({ value: top, label: top }))}
-                className="col-span-2"
+                className="col-span-2 sm:col-span-3"
               />
               <SelectField
                 label="Transmission Mode"
@@ -712,7 +712,7 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
                   { value: 'Single-Ended', label: 'Single-Ended (Z0)' },
                   { value: 'Differential Pair', label: 'Differential Pair (Even/Odd)' },
                 ]}
-                className="col-span-2"
+                className="col-span-2 sm:col-span-3"
               />
               <NumField
                 label="Bottom Width"
@@ -840,12 +840,12 @@ export default function FieldSolver2dTab({ inputs, onChange, result }) {
           </GroupBox>
         </div>
 
-        {/* RIGHT COLUMN: Polar Si9000e / Ansys Q2D Solved RLGC & Modal Matrix */}
-        <div className="xl:col-span-7 flex flex-col">
+        {/* Polar Si9000e / Ansys Q2D Solved RLGC & Modal Matrix */}
+        <div className="flex flex-col">
           <GroupBox
             title="Solved Impedance & RLGC Matrix"
             badge={`${result.totalIterations} SOR iters`}
-            className="h-full flex flex-col"
+            className="flex flex-col"
           >
             <div className="grid grid-cols-3 gap-2">
               <ReadoutField

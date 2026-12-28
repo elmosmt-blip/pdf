@@ -311,8 +311,8 @@ export function OhmsLawTab({ inputs, result, programOpts, onChange }) {
     <div className="flex flex-col gap-3 flex-1 min-h-0">
       {/* TOP: Interactive Dark E-I-R-P Formula Matrix & Solver */}
       <GroupBox title="Ohm's Law — E · I · R · P" badge={`Solving for ${inputs.solveFor}`}>
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
-          <div className="xl:col-span-7">
+        <div className="flex flex-col gap-3">
+          <div>
             <OhmsFormulaMatrix
               solveFor={inputs.solveFor}
               result={result}
@@ -321,7 +321,7 @@ export function OhmsLawTab({ inputs, result, programOpts, onChange }) {
             />
           </div>
 
-          <div className="xl:col-span-5 flex flex-col justify-between gap-2 bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2.5">
+          <div className="flex flex-col justify-between gap-2 bg-[#0b1119] border border-[rgba(146,165,185,0.16)] rounded-lg p-2.5">
             <div className="flex flex-col gap-1">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8]">
                 Solve Target
@@ -833,7 +833,7 @@ export function ConversionTab({ inputs, result, programOpts, onChange }) {
       </div>
 
       {cat === 'length' && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <NumField
             label="Input Value"
             value={inputs.lengthValue}
@@ -854,7 +854,7 @@ export function ConversionTab({ inputs, result, programOpts, onChange }) {
       )}
 
       {cat === 'copper' && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <NumField
             label="Copper Value"
             value={inputs.copperValue}
@@ -925,7 +925,7 @@ export function ConversionTab({ inputs, result, programOpts, onChange }) {
       )}
 
       {cat === 'rfPower' && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <NumField
             label="RF Value"
             value={inputs.rfValue}
@@ -952,13 +952,13 @@ export function ConversionTab({ inputs, result, programOpts, onChange }) {
       )}
 
       {cat === 'awg' && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <SelectField
             label="Select Wire Gauge (ASTM B258)"
             value={String(inputs.awgNum)}
             onChange={(v) => onChange('awgNum', Number(v))}
             options={AWG_CHOICES.map((a) => ({ id: String(a.num), label: a.label }))}
-            className="col-span-2"
+            className="col-span-2 sm:col-span-3"
           />
           <ReadoutField label="Diameter (mils)" value={result.awg.diamMils} decimals={2} unit="mils" sep={sep} highlight="emerald" />
           <ReadoutField label="Diameter (mm)" value={result.awg.diamMm} decimals={4} unit="mm" sep={sep} highlight="emerald" />
@@ -970,7 +970,7 @@ export function ConversionTab({ inputs, result, programOpts, onChange }) {
       )}
 
       {cat === 'area' && (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <NumField
             label="Area Value"
             value={inputs.areaValue}

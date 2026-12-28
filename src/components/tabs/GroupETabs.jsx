@@ -318,7 +318,7 @@ export function ExtStackupPlannerTab({
         title="Controlled Impedance Pro (Multi-Ply Dk, Mask Drop & BGA Neckdown)"
         badge={result.neckdownAudit?.transparent ? 'NECKDOWN TRANSPARENT' : `TDR ΔZ ${formatNum(result.neckdownAudit?.tdrEffectiveDeltaZOhm ?? 0, 1, sep)} Ω`}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
           <SelectField
             label="Prepreg Ply 1"
             value={(inputs.prepregPlies && inputs.prepregPlies[0]) || '1080'}
@@ -337,6 +337,8 @@ export function ExtStackupPlannerTab({
             }}
             options={Object.values(PREPREG_PLY_CATALOG).map((p) => ({ value: p.id, label: p.label }))}
           />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
           <NumField
             label="LPI Mask Overcoat"
             value={inputs.solderMaskMils ?? 0}
@@ -829,16 +831,17 @@ export function ExtDfmMaskRingTab({
   return (
     <div className="flex flex-col gap-3">
       <FabPresetStrip activeFabId={activeFabId} onApplyFabPreset={onApplyFabPreset} compact />
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <GroupBox title="Annular Ring & Solder Mask Rules" className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2.5">
-            <SelectField
-              label="IPC-2222 Level / IPC-6012F Class"
-              value={inputs.ipcClass}
-              onChange={handleClassChange}
-              options={Object.values(IPC_DFM_CLASSES).map((c) => ({ value: c.id, label: c.label }))}
-              className="col-span-2"
-            />
+
+      <GroupBox title="Annular Ring & Solder Mask Rules" badge={result.ipcStandard || `Class ${result.ipcClass}`}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <SelectField
+            label="IPC-2222 Level / IPC-6012F Class"
+            value={inputs.ipcClass}
+            onChange={handleClassChange}
+            options={Object.values(IPC_DFM_CLASSES).map((c) => ({ value: c.id, label: c.label }))}
+            className="col-span-2 sm:col-span-3"
+          />
+          <div className="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <SelectField
               label="Hole Feature"
               value={inputs.holeFeature || 'PTH'}
@@ -854,106 +857,115 @@ export function ExtDfmMaskRingTab({
               onChange={(v) => handleMaskColorOrImagingChange(v, inputs.maskImaging || 'LDI')}
               options={Object.values(SOLDER_MASK_COLORS).map((c) => ({ value: c.id, label: c.label }))}
             />
-            <SelectField
-              label="Mask Imaging Process"
-              value={inputs.maskImaging || 'LDI'}
-              onChange={(v) => handleMaskColorOrImagingChange(inputs.maskColor || 'Green', v)}
-              options={Object.values(MASK_IMAGING_MODES).map((m) => ({ value: m.id, label: m.label }))}
-              className="col-span-2"
-            />
-            <NumField
-              label="Finished Drill Ø"
-              value={Number(toDisplaySmallLen(inputs.drillMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('drillMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-            />
-            <NumField
-              label="Copper Pad Ø"
-              value={Number(toDisplaySmallLen(inputs.padMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('padMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-            />
-            <NumField
-              label="Mask Expansion"
-              value={Number(toDisplaySmallLen(inputs.maskExpansionMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('maskExpansionMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-            />
-            <NumField
-              label="Min Mask Web"
-              value={Number(toDisplaySmallLen(inputs.minMaskWebMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('minMaskWebMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-            />
-            <NumField
-              label="Via / Adj. Pad Gap"
-              value={Number(toDisplaySmallLen(inputs.padToPadGapMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('padToPadGapMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-              className={inputs.ipcClass === 'Custom' ? '' : 'col-span-2'}
-            />
-            {inputs.ipcClass === 'Custom' && (
-              <NumField
-                label="Custom Min Annular Ring"
-                value={Number(toDisplaySmallLen(inputs.minAnnularRingMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-                onChange={(v) => onChange('minAnnularRingMils', fromDisplaySmallLen(v, units))}
-                unit={sUnit}
-              />
-            )}
           </div>
-          {result.breakoutRule && (
-            <div className="mt-2 px-2.5 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)] text-[10.5px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-1.5">
-              <span>{result.breakoutRule}</span>
-              <span className="text-[#53d1cc]">
-                PTH Wall ≥ {result.minPthWallAvgUm} µm avg / {result.minPthWallThinUm} µm min
-              </span>
-            </div>
+          <SelectField
+            label="Mask Imaging Process"
+            value={inputs.maskImaging || 'LDI'}
+            onChange={(v) => handleMaskColorOrImagingChange(inputs.maskColor || 'Green', v)}
+            options={Object.values(MASK_IMAGING_MODES).map((m) => ({ value: m.id, label: m.label }))}
+            className="col-span-2 sm:col-span-3"
+          />
+          <NumField
+            label="Finished Drill Ø"
+            value={Number(toDisplaySmallLen(inputs.drillMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('drillMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Copper Pad Ø"
+            value={Number(toDisplaySmallLen(inputs.padMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('padMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Mask Expansion"
+            value={Number(toDisplaySmallLen(inputs.maskExpansionMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('maskExpansionMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Min Mask Web"
+            value={Number(toDisplaySmallLen(inputs.minMaskWebMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('minMaskWebMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="Via / Adj. Pad Gap"
+            value={Number(toDisplaySmallLen(inputs.padToPadGapMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('padToPadGapMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+            className={inputs.ipcClass === 'Custom' ? '' : 'sm:col-span-2'}
+          />
+          {inputs.ipcClass === 'Custom' && (
+            <NumField
+              label="Custom Min Annular Ring"
+              value={Number(toDisplaySmallLen(inputs.minAnnularRingMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+              onChange={(v) => onChange('minAnnularRingMils', fromDisplaySmallLen(v, units))}
+              unit={sUnit}
+            />
           )}
-        </GroupBox>
-
-        <GroupBox title="SMD Package & Tombstoning" className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2.5">
-            <SelectField
-              label="SMD Chip Package"
-              value={inputs.smdPackage}
-              onChange={handlePackageChange}
-              options={Object.values(SMD_PACKAGE_PRESETS).map((p) => ({ value: p.id, label: p.label }))}
-            />
-            <NumField
-              label="SMD Inner Pad Gap"
-              value={Number(toDisplaySmallLen(inputs.smdPadGapMils ?? result.smdPadGapMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('smdPadGapMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-            />
-            <NumField
-              label="SMD Pad Length"
-              value={Number(toDisplaySmallLen(inputs.smdPadLengthMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('smdPadLengthMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-            />
-            <NumField
-              label="SMD Pad Width"
-              value={Number(toDisplaySmallLen(inputs.smdPadWidthMils, units).toFixed(units === 'Metric' ? 3 : 2))}
-              onChange={(v) => onChange('smdPadWidthMils', fromDisplaySmallLen(v, units))}
-              unit={sUnit}
-            />
-            <SliderField
-              label="Thermal / Wetting Pad Imbalance"
-              value={inputs.padImbalancePct}
-              min={0}
-              max={100}
-              step={2}
-              onChange={(v) => onChange('padImbalancePct', v)}
-              displayText={`${inputs.padImbalancePct}%`}
-              className="col-span-2"
-            />
+        </div>
+        {result.breakoutRule && (
+          <div className="mt-2 px-2.5 py-1.5 rounded bg-[#0b1119] border border-[rgba(146,165,185,0.16)] text-[10.5px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-1.5">
+            <span>{result.breakoutRule}</span>
+            <span className="text-[#53d1cc]">
+              PTH Wall ≥ {result.minPthWallAvgUm} µm avg / {result.minPthWallThinUm} µm min
+            </span>
           </div>
-        </GroupBox>
-      </div>
+        )}
+      </GroupBox>
+
+      <GroupBox
+        title="SMD Package & Tombstoning"
+        badge={`Tombstone ${Math.round(result.tombstoneRiskPct ?? 0)}% · Bridge ${Math.round(result.bridgingRiskPct ?? 0)}%`}
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <SelectField
+            label="SMD Chip Package"
+            value={inputs.smdPackage}
+            onChange={handlePackageChange}
+            options={Object.values(SMD_PACKAGE_PRESETS).map((p) => ({ value: p.id, label: p.label }))}
+            className="col-span-2"
+          />
+          <NumField
+            label="SMD Inner Pad Gap"
+            value={Number(toDisplaySmallLen(inputs.smdPadGapMils ?? result.smdPadGapMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('smdPadGapMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="SMD Pad Length"
+            value={Number(toDisplaySmallLen(inputs.smdPadLengthMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('smdPadLengthMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <NumField
+            label="SMD Pad Width"
+            value={Number(toDisplaySmallLen(inputs.smdPadWidthMils, units).toFixed(units === 'Metric' ? 3 : 2))}
+            onChange={(v) => onChange('smdPadWidthMils', fromDisplaySmallLen(v, units))}
+            unit={sUnit}
+          />
+          <ReadoutField
+            label="SMD Mask Web"
+            rawText={fmtMilsUm(result.smdMaskWebMils ?? result.maskWebMils)}
+            highlight={(result.smdMaskWebMils ?? result.maskWebMils) >= result.minMaskWebMils ? 'emerald' : 'amber'}
+          />
+          <SliderField
+            label="Thermal / Wetting Pad Imbalance"
+            value={inputs.padImbalancePct}
+            min={0}
+            max={100}
+            step={2}
+            onChange={(v) => onChange('padImbalancePct', v)}
+            displayText={`${inputs.padImbalancePct}%`}
+            className="col-span-2 sm:col-span-3"
+          />
+        </div>
+      </GroupBox>
 
       {/* Extended DFM 2024: Drill Proximity, Trace/Space vs Copper Weight & Silkscreen */}
       <GroupBox title="Fab DFM 2024: Drill Proximity, Etching & Silkscreen">
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-9 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <NumField
             label="Drill-to-Cu"
             value={Number(toDisplaySmallLen(inputs.drillToCopperMils ?? 12, units).toFixed(units === 'Metric' ? 3 : 1))}
@@ -1153,6 +1165,7 @@ export function ExtLossRoughnessTab({ inputs, result, globalOpts, programOpts, o
             value={inputs.roughnessModel}
             onChange={(v) => onChange('roughnessModel', v)}
             options={['Huray', 'Hammerstad-Bekkedahl']}
+            className="sm:col-span-2"
           />
           <NumField
             label="Loss Tangent tanδ"
@@ -1501,7 +1514,7 @@ export function ExtIecCreepageTab({ inputs, result, globalOpts, programOpts, onC
           ))}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
           <SelectField
             label="Safety Standard"
             value={inputs.standardMode}
@@ -1529,6 +1542,8 @@ export function ExtIecCreepageTab({ inputs, result, globalOpts, programOpts, onC
               label: pdLabels[pd] || `PD${pd}`,
             }))}
           />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <NumField
             label="Mains Voltage"
             value={inputs.mainsVoltageVrms}
@@ -1592,15 +1607,15 @@ export function ExtIecCreepageTab({ inputs, result, globalOpts, programOpts, onC
       </GroupBox>
 
       {/* PCB Geometry & Milled Air Slot / Barrier Rib Controls */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <GroupBox title="PCB Isolation Geometry & Milled Slot / Rib" className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-col gap-3">
+        <GroupBox title="PCB Isolation Geometry & Milled Slot / Rib">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <SelectField
               label="Barrier / Slot Type"
               value={inputs.barrierType}
               onChange={(v) => onChange('barrierType', v)}
               options={IEC_BARRIER_TYPES}
-              className="col-span-2"
+              className="col-span-2 sm:col-span-3"
             />
             <NumField
               label="Conductor Gap (Air)"
@@ -1668,8 +1683,8 @@ export function ExtIecCreepageTab({ inputs, result, globalOpts, programOpts, onC
           </div>
         </GroupBox>
 
-        <GroupBox title="Solved Clearance & Creepage Verification" className="xl:col-span-6">
-          <div className="grid grid-cols-2 gap-2">
+        <GroupBox title="Solved Clearance & Creepage Verification">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <ReadoutField
               label="Required Clearance"
               rawText={fmtDist(result.requiredClearanceMm)}
@@ -1828,22 +1843,12 @@ export function ExtStencilSpiTab({ inputs, result, globalOpts, programOpts, onCh
           ))}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
           <SelectField
             label="Aperture Shape"
             value={inputs.apertureShape}
             onChange={(v) => onChange('apertureShape', v)}
             options={APERTURE_SHAPES}
-          />
-          <SelectField
-            label="Stencil Technology"
-            value={inputs.stencilTech}
-            onChange={(v) => onChange('stencilTech', v)}
-            options={Object.entries(STENCIL_TECH_OPTIONS).map(([name, t]) => ({
-              value: name,
-              label: `${name} (AR≥${t.arMin})`,
-            }))}
-            className="sm:col-span-2"
           />
           <SelectField
             label="Solder Powder (J-STD-005)"
@@ -1857,6 +1862,18 @@ export function ExtStencilSpiTab({ inputs, result, globalOpts, programOpts, onCh
               })),
             ]}
           />
+          <SelectField
+            label="Stencil Technology"
+            value={inputs.stencilTech}
+            onChange={(v) => onChange('stencilTech', v)}
+            options={Object.entries(STENCIL_TECH_OPTIONS).map(([name, t]) => ({
+              value: name,
+              label: `${name} (AR≥${t.arMin})`,
+            }))}
+            className="sm:col-span-2"
+          />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <NumField
             label={inputs.apertureShape === 'Circle' ? 'Diameter D' : inputs.apertureShape === 'QFN Window-Pane' ? 'Thermal Pad W' : 'Aperture Width W'}
             value={inputs.apertureWidthMm}
@@ -1933,8 +1950,8 @@ export function ExtStencilSpiTab({ inputs, result, globalOpts, programOpts, onCh
       </GroupBox>
 
       {/* Paste Volume, 3D SPI Readouts + Step Stencil Keepout Panel */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <GroupBox title="Paste Release, 3D SPI & 5-Ball Check" className="xl:col-span-7">
+      <div className="flex flex-col gap-3">
+        <GroupBox title="Paste Release, 3D SPI & 5-Ball Check">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <ReadoutField
               label="Area Ratio (AR)"
@@ -1995,9 +2012,8 @@ export function ExtStencilSpiTab({ inputs, result, globalOpts, programOpts, onCh
         <GroupBox
           title="Step-Down Stencil & Keepout (IPC-7525B)"
           badge={result.stepAnalysis.stepNeeded ? 'STEP NEEDED' : 'FLAT FOIL OK'}
-          className="xl:col-span-5"
         >
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <NumField
               label="Coarse Pad Foil T"
               value={inputs.coarsePadTargetThicknessMm}
