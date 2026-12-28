@@ -5,6 +5,7 @@ dist/
 .DS_Store
 demos/*/build/
 demos/*/*.mp4
+demos/*/audio/
 google_drive/
 __pycache__/
 **/__pycache__/
