@@ -1,6 +1,9 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.6 Interactive 3D Woven E-Glass PBR & 64G PAM4 Eye Reference (Reel #17 — Fiber Weave Effect):** `demos/reel_fiber_weave/SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4`
+  - **Google Drive ID:** `1eBXWRzpAgDB5uJ00VeXU7bjV8uQfilzD` (`SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4`)
+  - **Reference Pipeline:** `demos/reel_fiber_weave/pbr_weave_sim.py` + `demos/reel_fiber_weave/build_reel_fiber_weave.py`
 - **v5.6 Interactive 4-Layer PBR EM Cavity & Return-Via Studio Reference (Reel #16 — Signal Via Return Vias):** `demos/reel_return_vias/SMTInsider_Signal_Via_Return_Vias_9x16.mp4`
   - **Google Drive ID:** `1Rmyf5oRJsj-X0P3QqvBQokSZwtfNML9K` (`SMTInsider_Signal_Via_Return_Vias_9x16.mp4`)
   - **Reference Pipeline:** `demos/reel_return_vias/pbr_via_em_sim.py` + `demos/reel_return_vias/build_reel_return_vias.py`
