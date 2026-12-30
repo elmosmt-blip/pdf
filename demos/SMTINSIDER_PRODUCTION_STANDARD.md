@@ -1,9 +1,9 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
-- **v5.6 Physical Warpage Lift & Zero-Overshoot AAC Reference (Reel #15 — BGA Head-in-Pillow):** `demos/reel_bga_hip/SMTInsider_BGA_Head_in_Pillow_9x16.mp4`
-  - **Google Drive ID:** `1LkQMtFhX91PMElYtheLvLqZYOQ9FeVAj`
-  - **Reference Pipeline:** `demos/reel_bga_hip/build_reel_bga_hip.py`
+- **v5.6 Interactive True-Physics PBR & Zero-Overshoot AAC Reference (Reel #15 v2 — BGA Head-in-Pillow):** `demos/reel_bga_hip/SMTInsider_BGA_Head_in_Pillow_9x16.mp4`
+  - **Google Drive ID:** `15o9yDwWMvZqHgrtN8yDuVlrwUu_IcA6u` (`SMTInsider_BGA_Head_in_Pillow_v2_9x16.mp4`, supersedes v1)
+  - **Reference Pipeline:** `demos/reel_bga_hip/pbr_bga_sim.py` + `demos/reel_bga_hip/build_reel_bga_hip.py`
 - **v5.6 Real-Contour SEM Physics & Eye-Diagram Reference (Reel #14 — Copper Roughness & Skin Effect @ 28 GHz):** `demos/reel_copper_roughness/SMTInsider_Copper_Roughness_HVLP4_9x16.mp4`
   - **Google Drive ID:** `1H9WjVYeLicZlBAdkgv-qwaJsj_-wPjJu`
   - **Reference Pipeline:** `demos/reel_copper_roughness/build_reel_copper_roughness.py`
@@ -47,13 +47,14 @@ Every reel MUST include the full **PRO VFX** optical & kinetic polish while pres
 - **Quarter-Res Multi-Scale Additive Optical Bloom:** Dedicated `270×480` glow buffer blurred at two radii (`7.5` soft halo + `2.2` hot core) and composited additively onto the frame for authentic lens bloom and **horizontal anamorphic lens flares**.
 - **Dynamic Camera Choreography:** Subtle Ken Burns motion + **impact micro-shake**, **punch-zoom**, and **optical chromatic aberration (RGB split ±2–6 px)** at failure climaxes.
 - **Cleanroom Ambient Bokeh & Top Progress Bar:** Subtle floating depth particles in deep studio shadows + sleek `3 px` top cinema progress bar with 5 act ticks and color-coded glowing playhead.
-- **Volumetric Physics & Interactive Scanners:**
-  - **Pixel-aligned phase assets (`< 1.5 px` outer MAD):** edited via `generate_image(images=[base])` and/or surgical Python feathered compositing when exact metallographic/board continuity is required.
-  - **Holographic Laser-Plasma Split-Scanners:** Glowing emerald vertical laser sweep with anamorphic flare, flying plasma sparks, and post-sweep **healing lock-in pulse wave**.
-  - **Live Engineering Telemetry HUD:** Real-time oscilloscopes, `C(V)` curves, thermal/void/inductance meters driven by verified physics (`src/engine/calculators/`) with pulsing `FAIL -> PASS` status rims.
-  - **Physics-Driven Particle & Field Systems:** 2D finite-difference PDE heatmaps, ferroelectric dipole lattices, molten liquid flows, rising outgassing bubbles, branching ESD lightning arcs, tactical lock-on reticles, and metallic specular sheen sweeps.
+- **Volumetric Physics & Genuine Workstation Interactivity (Mandatory since Reel #15 v2):**
+  - **Animated Precision Engineer Cursor & Live Step-by-Step Controls:** Every technical act MUST feature authentic workstation interactivity — an animated precision pointer smoothly gliding to click individual toggles, compress mechanical test fixtures (e.g. spring-loaded ICT pogo pins), drag live inspection/process sliders (`0° -> 55°` 3D AXI tilt, reflow timeline scrubbers, calibrated `500×` optical comparison calipers), and trigger immediate, physically coupled visual responses. NEVER present static slides or flip all recipe rows simultaneously without step-by-step physical causality.
+  - **True Curved Multi-Body 3D PBR Simulation (Zero Cardboard Cutouts):** Thermal warpage, liquid-to-solid metallurgy, surface-tension coalescence, oxidation crusts, and fluid/gas flows MUST be simulated with continuous 3D PBR shading and curved elastic geometry (e.g. `PBRBgaChamber` vectorized ray-shaded multi-ball reflow) — NEVER shift a rigid etched cross-section vertically like a flat cutout or stamp muddy neon glow circles over real lab metallographs.
+  - **Pixel-aligned phase assets (`< 1.5 px` outer MAD):** edited via `generate_image(images=[base])` and/or surgical Python feathered compositing when exact metallographic/board continuity is required, compared via clean calibrated optical caliper handles + `100 µm` microscope scale bars.
+  - **Live Engineering Telemetry HUD:** Real-time Kelvin oscilloscopes, `I(z)` radiographic intensity line-scans, `C(V)` curves, and reflow/warpage/flux meters driven by verified physics (`src/engine/calculators/`) with crisp `FAIL -> PASS` status rims.
+  - **Physics-Driven Particle & Field Systems:** 2D finite-difference PDE heatmaps, ferroelectric dipole lattices, laminar nitrogen chamber streamlines strictly behind solid bodies, rising outgassing bubbles, branching ESD lightning arcs, and tactical lock-on reticles.
 - **Kinetic UI & Captions:** Spring-eased (`ease_out_back`) callouts and RMS-locked pill captions with subtle neon accent glow on highlighted metrics, **glass-sheen diagonal sweep** across the Act 5 Design Rule card, and **golden anamorphic sonar outro** (`SMTINSIDER`).
 
 ## 5. Mandatory Pre-Delivery QA Gate
-1. Visual inspection of 12 `--preview` frames (`read_file`) **including mid-transition dissolve frames** (`t = cut_i`): verify zero missing font glyphs (supported in static `Inter`/`JetBrainsMono`: `° µ × · ± — ² ³`; never use `ε δ ρ π Δ ◀ ▶ → ← ≤ ≥ ◎`), zero bloom overexposure/clipping, zero callout/HUD/subtitle overlaps, 100% board-color continuity, and smooth optical mid-transitions.
+1. Visual inspection of 12–16 `--preview` frames (`read_file`) **including mid-transition dissolve frames and every interactive control state**: verify zero missing font glyphs (supported in static `Inter`/`JetBrainsMono`: `° µ × · ± — ² ³`; never use `Ω ε δ ρ π Δ ◀ ▶ → ← ≤ ≥ ◎` — use `mOhm`/`MOhm` in ASCII), zero bloom overexposure/clipping, zero callout/HUD/subtitle overlaps, 100% board-color continuity, and smooth optical mid-transitions.
 2. Full MP4 decode check (`ffmpeg -i`, `0` errors), EBU R128 loudness check (`-14.0 ± 0.5 LUFS`, `TP ≤ -1.5 dBFS`, always wrap `float32` fractional powers with `np.maximum(0.0, np.sin(...))` to prevent `NaN` audio clicks), voice F0 verification (`~101–116 Hz`), and 12-frame decoded MP4 contact-sheet review (including all 4 mid-transition dissolves) via `read_file` before Google Drive upload & `present_file` delivery.
