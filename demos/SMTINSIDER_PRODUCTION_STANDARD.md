@@ -1,6 +1,10 @@
-# SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
+# SMTInsider — Approved Production Standard (Cinema-Interactive v5.7 ULTRA-SMOOTH PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.7 ULTRA-SMOOTH (Zero Hard Cuts Anywhere) 2000x/5000x Polarized Metallography, SEM & Pixel-Locked Cross-Section Reference (Reel #21 — Ultra-HDI mSAP vs Subtractive Etching):** `demos/reel_uhdi_msap/SMTInsider_UHDI_mSAP_vs_Subtractive_9x16.mp4`
+  - **Google Drive ID:** `1rnLCgo6v1PIvRFaDp43sqAsBNDVAVCzp` (`SMTInsider_UHDI_mSAP_vs_Subtractive_9x16.mp4`)
+  - **Reference Pipeline:** `demos/reel_uhdi_msap/build_reel_uhdi_msap.py`
+  - **v5.7 Transition Upgrade:** Smooth optical fade-in (`0.70 s`), `0.96 s` counter-dolly dual-scene optical focus-rack on all act & sub-act boundaries, `0.84 s` optical focus-rack across multi-specimen labs, smooth dip-fade header/caption switches (zero overlapping double-exposed text), and smooth `1.20 s` optical focus-rack cross-dissolve from Act 5 Hero PCB into the Golden Anamorphic Sonar Outro.
 - **v5.6 100% Photorealistic Cleanroom Macro, 500x/800x SEM, 2D X-Ray & Pixel-Locked 200x 3D SPI Reference (Reel #20 — SMT Stencil Area Ratio & 3D SPI):** `demos/reel_stencil_spi/SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4`
   - **Google Drive ID:** `1dOesZtSGSww41YvAJbgI6FZVu6Hvay-E` (`SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4`)
   - **Reference Pipeline:** `demos/reel_stencil_spi/build_reel_stencil_spi.py`
