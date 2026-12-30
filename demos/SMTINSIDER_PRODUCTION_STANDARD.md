@@ -1,6 +1,9 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.6 100% Photorealistic 1000x IPC-TM-650 Metallography & TMA Studio Reference (Reel #19 — PCB Z-Axis CTE, Tg & Via Barrel Cracking):** `demos/reel_z_cte_tg/SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4`
+  - **Google Drive ID:** `1UJUC6Y23N9RvxGxHC7QKi2wFoTEEDEif` (`SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4`)
+  - **Reference Pipeline:** `demos/reel_z_cte_tg/build_reel_z_cte_tg.py`
 - **v5.6 100% Photorealistic Macro & 2000x Metallography Reference (Reel #18 v2 — Flex & Rigid-Flex Fatigue):** `demos/reel_flex_rigidflex/SMTInsider_Flex_RigidFlex_Fatigue_9x16.mp4`
   - **Google Drive ID:** `1Byh3i9sXX4-sAbN9wObXNutEtULxPTEx` (`SMTInsider_Flex_RigidFlex_Fatigue_9x16.mp4`, supersedes v1)
   - **Reference Pipeline:** `demos/reel_flex_rigidflex/build_reel_flex_rigidflex.py`
