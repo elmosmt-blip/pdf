@@ -1,6 +1,9 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.6 Physical Warpage Lift & Zero-Overshoot AAC Reference (Reel #15 — BGA Head-in-Pillow):** `demos/reel_bga_hip/SMTInsider_BGA_Head_in_Pillow_9x16.mp4`
+  - **Google Drive ID:** `1LkQMtFhX91PMElYtheLvLqZYOQ9FeVAj`
+  - **Reference Pipeline:** `demos/reel_bga_hip/build_reel_bga_hip.py`
 - **v5.6 Real-Contour SEM Physics & Eye-Diagram Reference (Reel #14 — Copper Roughness & Skin Effect @ 28 GHz):** `demos/reel_copper_roughness/SMTInsider_Copper_Roughness_HVLP4_9x16.mp4`
   - **Google Drive ID:** `1H9WjVYeLicZlBAdkgv-qwaJsj_-wPjJu`
   - **Reference Pipeline:** `demos/reel_copper_roughness/build_reel_copper_roughness.py`
@@ -21,7 +24,7 @@
 
 ## 1. Narrator Voice & Cinema Sound Design Standard
 - **Voice ID:** `voice-00` (calm, authoritative deep baritone, median F0 `~101–116 Hz`, natural `1.00×` pacing — never pitch-shift or substitute a higher-pitched voice).
-- **Audio Chain:** `48 kHz` stereo `AAC-LC 192 kb/s`, 2-pass `loudnorm` + final `alimiter=limit=0.79:attack=0.5:release=50:level=disabled` -> EBU R128 loudness **`I = -14.0 ± 0.5 LUFS`**, **`True Peak ≤ -1.5 dBFS`** (verified zero post-AAC true-peak overshoot).
+- **Audio Chain:** `48 kHz` stereo `AAC-LC 192 kb/s` (`-c:a aac -aac_coder twoloop -aac_pns 0 -aac_is 0 -aac_tns 0` to eliminate native ffmpeg AAC MDCT PNS/IS true-peak blowups), 2-pass `loudnorm` + final `alimiter=limit=0.79:attack=0.5:release=50:level=disabled` -> EBU R128 loudness **`I = -14.0 ± 0.5 LUFS`**, **`True Peak ≤ -1.5 dBFS`** (verified zero post-AAC true-peak overshoot).
 - **Cinema Sound Design:** Sidechain-ducked dark-studio harmonic bed (`-5 dB` under speech) + layered cinema SFX locked to every physical and optical beat:
   - Smooth filtered noise **optical whooshes** synchronized to every `0.84 s` dual-scene transition
   - Deep **sub-bass impacts (`36–120 Hz`)** on physical failure/lock-in beats
