@@ -1,9 +1,9 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
-- **v5.6 Interactive 3D Curved Elastic Beam & Coffin-Manson S-N Reference (Reel #18 — Flex & Rigid-Flex Fatigue):** `demos/reel_flex_rigidflex/SMTInsider_Flex_RigidFlex_Fatigue_9x16.mp4`
-  - **Google Drive ID:** `12kUDJ-gT1u8k9wYdYBxAc0LK9V7VuYfZ` (`SMTInsider_Flex_RigidFlex_Fatigue_9x16.mp4`)
-  - **Reference Pipeline:** `demos/reel_flex_rigidflex/pbr_flex_sim.py` + `demos/reel_flex_rigidflex/build_reel_flex_rigidflex.py`
+- **v5.6 100% Photorealistic Macro & 2000x Metallography Reference (Reel #18 v2 — Flex & Rigid-Flex Fatigue):** `demos/reel_flex_rigidflex/SMTInsider_Flex_RigidFlex_Fatigue_9x16.mp4`
+  - **Google Drive ID:** `1Byh3i9sXX4-sAbN9wObXNutEtULxPTEx` (`SMTInsider_Flex_RigidFlex_Fatigue_9x16.mp4`, supersedes v1)
+  - **Reference Pipeline:** `demos/reel_flex_rigidflex/build_reel_flex_rigidflex.py`
 - **v5.6 Interactive 3D Woven E-Glass PBR & 64G PAM4 Eye Reference (Reel #17 — Fiber Weave Effect):** `demos/reel_fiber_weave/SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4`
   - **Google Drive ID:** `1eBXWRzpAgDB5uJ00VeXU7bjV8uQfilzD` (`SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4`)
   - **Reference Pipeline:** `demos/reel_fiber_weave/pbr_weave_sim.py` + `demos/reel_fiber_weave/build_reel_fiber_weave.py`
