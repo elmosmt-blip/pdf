@@ -1,6 +1,9 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.6 Interactive 4-Layer PBR EM Cavity & Return-Via Studio Reference (Reel #16 — Signal Via Return Vias):** `demos/reel_return_vias/SMTInsider_Signal_Via_Return_Vias_9x16.mp4`
+  - **Google Drive ID:** `1Rmyf5oRJsj-X0P3QqvBQokSZwtfNML9K` (`SMTInsider_Signal_Via_Return_Vias_9x16.mp4`)
+  - **Reference Pipeline:** `demos/reel_return_vias/pbr_via_em_sim.py` + `demos/reel_return_vias/build_reel_return_vias.py`
 - **v5.6 Interactive True-Physics PBR & Zero-Overshoot AAC Reference (Reel #15 v2 — BGA Head-in-Pillow):** `demos/reel_bga_hip/SMTInsider_BGA_Head_in_Pillow_9x16.mp4`
   - **Google Drive ID:** `15o9yDwWMvZqHgrtN8yDuVlrwUu_IcA6u` (`SMTInsider_BGA_Head_in_Pillow_v2_9x16.mp4`, supersedes v1)
   - **Reference Pipeline:** `demos/reel_bga_hip/pbr_bga_sim.py` + `demos/reel_bga_hip/build_reel_bga_hip.py`
