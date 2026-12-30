@@ -1,13 +1,26 @@
 #!/usr/bin/env python3
 """
-SMTInsider Reel #21 — Subtractive Etching vs mSAP Ultra-HDI (72 deg Trapezoids, 28 GHz Loss & BGA Escape)
-===========================================================================================================
-100% Photorealistic Cleanroom Macro, 2000x Polarized Metallography, 5000x SEM & Pixel-Locked Cross-Sections
-ZERO Cartoon! Cinema-Interactive v5.7 ULTRA-SMOOTH PRO VFX Master (1080x1920 @ 30fps, 265.00s):
-  - Verified directly against src/engine/calculators/ext_uhdi_msap.js (IPC-2226A, IPC-6012F Class 3).
-  - ZERO HARD CUTS ANYWHERE: smooth optical fade-in, 0.96s dual-scene counter-dolly optical focus-rack
-    transitions across all acts & sub-acts, 0.84s focus-rack across Act 3 specimens, smooth 0.36s caption
-    crossfades, and smooth 1.20s optical focus-rack cross-dissolve into the Golden Anamorphic Sonar Outro!
+SMTInsider Reel #21 v2 — Ultra-HDI mSAP vs Subtractive Etching (Cinema-Interactive v5.7 ULTRA-SMOOTH PRO VFX)
+==============================================================================================================
+COMPLETELY REBUILT WITH REAL-TIME INTERACTIVE PBR PHYSICS, LIVE ELECTROMAGNETIC VFX & ZERO HARD CUTS:
+  - Verified physics: src/engine/calculators/ext_uhdi_msap.js (IPC-2226A / IPC-6012F Class 3)
+  - Act 1: Live 16 GHz BGA differential pulses + interactive [CAD IDEAL -> REAL SUBTRACTIVE FAB] toggle +
+           crimson Z0 reflection shockwave + live Eye-Diagram collapse & TDR/S21 audit!
+  - Act 2: LIVE PBR ACID-ETCHING CHAMBER (FeCl3 spray nozzles physically dissolving copper downward &
+           laterally under blue photoresist!) wired live to BOTH [ETCH TIME] & [TRACE WIDTH 50->25 um]
+           sliders -> smooth 0.96s optical focus-rack into 500x AOI open-circuit arc + 2.4x optical loupe!
+  - Act 3: 3 real micrographs ALIVE with dedicated physics VFX (1: pulsing E-field + -39% missing copper
+           CAD ghost; 2: live 16 GHz skin-effect current zig-zagging along 1.10 um SEM teeth with red I^2R
+           sparks; 3: live pulsed 355 nm UV-laser refracting off coarse 2116 glass fibers with sparks!).
+  - Act 4: 3 dedicated interactive mSAP simulators with smooth 0.80s focus-rack switching:
+           Step 1: Live 4-Stage mSAP Electroplating Sim (2um Seed -> 88 deg Mold -> Cu2+ Ion Growth ->
+                   Flash Etch -> Emerald Laser Reveal of pixel-locked 2000x metallograph)!
+           Step 2: Live Dual-Track 16 GHz Skin-Effect Signal Race (Subtractive teeth vs Smooth mSAP) +
+                   live 1-40 GHz Insertion Loss Sweep (3.18 -> 2.15 dB/in, +4.14 dB saved)!
+           Step 3: Live Interactive 0.40 mm BGA Escape Routing Simulator (1-track DRC short -> 3 mSAP -> 5 SAP)!
+           Sub-act 4B: Full-bleed pixel-locked 2000x Split-Caliper + live 2.0x circular optical loupe!
+  - Act 5: Glowing Hero mSAP AI PCB + animated 4-rule IPC-2226A glass checklist -> silky 1.20s cross-dissolve
+           into Golden Anamorphic Sonar Outro!
 """
 
 import argparse
@@ -17,6 +30,7 @@ import multiprocessing as mp
 import os
 import re
 import subprocess
+import sys
 import time
 import wave
 from pathlib import Path
@@ -25,10 +39,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 BASE_DIR = Path("/home/user/pdf/demos/reel_uhdi_msap")
+sys.path.insert(0, str(BASE_DIR))
+import uhdi_vfx_sim as vfx
+
 SCENE_DIR = BASE_DIR / "scenes"
 AUDIO_DIR = BASE_DIR / "audio"
 BUILD_DIR = BASE_DIR / "build"
-OUT_MP4 = BASE_DIR / "SMTInsider_UHDI_mSAP_vs_Subtractive_9x16.mp4"
+OUT_MP4   = BASE_DIR / "SMTInsider_UHDI_mSAP_vs_Subtractive_9x16.mp4"
 FFMPEG_BIN = "/tmp/c2v-bin/ffmpeg"
 
 W, H = 1080, 1920
@@ -36,7 +53,7 @@ FPS = 30
 TOTAL_DUR = 265.00
 TOTAL_FRAMES = int(round(TOTAL_DUR * FPS))  # 7,950 frames
 
-# Exact 5-Act Timeline locked to voice-00 stems (31.94, 55.79, 62.36, 81.25, 25.04s)
+# Exact 5-Act Timeline synced to voice-00 stems (31.94, 55.79, 62.36, 81.25, 25.04s)
 T_A1_END = 32.80
 T_A2_END = 89.60
 T_A3_END = 153.00
@@ -58,8 +75,8 @@ MONO_B = "/tmp/ttf/JetBrainsMono-Bold.ttf"
 MONO_M = "/tmp/ttf/JetBrainsMono-Medium.ttf"
 
 BG_DARK  = (6, 9, 14)
-GLASS_BG = (10, 14, 22, 198)
-GLASS_BD = (78, 102, 138, 155)
+GLASS_BG = (10, 14, 22, 202)
+GLASS_BD = (78, 102, 138, 160)
 WHITE    = (244, 248, 255)
 SLATE    = (170, 186, 208)
 DIM      = (112, 128, 152)
@@ -116,23 +133,33 @@ def draw_glass(base: Image.Image, box, fill=GLASS_BG, outline=GLASS_BD, radius: 
     if bw <= 4 or bh <= 4:
         return base
     out = base.copy()
-    # 2x-downsampled radius-4 Gaussian blur is mathematically equivalent to full-res radius-8 and ~4x faster!
     sub = base.crop((x0c, y0c, x1c, y1c)).resize((max(4, bw // 2), max(4, bh // 2)), Image.Resampling.BILINEAR)
     sub = sub.filter(ImageFilter.GaussianBlur(radius=4)).resize((bw, bh), Image.Resampling.BILINEAR).convert("RGBA")
     ov = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
     d.rounded_rectangle((0, 0, bw - 1, bh - 1), radius=radius, fill=fill, outline=outline, width=width)
-    d.line((radius, 1, bw - radius, 1), fill=(255, 255, 255, 58), width=1)
+    d.line((radius, 1, bw - radius, 1), fill=(255, 255, 255, 62), width=1)
     if 0.0 <= sheen_u <= 1.0:
         sx = int(lerp(-220, bw + 220, sheen_u))
         poly = [(sx, 0), (sx + 105, 0), (sx - 85, bh), (sx - 190, bh)]
         sh = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).polygon(poly, fill=(255, 240, 200, 32))
+        ImageDraw.Draw(sh).polygon(poly, fill=(255, 240, 200, 34))
         ov = Image.alpha_composite(ov, sh)
     comp = Image.alpha_composite(sub, ov).convert("RGB")
     mask = Image.new("L", (bw, bh), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, bw - 1, bh - 1), radius=radius, fill=255)
     out.paste(comp, (x0c, y0c), mask)
+    return out
+
+
+def paste_rounded_panel(base: Image.Image, panel: Image.Image, box, outline=GLASS_BD, radius: int = 18, width: int = 2) -> Image.Image:
+    x0, y0, x1, y1 = [int(v) for v in box]
+    bw, bh = x1 - x0, y1 - y0
+    out = base.copy()
+    mask = Image.new("L", (bw, bh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, bw - 1, bh - 1), radius=radius, fill=255)
+    out.paste(panel, (x0, y0), mask)
+    ImageDraw.Draw(out).rounded_rectangle((x0, y0, x1 - 1, y1 - 1), radius=radius, outline=outline, width=width)
     return out
 
 
@@ -154,28 +181,17 @@ def draw_center_text(draw: ImageDraw.ImageDraw, cx: int, y: int, text: str, font
 def draw_cursor(draw: ImageDraw.ImageDraw, x: float, y: float, click_pulse: float = 0.0):
     ix, iy = int(round(x)), int(round(y))
     if click_pulse > 0.02:
-        r = int(12 + 34 * (1.0 - click_pulse))
-        draw.ellipse((ix - r, iy - r, ix + r, iy + r), outline=CYAN, width=3)
-    pts = [(ix, iy), (ix, iy + 34), (ix + 9, iy + 25), (ix + 16, iy + 39),
-           (ix + 23, iy + 35), (ix + 16, iy + 22), (ix + 27, iy + 22)]
+        r = int(12 + 38 * (1.0 - click_pulse))
+        draw.ellipse((ix - r, iy - r, ix + r, iy + r), outline=CYAN, width=4)
+    pts = [(ix, iy), (ix, iy + 36), (ix + 10, iy + 27), (ix + 17, iy + 41),
+           (ix + 25, iy + 37), (ix + 18, iy + 23), (ix + 29, iy + 23)]
     draw.polygon(pts, fill=WHITE, outline=(10, 14, 22))
-
-
-def draw_optical_reticle(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int, col=RED, pulse: float = 1.0):
-    rr = int(r * (0.95 + 0.07 * pulse))
-    draw.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=col, width=2)
-    t_len = 14
-    draw.line((cx - rr - t_len, cy, cx - rr + 6, cy), fill=col, width=2)
-    draw.line((cx + rr - 6, cy, cx + rr + t_len, cy), fill=col, width=2)
-    draw.line((cx, cy - rr - t_len, cx, cy - rr + 6), fill=col, width=2)
-    draw.line((cx, cy + rr - 6, cx, cy + rr + t_len), fill=col, width=2)
 
 
 # ==============================================================================
 # VERIFIED UHDI / mSAP PHYSICS ENGINE (src/engine/calculators/ext_uhdi_msap.js)
 # ==============================================================================
 def calc_etch_metrics(w_nom_um: float, cu_um: float = 15.0, sidewall_deg: float = 72.0):
-    """Exact trapezoidal undercut & crown loss from ext_uhdi_msap.js."""
     inset_um = 0.0 if sidewall_deg >= 89.8 else cu_um / math.tan(math.radians(sidewall_deg))
     w_top_um = max(2.0, w_nom_um - 2.0 * inset_um)
     crown_loss_pct = clamp((1.0 - w_top_um / max(1.0, w_nom_um)) * 100.0, 0.0, 95.0)
@@ -184,47 +200,14 @@ def calc_etch_metrics(w_nom_um: float, cu_um: float = 15.0, sidewall_deg: float 
 
 
 def calc_hf_loss_db_in(freq_ghz: float, rq_um: float, w_um: float = 25.0, cu_um: float = 15.0, df: float = 0.0045, dk: float = 3.65):
-    """Exact skin-depth + Hammerstad-Bekkedahl roughness + dielectric loss (dB/in) calibrated to ext_uhdi_msap.js."""
-    rho = 1.724e-8 * (1.0 + 0.00393 * 22.0)  # 42C operating
+    rho = 1.724e-8 * (1.0 + 0.00393 * 22.0)
     f_hz = max(1e8, freq_ghz * 1e9)
     mu0 = 4.0 * math.pi * 1e-7
     delta_um = math.sqrt(rho / (math.pi * f_hz * mu0)) * 1e6
     k_rough = 1.0 + (2.0 / math.pi) * math.atan(1.4 * (rq_um / max(1e-4, delta_um)) ** 2)
-    # Exact match to ext_uhdi_msap.js @ 16 GHz (Sub Rq=1.10/df=0.0050 -> 3.18 dB/in; mSAP Rq=0.28/df=0.0037 -> 2.15 dB/in)
     alpha_cond = 0.305 * math.sqrt(freq_ghz) * k_rough * (25.0 / max(10.0, w_um)) ** 0.35
     alpha_diel = 0.0258 * freq_ghz * math.sqrt(dk) * (df / 0.0045)
     return alpha_cond + alpha_diel, k_rough, delta_um
-
-
-def add_undercut_glow(im: Image.Image, w_um: float, t: float) -> Image.Image:
-    """Translucent scientific optical stress glow strictly along the 72 deg eroded sidewalls when w_um < 42 um."""
-    risk = smoothstep(46.0, 25.0, w_um)
-    if risk <= 0.02:
-        return im
-    arr = np.asarray(im, dtype=np.float32)
-    yy, xx = _G["yy"], _G["xx"]
-    # Three trapezoidal traces sit across y=770..1110 centered near x=180, 540, 895 on uhdi_s2_trapezoid_cross_sec.png
-    band_y = np.clip((yy - 760.0) / 35.0, 0.0, 1.0) * np.clip((1120.0 - yy) / 35.0, 0.0, 1.0)
-    walls = np.zeros_like(xx)
-    for cx in (175.0, 535.0, 895.0):
-        # Sloped edges near cx +/- 95..135 px
-        walls += np.exp(-((np.abs(xx - cx) - 108.0) / 26.0) ** 2)
-    pulse = 0.72 + 0.28 * math.sin(t * 6.5)
-    a = np.clip(walls, 0.0, 1.0) * band_y * 0.42 * risk * pulse
-    arr[:, :, 0] += 255.0 * a
-    arr[:, :, 1] += 66.0 * a
-    arr[:, :, 2] += 78.0 * a
-    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-
-
-def add_aoi_laser_scanline(im: Image.Image, scan_y: float, col=RED) -> Image.Image:
-    arr = np.asarray(im, dtype=np.float32)
-    yy = _G["yy"]
-    band = np.exp(-((yy - scan_y) / 9.0) ** 2)[:, :, None]
-    halo = np.exp(-((yy - scan_y) / 40.0) ** 2)[:, :, None]
-    c = np.array(col, dtype=np.float32)[None, None, :]
-    arr += c * (0.85 * band + 0.20 * halo)
-    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
 
 
 # ==============================================================================
@@ -235,22 +218,16 @@ def _scale_center(im: Image.Image, z: float) -> Image.Image:
         return im
     cw = max(200, min(W, int(round(W / z))))
     ch = max(200, min(H, int(round(H / z))))
-    x0 = (W - cw) // 2
-    y0 = (H - ch) // 2
+    x0, y0 = (W - cw) // 2, (H - ch) // 2
     return im.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.Resampling.BILINEAR)
 
 
 def blend_optical_pair(im_a: Image.Image, im_b: Image.Image, u: float, dolly: float = 0.032) -> Image.Image:
-    """
-    Ultra-smooth dual-scene optical focus-rack + subtle counter-dolly zoom + cinema bloom bridge.
-    Guarantees zero hard cuts and smooth visual flow across every transition!
-    """
     u_c = clamp(u, 0.0, 1.0)
     u_s = smootherstep(u_c)
     bell = math.sin(math.pi * u_c)
     sig = 6.8 * (bell ** 1.30)
 
-    # Subtle optical counter-dolly choreography (outgoing eases forward +3.2%, incoming eases down +3.2% -> 0%)
     aw = _scale_center(im_a, 1.0 + dolly * u_s)
     bw = _scale_center(im_b, 1.0 + dolly * (1.0 - u_s))
     if sig > 0.35:
@@ -264,12 +241,11 @@ def blend_optical_pair(im_a: Image.Image, im_b: Image.Image, u: float, dolly: fl
     return Image.fromarray(np.clip(mix, 0, 255).astype(np.uint8))
 
 
-def apply_cinema_pro_vfx(im: Image.Image, t: float, shake_amp: float = 0.0, ca_px: float = 0.0, bloom_str: float = 0.20) -> Image.Image:
-    # Compute specular bloom highlight directly at 1/4 resolution (~16x fewer pixels than full-res luma mask!)
+def apply_cinema_pro_vfx(im: Image.Image, t: float, shake_amp: float = 0.0, ca_px: float = 0.0, bloom_str: float = 0.22) -> Image.Image:
     if bloom_str > 0.01:
         q_arr = np.asarray(im.resize((W // 4, H // 4), Image.Resampling.BILINEAR), dtype=np.float32)
         lum = 0.299 * q_arr[:, :, 0] + 0.587 * q_arr[:, :, 1] + 0.114 * q_arr[:, :, 2]
-        hi_im = Image.fromarray(np.clip(np.clip((lum - 172.0) / 84.0, 0.0, 1.0)[:, :, None] * q_arr, 0, 255).astype(np.uint8))
+        hi_im = Image.fromarray(np.clip(np.clip((lum - 168.0) / 88.0, 0.0, 1.0)[:, :, None] * q_arr, 0, 255).astype(np.uint8))
         b_soft = np.asarray(hi_im.filter(ImageFilter.GaussianBlur(radius=6.0)).resize((W, H), Image.Resampling.BILINEAR), dtype=np.float32)
         b_hot  = np.asarray(hi_im.filter(ImageFilter.GaussianBlur(radius=2.0)).resize((W, H), Image.Resampling.BILINEAR), dtype=np.float32)
     else:
@@ -308,14 +284,13 @@ def _draw_chrome_layer(base_im: Image.Image, t: float, act_tag: str, title: str,
     d.text((52, 34), "SMTINSIDER", font=F(FONT_B, 25), fill=GOLD)
     d.text((216, 38), "· IPC-2226A ULTRA-HDI LAB", font=F(MONO_M, 19), fill=SLATE)
 
-    im = draw_glass(im, (40, 1702, W - 40, 1854), fill=(8, 12, 20, 208), outline=(72, 96, 130, 155), radius=16, width=1)
+    im = draw_glass(im, (40, 1702, W - 40, 1854), fill=(8, 12, 20, 210), outline=(72, 96, 130, 160), radius=16, width=1)
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((40, 1702, 48, 1854), radius=3, fill=accent)
 
     if text_alpha <= 0.01:
         return im
 
-    # Draw variable act title / subtitle / caption text onto an overlay so it can smoothly dip-fade (ZERO double-exposed overlap!)
     txt_im = im.copy()
     dt = ImageDraw.Draw(txt_im)
     draw_pill(dt, 52, 76, act_tag, bg=accent, fg=(8, 12, 18), font=F(MONO_B, 19), pad_x=14, pad_y=5)
@@ -337,12 +312,10 @@ def _draw_chrome_layer(base_im: Image.Image, t: float, act_tag: str, title: str,
         draw_center_text(dt, W // 2, 1774, cap2, fit_font(cap2, FONT_M, 25), SLATE)
     else:
         draw_center_text(dt, W // 2, 1756, cap1, fit_font(cap1, FONT_B, 32), WHITE)
-
     return txt_im if text_alpha >= 0.999 else Image.blend(im, txt_im, clamp(text_alpha))
 
 
 def composite_global_chrome_smooth(im: Image.Image, t: float) -> Image.Image:
-    """Smooth dip-fade chrome across Act & caption changes (ZERO double-exposed overlapping text!) + smooth Outro fade-out."""
     tl5 = t - T_A4_END
     if tl5 >= 25.40:
         return im
@@ -352,11 +325,10 @@ def composite_global_chrome_smooth(im: Image.Image, t: float) -> Image.Image:
     elif tl5 > 24.40:
         alpha = 1.0 - smootherstep((tl5 - 24.40) / 1.00)
 
-    # Smooth dip-fade on all Act boundaries & internal caption change timestamps (fade out -> clean glass -> fade in!)
     text_alpha = 1.0
-    cap_switches = ACT_CUTS + [11.5, 22.0, T_A1_END + 18.0, T_A1_END + 38.4,
-                               T_A2_END + 20.9, T_A2_END + 41.9,
-                               T_A3_END + 25.9, T_A3_END + 47.4, T_A3_END + 64.0]
+    cap_switches = ACT_CUTS + [11.5, 22.0, T_A1_END + 25.0, T_A1_END + 41.9,
+                               T_A2_END + 20.5, T_A2_END + 43.5,
+                               T_A3_END + 26.0, T_A3_END + 44.5, T_A3_END + 60.0]
     for sw in cap_switches:
         dist = abs(t - sw)
         hw = 0.34 if sw in ACT_CUTS else 0.18
@@ -368,120 +340,156 @@ def composite_global_chrome_smooth(im: Image.Image, t: float) -> Image.Image:
 
 
 # ==============================================================================
-# ACT 1 WORLD: AI BGA MACRO + LIVE TDR IMPEDANCE & 16 GHz S21 MONITOR
+# ACT 1 WORLD: LIVE 16 GHz SIGNAL PULSES + INTERACTIVE CAD vs REAL FAB TOGGLE!
 # ==============================================================================
 def render_world_act1(t: float) -> Image.Image:
     u_a = clamp(t / T_A1_END)
-    im = fit_cover_fast(_G["s1"], zoom=1.02 + 0.09 * u_a, dx=-18.0 * u_a, dy=20.0 * u_a)
+    fail_mode = (t >= 11.8)
+    im = fit_cover_fast(_G["s1"], zoom=1.02 + 0.08 * u_a, dx=-14.0 * u_a, dy=16.0 * u_a)
+    im = vfx.apply_act1_bga_signal_vfx(im, t, fail_mode=fail_mode)
 
-    alarm = (t >= 14.5)
-    d_bg = ImageDraw.Draw(im)
-    if t > 10.0:
-        draw_optical_reticle(d_bg, 540, 860, 96, col=RED if alarm else CYAN, pulse=math.sin(t * 6.5))
-
-    im = draw_glass(im, (40, 1150, W - 40, 1618), fill=GLASS_BG, outline=(255, 76, 94, 185) if alarm else GLASS_BD, radius=18, width=1)
+    # Top Interactive Mode Toggle Bar (Cursor visibly clicks CAD IDEAL -> REAL SUBTRACTIVE FAB @ t=11.8s!)
+    im = draw_glass(im, (40, 260, W - 40, 356), fill=GLASS_BG, outline=(255, 76, 94, 195) if fail_mode else (46, 234, 156, 185), radius=16, width=1)
     d = ImageDraw.Draw(im)
-    d.text((68, 1170), "LIVE VNA / TDR CHANNEL AUDIT (0.40 mm AI BGA · 25 um L/S)", font=F(MONO_B, 18), fill=RED if alarm else CYAN)
-    draw_pill(d, 762, 1164, "ETCH DRIFT FAIL!" if alarm else "TDR PROBING", bg=RED if alarm else GOLD, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=5)
+    # Left button: CAD IDEAL (25 um) | Right button: REAL SUBTRACTIVE FAB
+    d.rounded_rectangle((62, 276, 520, 340), radius=11,
+                        fill=(14, 42, 32) if not fail_mode else (14, 19, 28),
+                        outline=GREEN if not fail_mode else (44, 58, 78), width=2 if not fail_mode else 1)
+    draw_center_text(d, 291, 295, "CAD SIMULATION (IDEAL 25 um)", F(MONO_B, 19), GREEN if not fail_mode else SLATE)
 
-    # Left: Live TDR Impedance Z0(t) trace (Sub +/-10% drift vs CAD 50 Ohm target!)
-    gx0, gy0, gx1, gy1 = 68, 1218, 524, 1468
-    d.rounded_rectangle((gx0, gy0, gx1, gy1), radius=10, fill=(6, 10, 16), outline=(38, 54, 76), width=1)
-    d.text((gx0 + 12, gy0 + 8), "TDR Z0 PROFILE (50 Ohm TARGET)", font=F(MONO_M, 14), fill=CYAN)
+    d.rounded_rectangle((560, 276, W - 62, 340), radius=11,
+                        fill=(52, 16, 22) if fail_mode else (14, 19, 28),
+                        outline=RED if fail_mode else (44, 58, 78), width=2 if fail_mode else 1)
+    draw_center_text(d, 789, 295, "REAL SUBTRACTIVE FAB (FAIL!)", F(MONO_B, 19), RED if fail_mode else SLATE)
 
-    y_50 = int(lerp(gy1 - 18, gy0 + 36, 0.45))
-    d.rectangle((gx0 + 8, y_50 - 20, gx1 - 8, y_50 + 20), fill=(12, 34, 26))
-    d.line((gx0 + 8, y_50, gx1 - 8, y_50), fill=GREEN, width=2)
-    d.text((gx1 - 115, y_50 - 18), "50 Ohm +/-5%", font=F(MONO_B, 13), fill=GREEN)
+    # Bottom Live Eye-Diagram + TDR & S21 Telemetry Console (y=1185..1655)
+    im = draw_glass(im, (40, 1185, W - 40, 1655), fill=GLASS_BG, outline=(255, 76, 94, 190) if fail_mode else GLASS_BD, radius=18, width=1)
+    d = ImageDraw.Draw(im)
+    d.text((68, 1205), "LIVE 16 GHz SIGNAL INTEGRITY & EYE-DIAGRAM MONITOR", font=F(MONO_B, 18), fill=RED if fail_mode else CYAN)
+    draw_pill(d, 756, 1199, "EYE CLOSED: FAIL!" if fail_mode else "IDEAL EYE: OPEN", bg=RED if fail_mode else GREEN, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=5)
 
-    cur_f = clamp(t / 24.0, 0.05, 1.0)
-    tdr_pts = []
-    for k in range(110):
-        f = (k / 109.0) * cur_f
-        px = int(lerp(gx0 + 12, gx1 - 12, f))
-        # Launches clean @ 50 Ohm -> enters over-etched 25um BGA escape -> spikes up +10% & wild reflections!
-        if f < 0.25:
-            z_off = 0.0
-        elif f < 0.78:
-            z_off = 32.0 + 14.0 * math.sin(f * 36.0) + 8.0 * math.cos(f * 61.0)
+    # Left: Live Animated 16 GHz Eye Diagram (Open Green Eye -> Crushed Red Closed Eye @ t=11.8s!)
+    ex0, ey0, ex1, ey1 = 68, 1252, 520, 1510
+    d.rounded_rectangle((ex0, ey0, ex1, ey1), radius=12, fill=(5, 9, 15), outline=(42, 58, 82), width=1)
+    d.text((ex0 + 12, ey0 + 8), "16 GHz RECEIVER EYE (4 in LINK)", font=F(MONO_M, 14), fill=CYAN)
+
+    u_close = smoothstep(11.6, 13.4, t)
+    eye_h = lerp(82.0, 16.0, u_close)
+    jitter = lerp(5.0, 32.0, u_close)
+    ymid = (ey0 + ey1) // 2 + 12
+    for tr in range(10):
+        ph = tr * 0.62 + t * 2.4
+        pts_u, pts_d = [], []
+        for k in range(56):
+            u = k / 55.0
+            px = int(lerp(ex0 + 16, ex1 - 16, u))
+            jit = jitter * 0.35 * math.sin(ph + k * 0.4)
+            env = math.sin(math.pi * u)
+            env = max(0.0, env) ** 0.7
+            # Upper & lower NRZ/PAM transitions forming unmistakable eye diamond!
+            yu = ymid - eye_h * env + jit
+            yd = ymid + eye_h * env - jit
+            pts_u.append((px, int(clamp(yu, ey0 + 32, ey1 - 16))))
+            pts_d.append((px, int(clamp(yd, ey0 + 32, ey1 - 16))))
+        col = (int(lerp(46, 255, u_close)), int(lerp(234, 72, u_close)), int(lerp(156, 86, u_close)))
+        d.line(pts_u, fill=col, width=2)
+        d.line(pts_d, fill=col, width=2)
+    # Eye mask diamond in center
+    dm_col = RED if fail_mode else GOLD
+    d.polygon([(294 - 52, ymid), (294, ymid - 32), (294 + 52, ymid), (294, ymid + 32)], outline=dm_col, width=2)
+    draw_center_text(d, 294, ey1 - 30, "MASK HIT! (-4.1 dB LOSS)" if fail_mode else "OPEN EYE (+110 mV MARGIN)", F(MONO_B, 14), dm_col)
+
+    # Right: Live TDR Z0 Impedance Profile + S21 Bar
+    tx0, ty0, tx1, ty1 = 544, 1252, W - 68, 1510
+    d.rounded_rectangle((tx0, ty0, tx1, ty1), radius=12, fill=(5, 9, 15), outline=(42, 58, 82), width=1)
+    d.text((tx0 + 12, ty0 + 8), "TDR Z0 PROFILE & S21 LOSS", font=F(MONO_M, 14), fill=CYAN)
+
+    y50 = ty0 + 108
+    d.rectangle((tx0 + 10, y50 - 16, tx1 - 10, y50 + 16), fill=(12, 34, 26))
+    d.line((tx0 + 10, y50, tx1 - 10, y50), fill=GREEN, width=2)
+    pts_z = []
+    for k in range(64):
+        u = k / 63.0
+        px = int(lerp(tx0 + 14, tx1 - 14, u))
+        if not fail_mode:
+            dz = 3.0 * math.sin(u * 20.0 + t * 5.0)
         else:
-            z_off = 6.0 * math.sin(f * 28.0)
-        tdr_pts.append((px, int(clamp(y_50 - z_off, gy0 + 34, gy1 - 16))))
-    if len(tdr_pts) >= 2:
-        d.line(tdr_pts, fill=RED if alarm else AMBER, width=3)
-        rx, ry = tdr_pts[-1]
-        d.ellipse((rx - 6, ry - 6, rx + 6, ry + 6), fill=WHITE, outline=RED, width=2)
-    if alarm:
-        d.text((gx0 + 14, gy1 - 30), "ACID UNDERCUT: +10% Z0 SPIKE!", font=F(MONO_B, 14), fill=RED)
+            dz = (36.0 * smoothstep(0.22, 0.35, u) * (1.0 - smoothstep(0.75, 0.88, u))
+                  + 11.0 * math.sin(u * 38.0 - t * 9.0) * u_close)
+        pts_z.append((px, int(clamp(y50 - dz, ty0 + 34, ty0 + 166))))
+    d.line(pts_z, fill=RED if fail_mode else GREEN, width=3)
+    d.text((tx0 + 14, ty0 + 178), f"S21 @ 16G: {'-12.7 dB (FAIL!)' if fail_mode else '-8.6 dB (PASS)'}", font=F(MONO_B, 17), fill=RED if fail_mode else GREEN)
+    d.rounded_rectangle((tx0 + 14, ty0 + 208, tx1 - 14, ty0 + 232), radius=7, fill=(18, 26, 38))
+    bar_f = lerp(0.58, 0.94, u_close)
+    d.rounded_rectangle((tx0 + 14, ty0 + 208, int(tx0 + 14 + (tx1 - tx0 - 28) * bar_f), ty0 + 232), radius=7, fill=RED if fail_mode else GREEN)
 
-    # Right: Live 16 GHz S21 Insertion Loss (4-inch channel)
-    sx0, sy0, sx1, sy1 = 548, 1218, W - 68, 1468
-    d.rounded_rectangle((sx0, sy0, sx1, sy1), radius=10, fill=(6, 10, 16), outline=(38, 54, 76), width=1)
-    d.text((sx0 + 12, sy0 + 8), "S21 LOSS @ 16 GHz (4 in LINK)", font=F(MONO_M, 14), fill=CYAN)
-
-    items = [
-        ("mSAP (TARGET)", 8.60, GREEN),
-        ("SUBTRACTIVE",  12.72, RED),
+    # Bottom 4-Metric Strip
+    metrics = [
+        ("TRACE L/S", "25 / 25 um", CYAN),
+        ("SIDEWALL", "72 deg SLOPE" if fail_mode else "90 deg CAD", RED if fail_mode else GREEN),
+        ("CROWN LOSS", "-39% EATEN!" if fail_mode else "0% IDEAL", RED if fail_mode else GREEN),
+        ("Z0 DRIFT", "+/-10% FAIL" if fail_mode else "+/-5% OK", RED if fail_mode else GREEN),
     ]
-    for i, (lbl, dbv, col) in enumerate(items):
-        by = sy0 + 54 + i * 86
-        anim = smoothstep(2.0 + i * 3.0, 5.5 + i * 3.0, t)
-        d.text((sx0 + 16, by), lbl, font=F(MONO_B, 16), fill=WHITE if i == 1 else SLATE)
-        d.text((sx1 - 116, by), f"-{dbv * anim:.1f} dB", font=F(MONO_B, 19), fill=col)
-        d.rounded_rectangle((sx0 + 16, by + 28, sx1 - 16, by + 50), radius=6, fill=(18, 26, 38))
-        bw = max(10, int((sx1 - sx0 - 32) * (dbv / 14.0) * anim))
-        d.rounded_rectangle((sx0 + 16, by + 28, sx0 + 16 + bw, by + 50), radius=6, fill=col)
-    if alarm:
-        d.text((sx0 + 16, sy1 - 30), "PENALTY: -4.1 dB EXTRA LOSS!", font=F(MONO_B, 15), fill=RED)
-
-    # Bottom 4-Metric Strip (y=1492..1590)
-    metrics = [("TRACE L/S", "25 / 25 um", CYAN), ("ETCH WALL", "72 deg SLOPE", RED), ("CROWN LOSS", "-39% WIDTH!", RED), ("Z0 TOL", "+/-10% FAIL", RED)]
     cw = (W - 136 - 36) // 4
     for i, (lbl, val, col) in enumerate(metrics):
         bx = 68 + i * (cw + 12)
-        d.rounded_rectangle((bx, 1492, bx + cw, 1590), radius=10, fill=(12, 17, 26), outline=(42, 58, 82), width=1)
-        draw_center_text(d, bx + cw // 2, 1506, lbl, F(MONO_M, 15), SLATE)
-        draw_center_text(d, bx + cw // 2, 1536, val, F(MONO_B, 20), col)
+        d.rounded_rectangle((bx, 1534, bx + cw, 1630), radius=10, fill=(12, 17, 26), outline=(42, 58, 82), width=1)
+        draw_center_text(d, bx + cw // 2, 1548, lbl, F(MONO_M, 15), SLATE)
+        draw_center_text(d, bx + cw // 2, 1578, val, F(MONO_B, 20), col)
+
+    # Animated hardware cursor gliding over & clicking [ REAL SUBTRACTIVE FAB ] right at t=11.8s!
+    if 9.5 <= t <= 14.5:
+        um = smoothstep(9.8, 11.4, t)
+        draw_cursor(d, lerp(291, 789, um), 312, click_pulse=math.exp(-((t - 11.8) / 0.28) ** 2))
     return im
 
 
 # ==============================================================================
-# ACT 2 WORLD: LIVE TRACE-WIDTH SCRUBBER (50->25 um) + 500x OVER-ETCH MOUSE-BITE
+# ACT 2 WORLD: LIVE PBR ACID-ETCHING CHAMBER -> 500x AOI LOUPE & OPEN ARC!
 # ==============================================================================
-def _render_act2_etch(tl: float, t: float) -> Image.Image:
-    # Live trace-width scrubber glides smoothly 50 um -> 25 um on 15 um Cu (72 deg subtractive wall)!
-    u_t = smoothstep(2.5, 31.0, tl)
-    w_um = lerp(50.0, 25.0, u_t)
-    w_top, loss_pct, z_tol = calc_etch_metrics(w_um, cu_um=15.0, sidewall_deg=72.0)
-    bad = (w_um < 38.0)
+def _render_act2_chamber(tl: float, t: float) -> Image.Image:
+    # Phase 1 (tl=0..25s): Acid Etch Time runs 0% -> 100% on 50 um -> copper physically dissolves downward & sideways!
+    # Phase 2 (tl=25..41.9s): Cursor drags Trace Width slider 50 um -> 25 um -> traces visibly narrow & crown collapses -39%!
+    etch_u = smoothstep(2.0, 22.0, tl)
+    w_um   = lerp(50.0, 25.0, smoothstep(25.0, 39.5, tl))
+    w_top, loss_pct, z_tol = calc_etch_metrics(w_um, cu_um=15.0, sidewall_deg=lerp(90.0, 72.0, etch_u))
+    bad = (loss_pct >= 24.0)
 
-    im = fit_cover_fast(_G["s2_trap"], zoom=1.02 + 0.07 * u_t)
-    im = add_undercut_glow(im, w_um, t)
+    # Subtle dark lab backdrop + FULL-WIDTH LIVE PBR ACID-ETCHING CHAMBER (y=456..1268)!
+    im = Image.new("RGB", (W, H), BG_DARK)
+    chamber = vfx.render_pbr_etch_chamber(etch_u, w_um, t, box=(40, 456, W - 40, 1268))
+    im = paste_rounded_panel(im, chamber, (40, 456, W - 40, 1268), outline=(255, 76, 94, 185) if bad else (58, 214, 252, 165), radius=18, width=2)
 
-    # Top Interactive Trace-Width Scrubber (y=264..446)
-    im = draw_glass(im, (40, 264, W - 40, 446), fill=GLASS_BG, outline=(255, 76, 94, 185) if bad else GLASS_BD, radius=16, width=1)
+    # Top Interactive Dual-Slider Workstation Panel (y=260..438)
+    im = draw_glass(im, (40, 260, W - 40, 438), fill=GLASS_BG, outline=(255, 76, 94, 190) if bad else GLASS_BD, radius=16, width=1)
     d = ImageDraw.Draw(im)
-    d.text((68, 282), "SUBTRACTIVE TRACE WIDTH SCRUBBER (15 um Cu · 72 deg)", font=F(MONO_B, 18), fill=RED if bad else CYAN)
-    d.text((760, 278), f"W = {w_um:4.1f} um", font=F(MONO_B, 27), fill=RED if bad else GOLD)
 
-    sx0, sx1, sy = 72, W - 72, 338
-    d.rounded_rectangle((sx0, sy - 5, sx1, sy + 5), radius=5, fill=(28, 38, 56))
-    x_lim = int(lerp(sx0, sx1, (50.0 - 40.0) / 25.0))
-    d.line((x_lim, sy - 14, x_lim, sy + 14), fill=GOLD, width=3)
-    kx = int(lerp(sx0, sx1, (50.0 - w_um) / 25.0))
-    d.rounded_rectangle((sx0, sy - 5, kx, sy + 5), radius=5, fill=RED if bad else AMBER)
-    d.ellipse((kx - 14, sy - 14, kx + 14, sy + 14), fill=WHITE, outline=RED if bad else CYAN, width=3)
-    d.text((sx0, 358), "50 um (SUB MIN)", font=F(MONO_M, 15), fill=GREEN)
-    d.text((x_lim - 44, 358), "40 um RISK ZONE", font=F(MONO_B, 15), fill=GOLD)
-    d.text((sx1 - 196, 358), "25 um (-39% CROWN)", font=F(MONO_M, 15), fill=RED)
+    # Slider 1 (left): ETCH TIME 0% -> 100%
+    s1x0, s1x1, s1y = 68, 495, 326
+    d.text((s1x0, 276), "1. ACID ETCH TIME", font=F(MONO_B, 17), fill=GREEN if tl < 25.0 else SLATE)
+    d.text((s1x1 - 78, 276), f"{int(etch_u * 100):3d}%", font=F(MONO_B, 22), fill=GREEN)
+    d.rounded_rectangle((s1x0, s1y - 5, s1x1, s1y + 5), radius=5, fill=(28, 38, 56))
+    k1x = int(lerp(s1x0, s1x1, etch_u))
+    d.rounded_rectangle((s1x0, s1y - 5, k1x, s1y + 5), radius=5, fill=GREEN)
+    d.ellipse((k1x - 13, s1y - 13, k1x + 13, s1y + 13), fill=WHITE, outline=GREEN, width=3)
+    d.text((s1x0, 348), "0% SOLID FOIL", font=F(MONO_M, 14), fill=SLATE)
+    d.text((s1x1 - 122, 348), "100% 72 deg WALL", font=F(MONO_M, 14), fill=AMBER)
 
-    d.text((72, 398), f"CROWN W_TOP = {w_top:4.1f} um (-{loss_pct:2.0f}%)", font=F(MONO_B, 21), fill=RED if bad else AMBER)
-    d.text((572, 398), f"Z0 SCATTER: +/-{z_tol:.1f}%", font=F(MONO_B, 21), fill=RED if bad else GOLD)
+    # Slider 2 (right): TRACE WIDTH 50 um -> 25 um
+    s2x0, s2x1, s2y = 555, W - 68, 326
+    d.text((s2x0, 276), "2. TRACE WIDTH (L/S)", font=F(MONO_B, 17), fill=RED if bad else CYAN)
+    d.text((s2x1 - 110, 276), f"{w_um:4.1f} um", font=F(MONO_B, 22), fill=RED if bad else GOLD)
+    d.rounded_rectangle((s2x0, s2y - 5, s2x1, s2y + 5), radius=5, fill=(28, 38, 56))
+    k2x = int(lerp(s2x0, s2x1, (50.0 - w_um) / 25.0))
+    d.rounded_rectangle((s2x0, s2y - 5, k2x, s2y + 5), radius=5, fill=RED if bad else GOLD)
+    d.ellipse((k2x - 13, s2y - 13, k2x + 13, s2y + 13), fill=WHITE, outline=RED if bad else CYAN, width=3)
+    d.text((s2x0, 348), "50 um (SUB MIN)", font=F(MONO_M, 14), fill=GREEN)
+    d.text((s2x1 - 136, 348), "25 um (ULTRA-HDI)", font=F(MONO_M, 14), fill=RED)
 
-    if bad:
-        draw_pill(d, 56, 488, f"72 deg ACID UNDERCUT · CROWN COLLAPSED TO {w_top:.1f} um!", bg=RED, fg=WHITE, font=F(MONO_B, 18), pad_x=13, pad_y=6)
+    d.text((68, 392), f"CROWN W_TOP = {w_top:4.1f} um (-{loss_pct:2.0f}%)", font=F(MONO_B, 21), fill=RED if bad else AMBER)
+    d.text((555, 392), f"Z0 SCATTER: +/-{z_tol:.1f}%", font=F(MONO_B, 21), fill=RED if bad else GOLD)
 
-    # Bottom Live Crown-Retention Curve (Subtractive 72 deg vs mSAP 88 deg) (y=1295..1670)
+    # Bottom Live Crown-Retention Graph + Real Telemetry (y=1295..1670)
     im = draw_glass(im, (40, 1295, W - 40, 1670), fill=GLASS_BG, outline=GLASS_BD, radius=18, width=1)
     d = ImageDraw.Draw(im)
     d.text((68, 1314), "TRACE CROWN RETENTION (W_TOP / W_NOM) · 15 um COPPER", font=F(MONO_B, 19), fill=CYAN)
@@ -490,9 +498,7 @@ def _render_act2_etch(tl: float, t: float) -> Image.Image:
     d.rounded_rectangle((px0, py0, px1, py1), radius=10, fill=(6, 10, 16), outline=(38, 54, 76), width=1)
 
     def w_xy(wv: float, ret_pct: float):
-        ux = clamp((60.0 - wv) / 45.0)  # 60 um -> 15 um left-to-right!
-        uy = clamp((ret_pct - 20.0) / 85.0)
-        return int(lerp(px0 + 48, px1 - 18, ux)), int(lerp(py1 - 30, py0 + 20, uy))
+        return int(lerp(px0 + 48, px1 - 18, clamp((60.0 - wv) / 45.0))), int(lerp(py1 - 30, py0 + 20, clamp((ret_pct - 20.0) / 85.0)))
 
     for wv in [60, 50, 40, 30, 20]:
         gx, _ = w_xy(wv, 20)
@@ -503,23 +509,20 @@ def _render_act2_etch(tl: float, t: float) -> Image.Image:
         d.line((px0 + 46, gy, px1 - 14, gy), fill=(20, 30, 46), width=1)
         d.text((px0 + 4, gy - 8), f"{pv}%", font=F(MONO_M, 13), fill=SLATE)
 
-    # mSAP 88 deg reference curve (emerald) vs Subtractive 72 deg cliff (red)!
     msap_pts = [w_xy(lerp(60, 18, k / 49.0), 100.0 - calc_etch_metrics(lerp(60, 18, k / 49.0), 15.0, 88.0)[1]) for k in range(50)]
     sub_pts  = [w_xy(lerp(60, 18, k / 49.0), 100.0 - calc_etch_metrics(lerp(60, 18, k / 49.0), 15.0, 72.0)[1]) for k in range(50)]
     d.line(msap_pts, fill=GREEN, width=3)
     d.line(sub_pts, fill=RED, width=4)
     ox, oy = w_xy(w_um, 100.0 - loss_pct)
     d.ellipse((ox - 9, oy - 9, ox + 9, oy + 9), fill=WHITE, outline=RED if bad else AMBER, width=3)
-
     d.text((px0 + 275, py0 + 26), "mSAP 88 deg (NEAR 100%)", font=F(MONO_B, 14), fill=GREEN)
     d.text((px0 + 62, py1 - 66), "SUBTRACTIVE 72 deg COLLAPSE", font=F(MONO_B, 14), fill=RED)
 
-    # Right Live Telemetry Stack
     rows = [
         ("PROCESS", "Subtractive", RED),
+        ("ETCH TIME", f"{int(etch_u * 100)}%", GREEN),
         ("NOMINAL W", f"{w_um:.1f} um", GOLD),
         ("TOP CROWN", f"{w_top:.1f} um (-{loss_pct:.0f}%)", RED if bad else AMBER),
-        ("SIDEWALL", "72 deg (SLOPE)", RED),
         ("Z0 TOL", f"+/-{z_tol:.1f}%", RED if bad else GOLD),
     ]
     for i, (k, v, c) in enumerate(rows):
@@ -529,87 +532,81 @@ def _render_act2_etch(tl: float, t: float) -> Image.Image:
         if i < len(rows) - 1:
             d.line((692, ry + 36, W - 64, ry + 36), fill=(26, 36, 52), width=1)
 
-    if tl < 33.0:
-        draw_cursor(d, kx, sy + 6, click_pulse=math.exp(-((tl - 2.5) / 0.30) ** 2))
+    # Cursor visibly drags Slider 1 (0->100% etch), then glides right and drags Slider 2 (50->25 um)!
+    if tl < 23.0:
+        draw_cursor(d, k1x, s1y + 8, click_pulse=math.exp(-((tl - 2.0) / 0.28) ** 2))
+    elif tl < 25.0:
+        um = smoothstep(23.0, 24.8, tl)
+        draw_cursor(d, lerp(k1x, s2x0, um), s2y + 8)
+    else:
+        draw_cursor(d, k2x, s2y + 8, click_pulse=math.exp(-((tl - 25.0) / 0.28) ** 2))
     return im
 
 
 def _render_act2_mousebite(tl: float, t: float) -> Image.Image:
-    u = clamp((tl - 38.4) / 18.4)
-    im = fit_cover_fast(_G["s2_open"], zoom=1.02 + 0.09 * u)
-    scan_y = lerp(340.0, 1340.0, (tl * 0.14) % 1.0)
-    im = add_aoi_laser_scanline(im, scan_y, col=RED)
-    d = ImageDraw.Draw(im)
-    draw_optical_reticle(d, 635, 950, 118, col=RED, pulse=math.sin(t * 7.5))
-    draw_pill(d, 68, 860, "MOUSE-BITE OPEN!", bg=RED, fg=WHITE, font=F(MONO_B, 18), pad_x=12, pad_y=5)
+    u = clamp((tl - 41.9) / 14.9)
+    im = fit_cover_fast(_G["s2_open"], zoom=1.02 + 0.08 * u)
+    im = vfx.apply_act2_mousebite_vfx(im, t)
 
-    im = draw_glass(im, (40, 1410, W - 40, 1665), fill=GLASS_BG, outline=(255, 76, 94, 185), radius=18, width=1)
+    im = draw_glass(im, (40, 1410, W - 40, 1665), fill=GLASS_BG, outline=(255, 76, 94, 195), radius=18, width=1)
     d = ImageDraw.Draw(im)
     d.text((68, 1432), "500x AOI COAXIAL INSPECTION · SUBTRACTIVE ACID OVER-ETCH", font=F(MONO_B, 19), fill=RED)
-    d.text((68, 1474), "Minor spray-etch variation pinches 25 um BGA escape lines completely open", font=F(FONT_M, 23), fill=WHITE)
-    d.text((68, 1516), "Jagged lateral mouse-bites & open necks destroy fine-pitch fab yield", font=F(FONT_M, 22), fill=SLATE)
+    d.text((68, 1474), "Minor spray-etch variation pinches 25 um BGA escape lines open", font=F(FONT_M, 23), fill=WHITE)
+    d.text((68, 1516), "Jagged mouse-bites & severed open necks kill fine-pitch yield", font=F(FONT_M, 22), fill=SLATE)
     d.line((68, 1585, 228, 1585), fill=WHITE, width=4)
     d.line((68, 1577, 68, 1593), fill=WHITE, width=3)
     d.line((228, 1577, 228, 1593), fill=WHITE, width=3)
-    d.text((246, 1572), "25 um · COAXIAL AOI MACRO", font=F(MONO_M, 18), fill=CYAN)
+    d.text((246, 1572), "25 um · LIVE 2.4x OPTICAL LOUPE", font=F(MONO_M, 18), fill=CYAN)
     draw_pill(d, 744, 1564, "AOI FAIL: OPEN TRACE", bg=RED, fg=WHITE, font=F(MONO_B, 19), pad_x=13, pad_y=6)
     return im
 
 
 def render_world_act2(t: float) -> Image.Image:
     tl = t - T_A1_END  # 0 .. 56.8s
-    t_sub = 38.4
+    t_sub = 41.9
     if tl < t_sub - TRANS_HALF:
-        return _render_act2_etch(tl, t)
+        return _render_act2_chamber(tl, t)
     elif tl > t_sub + TRANS_HALF:
         return _render_act2_mousebite(tl, t)
     else:
-        return blend_optical_pair(_render_act2_etch(tl, t), _render_act2_mousebite(tl, t), (tl - (t_sub - TRANS_HALF)) / (2 * TRANS_HALF))
+        return blend_optical_pair(_render_act2_chamber(tl, t), _render_act2_mousebite(tl, t), (tl - (t_sub - TRANS_HALF)) / (2 * TRANS_HALF))
 
 
 # ==============================================================================
-# ACT 3 WORLD: 3 REAL LAB PLATES (2000x TRAPEZOID / 5000x SEM TEETH / 1500x VIA)
+# ACT 3 WORLD: 3 REAL MICROGRAPHS ALIVE WITH DEDICATED ELECTROMAGNETIC / LASER VFX!
 # ==============================================================================
 def _render_act3_mode(idx: int, tl: float, t: float) -> Image.Image:
     if idx == 0:
-        im = fit_cover_fast(_G["s2_trap"], zoom=1.03 + 0.08 * clamp(tl / 20.9))
-        d = ImageDraw.Draw(im)
-        draw_optical_reticle(d, 535, 940, 128, col=RED, pulse=math.sin(t * 7.0))
-        draw_pill(d, 678, 825, "-39% TOP CROWN!", bg=RED, fg=WHITE, font=F(MONO_B, 18), pad_x=12, pad_y=5)
+        im = fit_cover_fast(_G["s2_trap"], zoom=1.02 + 0.06 * clamp(tl / 20.5))
+        im = vfx.apply_act3_trap1_efield_vfx(im, t)
     elif idx == 1:
-        im = fit_cover_fast(_G["s3_tooth"], zoom=1.03 + 0.08 * clamp((tl - 20.9) / 21.0))
-        d = ImageDraw.Draw(im)
-        draw_optical_reticle(d, 540, 1080, 136, col=AMBER, pulse=math.sin(t * 7.0))
-        draw_pill(d, 668, 960, "1.1 um FOIL TEETH!", bg=AMBER, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=12, pad_y=5)
-        draw_pill(d, 56, 960, "SKIN DEPTH: 0.54 um", bg=CYAN, fg=(8, 12, 18), font=F(MONO_B, 17), pad_x=12, pad_y=5)
+        im = fit_cover_fast(_G["s3_tooth"], zoom=1.02 + 0.06 * clamp((tl - 20.5) / 23.0))
+        im = vfx.apply_act3_trap2_skin_vfx(im, t)
     else:
-        im = fit_cover_fast(_G["s3_uvvia"], zoom=1.03 + 0.08 * clamp((tl - 41.9) / 21.5))
-        d = ImageDraw.Draw(im)
-        draw_optical_reticle(d, 495, 1020, 136, col=RED, pulse=math.sin(t * 7.0))
-        draw_pill(d, 650, 895, "2116 GLASS STUBS!", bg=RED, fg=WHITE, font=F(MONO_B, 18), pad_x=12, pad_y=5)
-        draw_pill(d, 56, 895, "RESIN VOID / PINCH", bg=GOLD, fg=(8, 12, 18), font=F(MONO_B, 17), pad_x=12, pad_y=5)
+        im = fit_cover_fast(_G["s3_uvvia"], zoom=1.02 + 0.06 * clamp((tl - 43.5) / 20.0))
+        im = vfx.apply_act3_trap3_uvlaser_vfx(im, t)
 
-    im = draw_glass(im, (40, 264, W - 40, 404), fill=GLASS_BG, outline=(255, 76, 94, 175), radius=16, width=1)
+    im = draw_glass(im, (40, 260, W - 40, 398), fill=GLASS_BG, outline=(255, 76, 94, 185), radius=16, width=1)
     d = ImageDraw.Draw(im)
     kpis = [
-        [("SIDEWALL", "72 deg SLOPE", RED), ("CROWN W_TOP", "15.3 um (-39%)", AMBER), ("IMPEDANCE", "+/-10% DRIFT", RED)],
-        [("FOIL ROUGH", "Rq 1.10 um", RED), ("SKIN @ 16G", "0.54 um (0.5x!)", CYAN), ("LOSS PENALTY", "K=1.89x (3.2 dB)", RED)],
-        [("DIELECTRIC", "2116 COARSE", RED), ("MICROVIA", "GLASS STUBS!", RED), ("CAPTURE PAD", "180 um (HUGE)", AMBER)],
+        [("SIDEWALL", "72 deg SLOPE", RED), ("CROWN EATEN", "-39% (15.3 um)", AMBER), ("E-FIELD Z0", "+/-10% DRIFT", RED)],
+        [("FOIL TEETH", "Rq 1.10 um", RED), ("SKIN @ 16G", "0.54 um (0.5x!)", CYAN), ("LOSS PENALTY", "1.89x (3.18 dB)", RED)],
+        [("GLASS WEAVE", "2116 COARSE", RED), ("UV LASER", "DEFLECTED!", RED), ("CAPTURE PAD", "180 um (HUGE)", AMBER)],
     ][idx]
     kw = (W - 136 - 24) // 3
     for i, (lbl, val, col) in enumerate(kpis):
         bx = 68 + i * (kw + 12)
-        d.rounded_rectangle((bx, 286, bx + kw, 382), radius=10, fill=(14, 12, 18), outline=(120, 40, 52), width=1)
-        draw_center_text(d, bx + kw // 2, 298, lbl, F(MONO_M, 16), SLATE)
-        draw_center_text(d, bx + kw // 2, 330, val, F(MONO_B, 21), col)
+        d.rounded_rectangle((bx, 280, bx + kw, 376), radius=10, fill=(14, 12, 18), outline=(120, 40, 52), width=1)
+        draw_center_text(d, bx + kw // 2, 292, lbl, F(MONO_M, 16), SLATE)
+        draw_center_text(d, bx + kw // 2, 324, val, F(MONO_B, 21), col)
 
     im = draw_glass(im, (40, 1345, W - 40, 1670), fill=GLASS_BG, outline=GLASS_BD, radius=18, width=1)
     d = ImageDraw.Draw(im)
-    d.text((68, 1362), "ULTRA-HDI FAILURE-ANALYSIS LAB — SELECT SPECIMEN", font=F(MONO_B, 18), fill=SLATE)
+    d.text((68, 1362), "ULTRA-HDI FAILURE-ANALYSIS LAB — LIVE PHYSICS OVERLAY", font=F(MONO_B, 18), fill=SLATE)
     cards = [
-        ("01", "TRAPEZOIDAL ACID UNDERCUT", "72 deg sidewalls eat 39% off 25 um crown -> opens", "2000x OPT"),
-        ("02", "JAGGED FOIL TEETH @ 16 GHz", "Rq 1.1 um teeth = 2x skin depth -> 3.18 dB/in loss", "5000x SEM"),
-        ("03", "COARSE 2116 GLASS IN UV MICROVIA", "Fiber stubs protrude into wall & choke BGA fanout", "1500x OPT"),
+        ("01", "TRAPEZOIDAL ACID UNDERCUT", "72 deg walls eat -39% crown -> E-field & Z0 drift", "2000x OPT"),
+        ("02", "JAGGED FOIL TEETH @ 16 GHz", "0.54 um skin wave zig-zags -> red I^2R heat loss", "5000x SEM"),
+        ("03", "355 nm UV LASER IN 2116 GLASS", "Coarse glass deflects laser -> stubs & voids", "1500x OPT"),
     ]
     btn_centers = []
     for i, (num, tit, dsc, bdg) in enumerate(cards):
@@ -617,7 +614,7 @@ def _render_act3_mode(idx: int, tl: float, t: float) -> Image.Image:
         by1 = by0 + 74
         on = (i == idx)
         d.rounded_rectangle((68, by0, W - 68, by1), radius=12,
-                            fill=(46, 16, 24) if on else (14, 19, 28),
+                            fill=(48, 16, 24) if on else (14, 19, 28),
                             outline=RED if on else (38, 52, 72), width=2 if on else 1)
         d.rounded_rectangle((80, by0 + 12, 130, by1 - 12), radius=8, fill=RED if on else (28, 38, 56))
         draw_center_text(d, 105, by0 + 23, num, F(MONO_B, 21), WHITE if on else SLATE)
@@ -626,24 +623,24 @@ def _render_act3_mode(idx: int, tl: float, t: float) -> Image.Image:
         draw_pill(d, W - 226, by0 + 19, bdg, bg=RED if on else (28, 38, 56), fg=WHITE if on else SLATE, font=F(MONO_B, 16), pad_x=11, pad_y=5)
         btn_centers.append((736, (by0 + by1) // 2))
 
-    if tl < 20.9:
+    if tl < 20.5:
         cx, cy = btn_centers[0]
         cp = math.exp(-((tl - 1.6) / 0.30) ** 2)
-    elif tl < 41.9:
-        um = smoothstep(20.1, 21.7, tl)
+    elif tl < 43.5:
+        um = smoothstep(19.7, 21.3, tl)
         cx, cy = lerp(btn_centers[0][0], btn_centers[1][0], um), lerp(btn_centers[0][1], btn_centers[1][1], um)
-        cp = math.exp(-((tl - 22.5) / 0.30) ** 2)
+        cp = math.exp(-((tl - 22.0) / 0.30) ** 2)
     else:
-        um = smoothstep(41.1, 42.7, tl)
+        um = smoothstep(42.7, 44.3, tl)
         cx, cy = lerp(btn_centers[1][0], btn_centers[2][0], um), lerp(btn_centers[1][1], btn_centers[2][1], um)
-        cp = math.exp(-((tl - 43.5) / 0.30) ** 2)
+        cp = math.exp(-((tl - 45.0) / 0.30) ** 2)
     draw_cursor(d, cx, cy + 6, click_pulse=cp)
     return im
 
 
 def render_world_act3(t: float) -> Image.Image:
     tl = t - T_A2_END  # 0 .. 63.4s
-    c1, c2, th = 20.9, 41.9, 0.42  # Smooth 0.84s optical focus-rack between specimens!
+    c1, c2, th = 20.5, 43.5, 0.42  # Smooth 0.84s optical focus-rack between live physics specimens!
     if tl < c1 - th:
         return _render_act3_mode(0, tl, t)
     elif tl <= c1 + th:
@@ -657,79 +654,37 @@ def render_world_act3(t: float) -> Image.Image:
 
 
 # ==============================================================================
-# ACT 4 WORLD: 3-STEP mSAP LASER STUDIO + LIVE 1-40 GHz LOSS + 2000x CALIPER
+# ACT 4 WORLD: 3 LIVE INTERACTIVE mSAP SIMULATORS + 2000x LOUPE SPLIT-CALIPER!
 # ==============================================================================
-def _render_act4_studio(tl: float, t: float) -> Image.Image:
-    # Synced to vo_04_fix.wav (81.25s):
-    # Step 1 (Subtractive 72 deg -> mSAP 88 deg):    click @ tl=3.0s  -> PIXEL-LOCKED EMERALD LASER WIPE!
-    # Step 2 (Rq 0.28 um + 1037 Spread Glass / ABF): click @ tl=26.0s -> 1-40 GHz Loss Plunges!
-    # Step 3 (25/25 um 3-Track BGA Escape):          click @ tl=47.5s -> 3x BGA Escape Density!
-    s1_u = smoothstep(3.0, 6.2, tl)
-    s2_u = smoothstep(26.0, 29.0, tl)
-    s3_u = smoothstep(47.5, 50.5, tl)
-
-    deg    = lerp(72.0, 88.0, s1_u)
-    rq_um  = lerp(1.10, 0.28, s2_u)
-    df_val = lerp(0.0050, 0.0037, s2_u)
-    dk_val = lerp(3.65, 3.65, s2_u)
-    loss16, kr16, _ = calc_hf_loss_db_in(16.0, rq_um, 25.0, 15.0, df_val, dk_val)
-    tracks = int(round(lerp(1.0, 3.0, s3_u)))
-    z_tol  = lerp(10.0, 5.0, s1_u)
-    passed = (s2_u >= 0.95)
-
-    # PIXEL-LOCKED LIVE EMERALD LASER WIPE: uhdi_s2_trapezoid_cross_sec -> uhdi_s4_msap_rect_cross_sec!!
-    zoom = lerp(1.03, 1.01, s3_u)
-    im_bad = fit_cover_fast(_G["s2_trap"], zoom=zoom)
-    im_ok  = fit_cover_fast(_G["s4_msap"], zoom=zoom)
-
-    if s1_u <= 0.001:
-        im = im_bad
-    elif s1_u >= 0.999:
-        im = im_ok
-    else:
-        sweep_x = int(lerp(60, W - 60, s1_u))
-        a2_arr = np.asarray(im_bad, dtype=np.float32)
-        a1_arr = np.asarray(im_ok, dtype=np.float32)
-        m = np.clip((sweep_x - _G["xx"]) / 26.0 + 0.5, 0.0, 1.0)[:, :, None]
-        mix = a2_arr * (1.0 - m) + a1_arr * m
-        laser = np.exp(-((_G["xx"] - sweep_x) / 7.5) ** 2)[:, :, None]
-        mix += laser * np.array([48.0, 245.0, 175.0], dtype=np.float32)[None, None, :] * 1.15
-        im = Image.fromarray(np.clip(mix, 0, 255).astype(np.uint8))
-
-    # Top Interactive 3-Step Optimizer Glass Bar (y=264..456)
-    im = draw_glass(im, (40, 264, W - 40, 456), fill=GLASS_BG, outline=(46, 234, 156, 185) if passed else GLASS_BD, radius=16, width=1)
+def _draw_act4_studio_shell(im: Image.Image, active_step: int, tl: float, loss16: float, kr16: float,
+                            rq_um: float, df_val: float, tracks: int, z_tol: float,
+                            s1_on: bool, s2_on: bool, s3_on: bool) -> Image.Image:
+    passed = s2_on
+    # Top 3-Step Interactive Tab Bar (y=260..448)
+    im = draw_glass(im, (40, 260, W - 40, 448), fill=GLASS_BG, outline=(46, 234, 156, 185) if passed else GLASS_BD, radius=16, width=1)
     d = ImageDraw.Draw(im)
-    d.text((68, 280), "IPC-2226A ULTRA-HDI mSAP ENGINEERING STUDIO", font=F(MONO_B, 19), fill=CYAN)
-    st_p = "mSAP CLASS 3 PASS!" if passed else ("88 deg LOCKED!" if s1_u >= 0.95 else "72 deg FAIL")
-    draw_pill(d, 742, 274, st_p, bg=GREEN if passed else (GOLD if s1_u >= 0.95 else RED), fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=5)
+    d.text((68, 276), "IPC-2226A ULTRA-HDI mSAP INTERACTIVE SIMULATOR", font=F(MONO_B, 19), fill=CYAN)
+    st_p = "mSAP CLASS 3 PASS!" if passed else "88 deg PLATING LIVE"
+    draw_pill(d, 742, 270, st_p, bg=GREEN if passed else GOLD, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=5)
 
     steps = [
-        ("STEP 1", "mSAP 88 deg", "2 um SEED · +/-5%", s1_u > 0.5),
-        ("STEP 2", "Rq 0.28 + 1037", "+4.1 dB @ 16 GHz", s2_u > 0.5),
-        ("STEP 3", "3-TRACK BGA", "25/25 um ESCAPE", s3_u > 0.5),
+        ("STEP 1", "4-STAGE mSAP", "88 deg PLATING", s1_on, active_step == 0),
+        ("STEP 2", "16 GHz RACE", "Rq 0.28 + 1037", s2_on, active_step == 1),
+        ("STEP 3", "BGA ESCAPE", "1 -> 3 -> 5 TRK", s3_on, active_step == 2),
     ]
     sw = (W - 136 - 24) // 3
-    step_centers = []
-    for i, (st, nm, sub, on) in enumerate(steps):
+    centers = []
+    for i, (st, nm, sub, on, cur) in enumerate(steps):
         bx = 68 + i * (sw + 12)
-        d.rounded_rectangle((bx, 322, bx + sw, 438), radius=12,
-                            fill=(14, 38, 30) if on else (14, 19, 28),
-                            outline=GREEN if on else (42, 58, 80), width=2 if on else 1)
-        draw_center_text(d, bx + sw // 2, 334, st, F(MONO_B, 16), GREEN if on else SLATE)
-        draw_center_text(d, bx + sw // 2, 362, nm, F(FONT_B, 21), WHITE if on else SLATE)
-        draw_center_text(d, bx + sw // 2, 398, sub, F(MONO_M, 16), CYAN if on else DIM)
-        step_centers.append((bx + sw // 2, 384))
+        d.rounded_rectangle((bx, 316, bx + sw, 432), radius=12,
+                            fill=(14, 44, 34) if cur else ((12, 30, 26) if on else (14, 19, 28)),
+                            outline=GREEN if cur else (CYAN if on else (42, 58, 80)), width=3 if cur else 1)
+        draw_center_text(d, bx + sw // 2, 328, st, F(MONO_B, 16), GREEN if (on or cur) else SLATE)
+        draw_center_text(d, bx + sw // 2, 356, nm, F(FONT_B, 21), WHITE if (on or cur) else SLATE)
+        draw_center_text(d, bx + sw // 2, 392, sub, F(MONO_M, 16), CYAN if (on or cur) else DIM)
+        centers.append((bx + sw // 2, 378))
 
-    if s3_u >= 0.95:
-        draw_pill(d, 56, 512, "3 TRACES / 0.40 mm BGA CHANNEL -> FEWER SIGNAL LAYERS!", bg=GREEN, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=6)
-    elif s2_u >= 0.95:
-        draw_pill(d, 56, 512, "Rq 0.28 um + 1037 GLASS: +4.1 dB SAVED @ 16 GHz!", bg=GREEN, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=6)
-    elif s1_u >= 0.95:
-        draw_pill(d, 56, 512, "mSAP 88 deg VERTICAL RECTANGLES · Z0 TOL +/-5%!", bg=GOLD, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=6)
-    elif s1_u > 0.05:
-        draw_pill(d, 56, 512, "PLATING 88 deg mSAP VERTICAL TRACES...", bg=CYAN, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=6)
-
-    # Bottom Live 1-40 GHz Insertion Loss Sweep (Subtractive vs mSAP!) (y=1295..1670)
+    # Bottom Live 1-40 GHz Insertion Loss Sweep + Channel Telemetry (y=1295..1670)
     im = draw_glass(im, (40, 1295, W - 40, 1670), fill=GLASS_BG, outline=GLASS_BD, radius=18, width=1)
     d = ImageDraw.Draw(im)
     d.text((68, 1314), "LIVE 1 - 40 GHz INSERTION LOSS SWEEP (dB / in · 25 um TRACE)", font=F(MONO_B, 19), fill=CYAN)
@@ -750,22 +705,20 @@ def _render_act4_studio(tl: float, t: float) -> Image.Image:
         d.text((px0 + 4, gy - 8), f"{dv}dB", font=F(MONO_M, 13), fill=SLATE)
 
     base_pts = [f_xy(lerp(1, 40, k / 49.0), calc_hf_loss_db_in(lerp(1, 40, k / 49.0), 1.10, 25.0, 15.0, 0.0050, 3.65)[0]) for k in range(50)]
-    act_pts  = [f_xy(lerp(1, 40, k / 49.0), calc_hf_loss_db_in(lerp(1, 40, k / 49.0), rq_um, 25.0, 15.0, df_val, dk_val)[0]) for k in range(50)]
+    act_pts  = [f_xy(lerp(1, 40, k / 49.0), calc_hf_loss_db_in(lerp(1, 40, k / 49.0), rq_um, 25.0, 15.0, df_val, 3.65)[0]) for k in range(50)]
     d.line(base_pts, fill=(155, 48, 58), width=2)
-    d.line(act_pts, fill=GREEN if passed else (GOLD if s1_u > 0.5 else RED), width=4)
+    d.line(act_pts, fill=GREEN if passed else GOLD, width=4)
     ox, oy = f_xy(16.0, loss16)
     d.ellipse((ox - 9, oy - 9, ox + 9, oy + 9), fill=WHITE, outline=GREEN if passed else GOLD, width=3)
-
     d.text((px0 + 58, py0 + 22), "SUBTRACTIVE (Rq 1.10 um)", font=F(MONO_M, 13), fill=RED)
     d.text((px0 + 310, py1 - 54), "mSAP (Rq 0.28 um + 1037)", font=F(MONO_B, 14), fill=GREEN)
 
-    # Right Live Spec & Channel Telemetry
     stats = [
-        ("PROCESS", "mSAP (88 deg)" if s1_u > 0.5 else "Sub (72 deg)", GREEN if s1_u > 0.5 else RED),
-        ("Z0 TOL", f"+/-{z_tol:.0f}%", GREEN if s1_u > 0.5 else RED),
-        ("Rq / K_R", f"{rq_um:.2f}um / {kr16:.2f}x", GREEN if s2_u > 0.5 else AMBER),
-        ("LOSS 16G", f"{loss16:.2f} dB/in", GREEN if s2_u > 0.5 else RED),
-        ("BGA ESC", f"{tracks} trk / chan", GREEN if s3_u > 0.5 else SLATE),
+        ("PROCESS", "mSAP (88 deg)", GREEN),
+        ("Z0 TOL", f"+/-{z_tol:.0f}%", GREEN),
+        ("Rq / K_R", f"{rq_um:.2f}um / {kr16:.2f}x", GREEN if s2_on else AMBER),
+        ("LOSS 16G", f"{loss16:.2f} dB/in", GREEN if s2_on else RED),
+        ("BGA ESC", f"{tracks} trk / chan", GREEN if tracks >= 3 else RED),
     ]
     for i, (k, v, c) in enumerate(stats):
         ry = 1358 + i * 56
@@ -774,45 +727,111 @@ def _render_act4_studio(tl: float, t: float) -> Image.Image:
         if i < len(stats) - 1:
             d.line((692, ry + 36, W - 64, ry + 36), fill=(26, 36, 52), width=1)
 
-    if tl < 23.0:
-        cx, cy = step_centers[0]
-        draw_cursor(d, cx + 82, cy + 36, click_pulse=math.exp(-((tl - 3.0) / 0.32) ** 2))
-    elif tl < 44.5:
-        um_c = smoothstep(24.5, 25.8, tl)
-        draw_cursor(d, lerp(step_centers[0][0], step_centers[1][0], um_c) + 82,
-                    lerp(step_centers[0][1], step_centers[1][1], um_c) + 36,
-                    click_pulse=math.exp(-((tl - 26.0) / 0.32) ** 2))
-    elif tl < 61.0:
-        um_c = smoothstep(46.0, 47.3, tl)
-        draw_cursor(d, lerp(step_centers[1][0], step_centers[2][0], um_c) + 82,
-                    lerp(step_centers[1][1], step_centers[2][1], um_c) + 36,
-                    click_pulse=math.exp(-((tl - 47.5) / 0.32) ** 2))
+    # Animated cursor clicking each of the 3 step tabs!
+    if active_step == 0 and tl < 5.0:
+        draw_cursor(d, centers[0][0] + 68, centers[0][1] + 24, click_pulse=math.exp(-((tl - 1.2) / 0.28) ** 2))
+    elif active_step == 1 and 25.0 <= tl <= 30.0:
+        um = smoothstep(25.2, 26.2, tl)
+        draw_cursor(d, lerp(centers[0][0], centers[1][0], um) + 68, centers[1][1] + 24, click_pulse=math.exp(-((tl - 26.5) / 0.28) ** 2))
+    elif active_step == 2 and 43.5 <= tl <= 48.5:
+        um = smoothstep(43.7, 44.7, tl)
+        draw_cursor(d, lerp(centers[1][0], centers[2][0], um) + 68, centers[2][1] + 24, click_pulse=math.exp(-((tl - 45.0) / 0.28) ** 2))
     return im
 
 
+def _render_act4_step1(tl: float, t: float) -> Image.Image:
+    # tl = 0 .. 26.0s:
+    #   0.0 - 20.5s: LIVE 4-STAGE mSAP ELECTROPLATING SIMULATOR (Seed -> 88 deg Mold -> Cu2+ Ion Growth -> Flash Etch)!
+    #  20.5 - 26.0s: EMERALD OPTICAL LASER REVEAL OF PIXEL-LOCKED 2000x REAL CROSS-SECTION (72 deg -> 88 deg)!
+    im = Image.new("RGB", (W, H), BG_DARK)
+    if tl < 20.8:
+        sim = vfx.render_pbr_msap_process(tl, t, box=(40, 470, W - 40, 1268))
+        im = paste_rounded_panel(im, sim, (40, 470, W - 40, 1268), outline=(46, 234, 156, 175), radius=18, width=2)
+    else:
+        u_w = smoothstep(21.0, 24.4, tl)
+        im_bad = fit_cover_fast(_G["s2_trap"], zoom=1.02)
+        im_ok  = fit_cover_fast(_G["s4_msap"], zoom=1.02)
+        sweep_x = int(lerp(60, W - 60, u_w))
+        a2, a1 = np.asarray(im_bad, dtype=np.float32), np.asarray(im_ok, dtype=np.float32)
+        m = np.clip((sweep_x - _G["xx"]) / 26.0 + 0.5, 0.0, 1.0)[:, :, None]
+        mix = a2 * (1.0 - m) + a1 * m
+        if 0.02 < u_w < 0.98:
+            laser = np.exp(-((_G["xx"] - sweep_x) / 8.0) ** 2)[:, :, None]
+            mix += laser * np.array([48.0, 245.0, 175.0], dtype=np.float32)[None, None, :] * 1.25
+        im = Image.fromarray(np.clip(mix, 0, 255).astype(np.uint8))
+        draw_pill(ImageDraw.Draw(im), 56, 488, "REAL 2000x PROOF: 88 deg VERTICAL mSAP WALLS!", bg=GREEN, fg=(8, 12, 18), font=F(MONO_B, 18), pad_x=13, pad_y=6)
+
+    loss16, kr16, _ = calc_hf_loss_db_in(16.0, 1.10, 25.0, 15.0, 0.0050, 3.65)
+    return _draw_act4_studio_shell(im, 0, tl, loss16, kr16, 1.10, 0.0050, 1, 5.0, True, False, False)
+
+
+def _render_act4_step2(tl: float, t: float) -> Image.Image:
+    # tl = 26.0 .. 44.5s: LIVE DUAL-TRACK 16 GHz SIGNAL RACE (Subtractive teeth vs Smooth mSAP + 1037/ABF)!
+    u2 = smoothstep(26.5, 29.8, tl)
+    rq_um = lerp(1.10, 0.28, u2)
+    df_v  = lerp(0.0050, 0.0037, u2)
+    loss16, kr16, _ = calc_hf_loss_db_in(16.0, rq_um, 25.0, 15.0, df_v, 3.65)
+
+    im = Image.new("RGB", (W, H), BG_DARK)
+    race = vfx.render_hf_signal_race(t, box=(40, 470, W - 40, 1268))
+    im = paste_rounded_panel(im, race, (40, 470, W - 40, 1268), outline=(46, 234, 156, 190), radius=18, width=2)
+    return _draw_act4_studio_shell(im, 1, tl, loss16, kr16, rq_um, df_v, 1, 5.0, True, True, False)
+
+
+def _render_act4_step3(tl: float, t: float) -> Image.Image:
+    # tl = 44.5 .. 60.0s: LIVE INTERACTIVE 0.40 mm BGA ESCAPE ROUTING SIMULATOR!
+    #   44.5 - 49.0s: Mode 0 -> SUBTRACTIVE 50/50 um (1 track passes, 2nd sparks DRC SHORT!)
+    #   49.0 - 55.5s: Mode 1 -> mSAP 25/25 um (3 emerald traces glide smoothly through the 190 um gap!)
+    #   55.5 - 60.0s: Mode 2 -> SAP / ABF 15/15 um (5 ultra-fine gold traces fan out cleanly!)
+    dt3 = tl - 44.5
+    if dt3 < 4.5:
+        mode, ru, trk = 0, clamp(dt3 / 2.2), 1
+    elif dt3 < 11.0:
+        mode, ru, trk = 1, clamp((dt3 - 4.5) / 2.4), 3
+    else:
+        mode, ru, trk = 2, clamp((dt3 - 11.0) / 2.2), 5
+
+    loss16, kr16, _ = calc_hf_loss_db_in(16.0, 0.28, 25.0, 15.0, 0.0037, 3.65)
+    im = Image.new("RGB", (W, H), BG_DARK)
+    bga = vfx.render_bga_escape_sim(mode, ru, t, box=(40, 470, W - 40, 1268))
+    im = paste_rounded_panel(im, bga, (40, 470, W - 40, 1268), outline=(46, 234, 156, 195) if mode >= 1 else (255, 76, 94, 195), radius=18, width=2)
+    return _draw_act4_studio_shell(im, 2, tl, loss16, kr16, 0.28, 0.0037, trk, 5.0, True, True, True)
+
+
 def _render_act4_caliper(tl: float, t: float) -> Image.Image:
-    t_sw = tl - 64.0
-    split_x = int(clamp(0.50 + 0.34 * math.sin(t_sw * 0.78 - 0.55), 0.14, 0.86) * W)
+    t_sw = tl - 60.0
+    split_x = int(clamp(0.50 + 0.34 * math.sin(t_sw * 0.72 - 0.50), 0.16, 0.84) * W)
     bad_bg = fit_cover_fast(_G["s2_trap"], zoom=1.02)
     ok_bg  = fit_cover_fast(_G["s4_msap"], zoom=1.02)
     im = bad_bg.copy()
     im.paste(ok_bg.crop((split_x, 0, W, H)), (split_x, 0))
 
-    d = ImageDraw.Draw(im)
-    d.line((split_x, 270, split_x, 1660), fill=CYAN, width=4)
-    d.rounded_rectangle((split_x - 22, 932, split_x + 22, 1016), radius=12, fill=CYAN, outline=WHITE, width=2)
-    draw_center_text(d, split_x, 959, "<|>", F(MONO_B, 20), (8, 12, 18))
+    # Glowing vertical cyan optical laser caliper + live 2.0x circular magnifying loupe riding along the trace wall!
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    ImageDraw.Draw(glow).line((split_x, 265, split_x, 1665), fill=CYAN, width=6)
+    im = vfx.add_glow_layer(im, glow, blur_r=9.0, gain=1.2)
 
-    im = draw_glass(im, (40, 274, 496, 418), fill=(26, 10, 14, 202), outline=(255, 76, 94, 195), radius=14, width=1)
-    im = draw_glass(im, (584, 274, W - 40, 418), fill=(10, 26, 20, 202), outline=(46, 234, 156, 195), radius=14, width=1)
-    d = ImageDraw.Draw(im)
-    d.text((64, 290), "SUBTRACTIVE 72 deg (FAIL)", font=F(MONO_B, 20), fill=RED)
-    d.text((64, 326), "Crown -39% · Rq 1.10 um", font=F(FONT_M, 20), fill=WHITE)
-    d.text((64, 360), "3.18 dB/in · +/-10% Z0", font=F(MONO_B, 18), fill=AMBER)
+    # Live 2.0x optical magnifying loupe smoothly inspecting the sidewall at y=940!
+    loupe_dst_x = split_x - 210 if split_x > 540 else split_x + 210
+    loupe_dst_x = int(clamp(loupe_dst_x, 190, W - 190))
+    im = vfx.draw_optical_loupe(im, split_x, 940, dst_cx=loupe_dst_x, dst_cy=620,
+                                radius=136, mag=2.0, ring_col=CYAN, label="2.0x WALL ZOOM")
 
-    d.text((608, 290), "mSAP 88 deg (PASS)", font=F(MONO_B, 20), fill=GREEN)
-    d.text((608, 326), "Vertical walls · Rq 0.28 um", font=F(FONT_M, 20), fill=WHITE)
-    d.text((608, 360), "2.15 dB/in · +/-5% Z0!", font=F(MONO_B, 18), fill=CYAN)
+    d = ImageDraw.Draw(im)
+    d.line((split_x, 265, split_x, 1665), fill=WHITE, width=2)
+    d.rounded_rectangle((split_x - 22, 912, split_x + 22, 996), radius=12, fill=CYAN, outline=WHITE, width=2)
+    draw_center_text(d, split_x, 939, "<|>", F(MONO_B, 20), (8, 12, 18))
+
+    im = draw_glass(im, (40, 270, 496, 412), fill=(26, 10, 14, 206), outline=(255, 76, 94, 195), radius=14, width=1)
+    im = draw_glass(im, (584, 270, W - 40, 412), fill=(10, 26, 20, 206), outline=(46, 234, 156, 195), radius=14, width=1)
+    d = ImageDraw.Draw(im)
+    d.text((64, 286), "SUBTRACTIVE 72 deg (FAIL)", font=F(MONO_B, 20), fill=RED)
+    d.text((64, 322), "Crown -39% · Rq 1.10 um", font=F(FONT_M, 20), fill=WHITE)
+    d.text((64, 356), "3.18 dB/in · +/-10% Z0", font=F(MONO_B, 18), fill=AMBER)
+
+    d.text((608, 286), "mSAP 88 deg (PASS)", font=F(MONO_B, 20), fill=GREEN)
+    d.text((608, 322), "Vertical walls · Rq 0.28 um", font=F(FONT_M, 20), fill=WHITE)
+    d.text((608, 356), "2.15 dB/in · +/-5% Z0!", font=F(MONO_B, 18), fill=CYAN)
 
     im = draw_glass(im, (40, 1485, W - 40, 1664), fill=GLASS_BG, outline=(46, 234, 156, 185), radius=16, width=1)
     d = ImageDraw.Draw(im)
@@ -824,21 +843,31 @@ def _render_act4_caliper(tl: float, t: float) -> Image.Image:
 
 def render_world_act4(t: float) -> Image.Image:
     tl = t - T_A3_END  # 0 .. 82.2s
-    t_sub = 64.0
-    if tl < t_sub - TRANS_HALF:
-        return _render_act4_studio(tl, t)
-    elif tl > t_sub + TRANS_HALF:
-        return _render_act4_caliper(tl, t)
+    # Smooth optical focus-rack between ALL 4 Act-4 modules (Step 1 -> Step 2 -> Step 3 -> Caliper)!
+    c1, c2, c3, th = 26.0, 44.5, 60.0, 0.42
+    if tl < c1 - th:
+        return _render_act4_step1(tl, t)
+    elif tl <= c1 + th:
+        return blend_optical_pair(_render_act4_step1(tl, t), _render_act4_step2(tl, t), (tl - (c1 - th)) / (2 * th))
+    elif tl < c2 - th:
+        return _render_act4_step2(tl, t)
+    elif tl <= c2 + th:
+        return blend_optical_pair(_render_act4_step2(tl, t), _render_act4_step3(tl, t), (tl - (c2 - th)) / (2 * th))
+    elif tl < c3 - th:
+        return _render_act4_step3(tl, t)
+    elif tl <= c3 + th:
+        return blend_optical_pair(_render_act4_step3(tl, t), _render_act4_caliper(tl, t), (tl - (c3 - th)) / (2 * th))
     else:
-        return blend_optical_pair(_render_act4_studio(tl, t), _render_act4_caliper(tl, t), (tl - (t_sub - TRANS_HALF)) / (2 * TRANS_HALF))
+        return _render_act4_caliper(tl, t)
 
 
 # ==============================================================================
-# ACT 5 WORLD: HERO mSAP PCB + SMOOTH 1.20s CROSS-DISSOLVE INTO GOLDEN SONAR!
+# ACT 5 WORLD: GLOWING HERO mSAP PCB + CHECKLIST -> SILKY 1.20s SONAR DISSOLVE!
 # ==============================================================================
-def _render_act5_checklist(tl: float) -> Image.Image:
-    uh = clamp(tl / 26.20)
+def _render_act5_checklist(tl: float, t: float) -> Image.Image:
+    uh = clamp(tl / 26.00)
     im = fit_cover_fast(_G["s5"], zoom=1.01 + 0.07 * uh, dy=16.0 * uh)
+    im = vfx.apply_act5_hero_pulses(im, t)
 
     sheen_u = ((tl * 0.25) % 1.45) - 0.2
     im = draw_glass(im, (40, 290, W - 40, 866), fill=(10, 14, 22, 206), outline=(248, 196, 72, 210), radius=20, width=1, sheen_u=sheen_u)
@@ -856,7 +885,7 @@ def _render_act5_checklist(tl: float) -> Image.Image:
         ry = 374 + i * 116
         lit = smoothstep(ton, ton + 0.6, tl)
         d.rounded_rectangle((68, ry, W - 68, ry + 98), radius=12,
-                            fill=(14, 34, 28) if lit > 0.5 else (12, 17, 26),
+                            fill=(14, 38, 30) if lit > 0.5 else (12, 17, 26),
                             outline=GREEN if lit > 0.5 else (40, 54, 76), width=2 if lit > 0.5 else 1)
         d.rounded_rectangle((82, ry + 18, 138, ry + 80), radius=9, fill=GOLD if lit > 0.5 else (32, 44, 64))
         draw_center_text(d, 110, ry + 34, num, F(MONO_B, 23), (8, 12, 18) if lit > 0.5 else SLATE)
@@ -866,8 +895,8 @@ def _render_act5_checklist(tl: float) -> Image.Image:
 
 
 def _render_act5_outro(tl: float) -> Image.Image:
-    uo = clamp((tl - 25.00) / 4.80)
-    fade_in  = smootherstep(clamp((tl - 25.00) / 0.85))
+    uo = clamp((tl - 24.80) / 5.00)
+    fade_in  = smootherstep(clamp((tl - 24.80) / 0.85))
     fade_out = 1.0 - smoothstep(0.75, 1.0, uo)
     fade = fade_in * fade_out
     arr = np.zeros((H, W, 3), dtype=np.float32)
@@ -893,15 +922,13 @@ def _render_act5_outro(tl: float) -> Image.Image:
 
 
 def render_world_act5(t: float) -> Image.Image:
-    tl = t - T_A4_END  # 0 .. 29.80s
-    # Smooth 1.20s dual-scene optical focus-rack dissolve from Hero PCB -> Golden Anamorphic Sonar Outro!
+    tl = t - T_A4_END
     if tl <= 24.80:
-        return _render_act5_checklist(tl)
+        return _render_act5_checklist(tl, t)
     elif tl >= 26.00:
         return _render_act5_outro(tl)
     else:
-        u = (tl - 24.80) / 1.20
-        return blend_optical_pair(_render_act5_checklist(tl), _render_act5_outro(tl), u, dolly=0.04)
+        return blend_optical_pair(_render_act5_checklist(tl, t), _render_act5_outro(tl), (tl - 24.80) / 1.20, dolly=0.04)
 
 
 # ==============================================================================
@@ -910,44 +937,44 @@ def render_world_act5(t: float) -> Image.Image:
 def get_chrome_meta(t: float):
     if t < T_A1_END:
         if t < 11.5:
-            c1, c2 = "Routed 25 um diff-pairs for a 0.40 mm AI processor BGA", "Verified in CAD — then subtractive etching wrecked the board!"
+            c1, c2 = "In CAD, 25 um diff-pairs from a 0.40 mm AI BGA look clean:", "Full-height 16 GHz eye, smooth pulses & steady 50 Ohm Z0!"
         elif t < 22.0:
-            c1, c2 = "Traces pinched open by acid · -4.1 dB extra 16 GHz loss", "And impedance drifts wild by +/-10% across the panel!"
+            c1, c2 = "Switch to REAL subtractive fab: acid undercut kills the link!", "Reflections bounce back, Z0 drifts +/-10% & eye collapses -4.1 dB!"
         else:
-            c1, c2 = "Why does standard etching hit a brick wall below 50 um?", "Because you cannot spray acid sideways and expect a rectangle!"
-        return "ACT 01 · ULTRA-HDI WALL", "ACID KILLS FINE TRACES", "Why subtractive etching fails below 50 um L/S", c1, c2, (RED if t >= 14.5 else GOLD)
+            c1, c2 = "Why does chemical etching hit a brick wall below 50 um?", "Watch the acid chamber live — you can't spray acid sideways!"
+        return "ACT 01 · ULTRA-HDI WALL", "ACID KILLS FINE TRACES", "Live 16 GHz BGA signal waves · CAD vs Real Fab", c1, c2, (RED if t >= 11.8 else GREEN)
     elif t < T_A2_END:
         tl = t - T_A1_END
-        if tl < 18.0:
-            c1, c2 = "Liquid acid eats vertically AND laterally under resist", "Creating sloped 72 deg trapezoidal walls on 15 um copper"
-        elif tl < 38.4:
-            c1, c2 = "At 25 um nominal width, acid shaves -39% off the top crown!", "Turning your CAD rectangle into a 15.3 um knife-edge trapezoid"
+        if tl < 25.0:
+            c1, c2 = "Watch FeCl3 acid spray eat DOWN & SIDEWAYS under photoresist", "Forming sloped 72 deg trapezoids instead of straight rectangles!"
+        elif tl < 41.9:
+            c1, c2 = "Drag width 50 -> 25 um: acid shaves -39% off the top crown!", "Leaving only a fragile 15.3 um knife-edge trapezoid on 15 um Cu"
         else:
-            c1, c2 = "Under 500x AOI, minor etch variation bites traces open:", "Jagged lateral mouse-bites & severed BGA escape necks!"
-        return "ACT 02 · ETCH PHYSICS", "THE 72 deg TRAPEZOID", "Live trace-width scrubber & 500x AOI over-etch scan", c1, c2, (RED if tl > 14.0 else CYAN)
+            c1, c2 = "Zoom 2.4x under 500x AOI: minor etch drift severs traces open!", "Electrical current arcs & stops dead at the mouse-bite gap!"
+        return "ACT 02 · LIVE ETCH LAB", "THE 72 deg TRAPEZOID", "Interactive acid-etch chamber & 2.4x AOI open-circuit scan", c1, c2, (RED if tl > 27.0 else CYAN)
     elif t < T_A3_END:
         tl = t - T_A2_END
-        if tl < 20.9:
-            c1, c2 = "Trap #1: Trapezoidal acid undercut (72 deg sidewalls)", "Eats 39% off a 25 um trace crown -> +/-10% Z0 drift & opens"
-        elif tl < 41.9:
-            c1, c2 = "Trap #2: Rough 1.1 um copper teeth vs 0.54 um skin depth", "16 GHz current slams into foil teeth -> 1.89x loss (3.18 dB/in)"
+        if tl < 20.5:
+            c1, c2 = "Trap #1: 72 deg undercut eats -39% off the copper trace crown", "Distorted E-field lines push impedance off-target by +/-10%!"
+        elif tl < 43.5:
+            c1, c2 = "Trap #2: 16 GHz current (0.54 um) slams into 1.10 um foil teeth", "Zig-zag path erupts in I^2R heat -> 1.89x loss (3.18 dB/in)!"
         else:
-            c1, c2 = "Trap #3: Coarse 2116 glass stubs in UV-laser microvias", "Deflects UV beams, weakens plating & chokes BGA fanout!"
-        return "ACT 03 · 3 ETCH TRAPS", "HOW ETCHING BREAKS HDI", "Real 2000x/5000x SEM & microvia failure analysis", c1, c2, RED
+            c1, c2 = "Trap #3: 355 nm UV laser scatters off coarse 2116 glass fibers", "Leaving jagged protruding stubs, voids & weak microvia plating!"
+        return "ACT 03 · 3 ETCH TRAPS", "HOW ETCHING BREAKS HDI", "Live E-field, 16 GHz skin wave & 355 nm UV-laser physics", c1, c2, RED
     elif t < T_A4_END:
         tl = t - T_A3_END
-        if tl < 25.9:
-            c1, c2 = "Step 1: Switch to mSAP (2 um seed + vertical dry-film plating)", "Sidewalls lock at 88 deg -> cuts Z0 scatter +/-10% -> +/-5%!"
-        elif tl < 47.4:
-            c1, c2 = "Step 2: Ultra-smooth Rq 0.28 um + 1037 spread glass / ABF", "Saves +4.1 dB @ 16 GHz & produces stub-free 40-50 um microvias"
-        elif tl < 64.0:
-            c1, c2 = "Step 3: Route 25/25 um mSAP three-abreast in 0.40 mm BGA", "3x escape density cuts signal layers & shrinks board thickness!"
+        if tl < 26.0:
+            c1, c2 = "Step 1: 4-Stage mSAP grows copper UPWARD inside an 88 deg mold", "2 um seed + electroplating + flash etch -> +/-5% Z0 tolerance!"
+        elif tl < 44.5:
+            c1, c2 = "Step 2: 16 GHz race — smooth mSAP seed (Rq 0.28) vs jagged foil", "Bullet wave glides flat -> drops loss 3.18 -> 2.15 dB/in (+4.1 dB!)"
+        elif tl < 60.0:
+            c1, c2 = "Step 3: 0.40 mm BGA escape — 1 fat track fails vs 3 mSAP tracks!", "Tripling escape density (5 with 15 um SAP) slashes layer count!"
         else:
-            c1, c2 = "2000x pixel-locked cross-sections side by side:", "Eroded 72 deg trapezoids (left) vs 88 deg mSAP rectangles (right)"
-        tag = "ACT 04 · 2000x CALIPER" if tl >= 64.0 else "ACT 04 · mSAP UPGRADE"
-        tit = "72 deg vs 88 deg mSAP" if tl >= 64.0 else "THE mSAP BREAKTHROUGH"
-        sub = "Pixel-locked 2000x polarized metallography comparison" if tl >= 64.0 else "3-step vertical plating, smooth seed & 3-track BGA escape"
-        return tag, tit, sub, c1, c2, (GREEN if tl >= 6.0 else CYAN)
+            c1, c2 = "2000x pixel-locked cross-sections with live 2.0x wall zoom:", "Eroded 72 deg trapezoids (left) vs 88 deg mSAP rectangles (right)"
+        tag = "ACT 04 · 2000x CALIPER" if tl >= 60.0 else "ACT 04 · mSAP SIMULATOR"
+        tit = "72 deg vs 88 deg mSAP" if tl >= 60.0 else "HOW mSAP SOLVES IT"
+        sub = "Pixel-locked 2000x metallography + live 2.0x optical loupe" if tl >= 60.0 else "Live 4-stage plating, 16 GHz wave race & BGA escape router"
+        return tag, tit, sub, c1, c2, GREEN
     else:
         return ("ACT 05 · IPC-2226A RULE", "4 ULTRA-HDI RULES",
                 "Specify these before routing your next fine-pitch BGA",
@@ -975,19 +1002,19 @@ def render_frame_at_time(t: float) -> Image.Image:
         world = _render_act_world(idx, t)
 
     shake, ca = 0.0, 0.0
-    if 14.45 <= t <= 15.05:
-        ev = math.exp(-((t - 14.60) / 0.16) ** 2)
-        shake, ca = 4.5 * ev, 2.2 * ev
-    elif 71.7 <= t <= 72.3:
-        ev = math.exp(-((t - 71.9) / 0.16) ** 2)
-        shake, ca = 3.8 * ev, 1.8 * ev
+    if 11.70 <= t <= 12.40:
+        ev = math.exp(-((t - 11.90) / 0.16) ** 2)
+        shake, ca = 5.2 * ev, 2.5 * ev
+    elif (T_A1_END + 42.1) <= t <= (T_A1_END + 42.8):
+        ev = math.exp(-((t - (T_A1_END + 42.3)) / 0.16) ** 2)
+        shake, ca = 4.2 * ev, 2.0 * ev
 
-    out = apply_cinema_pro_vfx(world, t, shake_amp=shake, ca_px=ca, bloom_str=0.20)
+    out = apply_cinema_pro_vfx(world, t, shake_amp=shake, ca_px=ca, bloom_str=0.22)
     return composite_global_chrome_smooth(out, t)
 
 
 # ==============================================================================
-# BROADCAST AUDIO MIXER (voice-00 + CINEMA SCORE + OPTICAL WHOOSHES + EBU R128)
+# BROADCAST AUDIO MIXER (voice-00 + DYNAMIC CINEMA SCORE + INTERACTIVE SFX)
 # ==============================================================================
 def build_audio_master(out_wav: Path):
     sr = 48000
@@ -1017,19 +1044,18 @@ def build_audio_master(out_wav: Path):
     duck = np.clip(np.convolve(vo_env, np.ones(win) / win, mode="same") * 8.0, 0.0, 1.0)
 
     t_arr = np.arange(n_tot, dtype=np.float64) / sr
-    # Smooth frequency crossfade from E-minor (Acts 1-3) -> E-major (Acts 4-5) over 2.0s!
     u_maj = np.clip((t_arr - (T_A3_END - 1.0)) / 2.0, 0.0, 1.0)
     f_3rd = 196.00 * (1.0 - u_maj) + 207.65 * u_maj
     pad = (0.55 * np.sin(2 * np.pi * 82.41 * t_arr) +
            0.30 * np.sin(2 * np.pi * 123.47 * t_arr + 0.4) +
            0.18 * np.sin(2 * np.pi * f_3rd * t_arr) * (0.55 + 0.45 * np.sin(2 * np.pi * 0.21 * t_arr)))
-    beat = np.exp(-((t_arr % 0.5) / 0.035)) * np.sin(2 * np.pi * 329.63 * t_arr) * 0.07
+    beat = np.exp(-((t_arr % 0.5) / 0.035)) * np.sin(2 * np.pi * 329.63 * t_arr) * 0.075
     fade_io = np.clip(t_arr / 1.5, 0.0, 1.0) * np.clip((TOTAL_DUR - t_arr) / 2.4, 0.0, 1.0)
     mg = (0.048 - 0.026 * duck) * fade_io
     mix_L += (pad * 0.95 + beat) * mg
     mix_R += (pad * 1.05 - beat * 0.85) * mg
 
-    rng = np.random.default_rng(2121)
+    rng = np.random.default_rng(2129)
 
     def add_sfx(t_s: float, kind: str):
         i0 = int(round(t_s * sr))
@@ -1041,21 +1067,25 @@ def build_audio_master(out_wav: Path):
         elif kind == "click":
             dur = int(0.055 * sr)
             ts = np.arange(dur) / sr
-            sig = np.exp(-ts / 0.009) * (0.7 * np.sin(2 * np.pi * 1720 * ts) + 0.4 * np.sin(2 * np.pi * 3340 * ts)) * 0.20
+            sig = np.exp(-ts / 0.009) * (0.7 * np.sin(2 * np.pi * 1720 * ts) + 0.4 * np.sin(2 * np.pi * 3340 * ts)) * 0.22
         elif kind == "snap":
-            dur = int(0.32 * sr)
+            dur = int(0.36 * sr)
             ts = np.arange(dur) / sr
             sig = (np.exp(-ts / 0.015) * rng.normal(0, 1.0, dur) * 0.48 +
-                   np.exp(-ts / 0.11) * np.sin(2 * np.pi * 66 * ts) * 0.80) * 0.28
+                   np.exp(-ts / 0.12) * np.sin(2 * np.pi * 62 * ts) * 0.85) * 0.30
         elif kind == "laser":
-            dur = int(2.60 * sr)
+            dur = int(3.00 * sr)
             ts = np.arange(dur) / sr
-            env = np.maximum(0.0, np.sin(np.pi * ts / 2.60))
-            sig = env * (0.5 * np.sin(2 * np.pi * (460 + 260 * ts) * ts) + 0.3 * np.sin(2 * np.pi * 1318.5 * ts)) * 0.14
+            env = np.maximum(0.0, np.sin(np.pi * ts / 3.00))
+            sig = env * (0.5 * np.sin(2 * np.pi * (460 + 260 * ts) * ts) + 0.3 * np.sin(2 * np.pi * 1318.5 * ts)) * 0.15
+        elif kind == "chime":
+            dur = int(0.75 * sr)
+            ts = np.arange(dur) / sr
+            sig = np.exp(-ts / 0.24) * (0.5 * np.sin(2 * np.pi * 880 * ts) + 0.5 * np.sin(2 * np.pi * 1318.5 * ts)) * 0.17
         elif kind == "sonar":
-            dur = int(2.10 * sr)
+            dur = int(2.20 * sr)
             ts = np.arange(dur) / sr
-            sig = np.exp(-ts / 0.68) * (0.65 * np.sin(2 * np.pi * 659.25 * ts) + 0.35 * np.sin(2 * np.pi * 1318.51 * ts)) * 0.18
+            sig = np.exp(-ts / 0.70) * (0.65 * np.sin(2 * np.pi * 659.25 * ts) + 0.35 * np.sin(2 * np.pi * 1318.51 * ts)) * 0.18
         else:
             return
         i1 = min(n_tot, i0 + len(sig))
@@ -1065,23 +1095,28 @@ def build_audio_master(out_wav: Path):
 
     for ct in ACT_CUTS:
         add_sfx(ct - TRANS_HALF, "whoosh")
-    add_sfx(T_A1_END + 38.4 - TRANS_HALF, "whoosh")
-    add_sfx(T_A3_END + 64.0 - TRANS_HALF, "whoosh")
+    for sub_t in [T_A1_END + 41.9, T_A2_END + 20.5, T_A2_END + 43.5,
+                  T_A3_END + 26.0, T_A3_END + 44.5, T_A3_END + 60.0]:
+        add_sfx(sub_t - 0.42, "whoosh")
     add_sfx(T_A4_END + 24.80, "whoosh")
 
-    add_sfx(14.55, "snap")
-    add_sfx(T_A1_END + 2.50, "click")
-    add_sfx(T_A1_END + 39.00, "snap")
+    add_sfx(11.80, "snap")
+    add_sfx(T_A1_END + 2.00, "click")
+    add_sfx(T_A1_END + 25.00, "click")
+    add_sfx(T_A1_END + 42.30, "snap")
     add_sfx(T_A2_END + 1.60, "click")
-    add_sfx(T_A2_END + 22.50, "click")
-    add_sfx(T_A2_END + 43.50, "click")
-    add_sfx(T_A3_END + 3.00, "laser")
-    add_sfx(T_A3_END + 26.00, "click")
-    add_sfx(T_A3_END + 47.50, "click")
-    add_sfx(T_A4_END + 25.30, "sonar")
+    add_sfx(T_A2_END + 22.00, "click")
+    add_sfx(T_A2_END + 45.00, "click")
+    add_sfx(T_A3_END + 1.20, "click")
+    add_sfx(T_A3_END + 21.00, "laser")
+    add_sfx(T_A3_END + 26.50, "click")
+    add_sfx(T_A3_END + 45.00, "click")
+    add_sfx(T_A3_END + 49.00, "chime")
+    add_sfx(T_A3_END + 55.50, "chime")
+    add_sfx(T_A4_END + 25.20, "sonar")
 
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    raw_wav = BUILD_DIR / "audio_raw.wav"
+    raw_wav = BUILD_DIR / "audio_raw_v2.wav"
     peak = max(float(np.max(np.abs(mix_L))), float(np.max(np.abs(mix_R))), 1e-6)
     sc = min(1.0, 0.88 / peak)
     inter = np.empty((n_tot, 2), dtype=np.int16)
@@ -1141,7 +1176,7 @@ def _init_worker():
     bot_s = np.clip((yy - 1660.0) / 260.0, 0.0, 1.0) * 0.68
     _G["scrim_mul"] = (1.0 - np.maximum(top_s, bot_s))[:, :, None]
 
-    rng = np.random.default_rng(2122)
+    rng = np.random.default_rng(2129)
     bk = np.zeros((H, W, 3), dtype=np.float32)
     for _ in range(18):
         bx = rng.uniform(60, W - 60)
@@ -1163,15 +1198,13 @@ def _render_chunk(args):
 
 def run_preview():
     _init_worker()
-    out_dir = Path("/tmp/uhdi_preview")
+    out_dir = Path("/tmp/uhdi_v2_preview")
     out_dir.mkdir(parents=True, exist_ok=True)
     times = [
-        6.0, 18.0, 32.8,          # Act 1 TDR Probe -> Act 1 Acid Spike -> Act1->2 Focus-Rack!
-        62.0, 78.0, 96.0,         # Act 2A 25um Undercut -> Act 2B 500x Mouse-Bite -> Act 3 Trap #1!
-        118.0, 140.0, 157.6,      # Act 3 Trap #2 SEM Teeth -> Trap #3 UV Via Glass -> Act 4A LIVE LASER WIPE!
-        166.0, 188.0, 209.0,      # Act 4A 88 deg Rect -> Step 2 Loss Drop -> Step 3 3-Track Escape!
-        226.0, 254.0,             # Act 4B 2000x Split-Caliper -> Act 5 Hero mSAP Rule Card!
-        260.6, 262.6,             # Act 5->Outro SMOOTH CROSS-DISSOLVE! -> Golden Sonar Outro!
+        6.0, 16.0, 44.0, 68.0,      # Act 1 CAD -> Act 1 FAIL -> Act 2A Acid Spraying -> Act 2A 25um -39% Collapse!
+        80.0, 98.0, 120.0, 142.0,   # Act 2B 2.4x Loupe & Arc -> Act 3 Trap 1 E-Field -> Trap 2 Skin Wave -> Trap 3 UV Laser!
+        166.5, 175.6, 186.0, 200.5, # Act 4 Step 1 Cu2+ Plating -> Step 1 Laser Reveal -> Step 2 16G Race -> Step 3 1-trk DRC FAIL!
+        205.5, 224.0, 254.0, 260.6, # Act 4 Step 3 3-trk mSAP PASS! -> Sub-4B 2.0x Loupe Caliper -> Act 5 Pulses -> Smooth Outro Dissolve!
     ]
     t0 = time.time()
     frames = [render_frame_at_time(ts) for ts in times]
@@ -1186,19 +1219,16 @@ def run_preview():
             d.rectangle((0, 0, 128, 30), fill=(0, 0, 0))
             d.text((8, 5), f"t={times[idx]:5.1f}s", font=F(MONO_B, 17), fill=GOLD)
             sheet.paste(thumb, ((j % 4) * tw, (j // 4) * th))
-        sheet.save(out_dir / f"sheet_uhdi_part{si + 1}.jpg", quality=92)
-    print(f"Preview complete: 16 frames in {dt:.2f}s ({16.0/dt:.2f} fps single-core) -> /tmp/uhdi_preview/sheet_uhdi_part1.jpg & part2.jpg")
+        sheet.save(out_dir / f"sheet_v2_part{si + 1}.jpg", quality=92)
+    print(f"v2 Preview complete: 16 frames in {dt:.2f}s ({16.0/dt:.2f} fps single-core) -> /tmp/uhdi_v2_preview/sheet_v2_part1.jpg & part2.jpg")
 
 
 def run_full_render():
     t0 = time.time()
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    master_wav = BUILD_DIR / "audio_master_r128.wav"
-    if master_wav.exists() and master_wav.stat().st_size > 10_000_000:
-        print(f"[1/3] Reusing existing EBU R128 broadcast audio master ({master_wav.stat().st_size/(1024*1024):.1f} MiB)...")
-    else:
-        print("[1/3] Mixing broadcast audio (voice-00 + score + optical whooshes + SFX + EBU R128)...")
-        build_audio_master(master_wav)
+    master_wav = BUILD_DIR / "audio_master_v2_r128.wav"
+    print("[1/3] Mixing v2 broadcast audio (voice-00 + score + interactive VFX SFX + EBU R128)...")
+    build_audio_master(master_wav)
 
     print(f"[2/3] Rendering {TOTAL_FRAMES} frames (1080x1920 @ {FPS}fps, CRF 20) -> {OUT_MP4.name}...")
     cmd = [
