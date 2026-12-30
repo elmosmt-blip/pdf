@@ -1,6 +1,12 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.6 Real-Contour SEM Physics & Eye-Diagram Reference (Reel #14 — Copper Roughness & Skin Effect @ 28 GHz):** `demos/reel_copper_roughness/SMTInsider_Copper_Roughness_HVLP4_9x16.mp4`
+  - **Google Drive ID:** `1H9WjVYeLicZlBAdkgv-qwaJsj_-wPjJu`
+  - **Reference Pipeline:** `demos/reel_copper_roughness/build_reel_copper_roughness.py`
+- **v5.6 Surgical 0.00px Cross-Section & EM Coupling Reference (Reel #13 — Crosstalk 3W vs 3H):** `demos/reel_crosstalk_3w_3h/SMTInsider_Crosstalk_3W_vs_3H_9x16.mp4`
+  - **Google Drive ID:** `1b2FR6o7lSY9EmrN5lW0c4vxMqP5OC121`
+  - **Reference Pipeline:** `demos/reel_crosstalk_3w_3h/build_reel_crosstalk_3w_3h.py` (commit `c39d861`)
 - **v5.6 Smooth Optical Transitions Reference (Reel #12 — MLCC DC Bias Derating):** `demos/reel_mlcc_dcbias/SMTInsider_MLCC_DC_Bias_Derating_9x16.mp4`
   - **Google Drive ID:** `1V1DEMQqaw6rmlNQoobrox2g1NsogIyBo`
   - **Reference Pipeline:** `demos/reel_mlcc_dcbias/build_reel_mlcc_dcbias.py`
@@ -46,5 +52,5 @@ Every reel MUST include the full **PRO VFX** optical & kinetic polish while pres
 - **Kinetic UI & Captions:** Spring-eased (`ease_out_back`) callouts and RMS-locked pill captions with subtle neon accent glow on highlighted metrics, **glass-sheen diagonal sweep** across the Act 5 Design Rule card, and **golden anamorphic sonar outro** (`SMTINSIDER`).
 
 ## 5. Mandatory Pre-Delivery QA Gate
-1. Visual inspection of 12 `--preview` frames (`read_file`) **including mid-transition dissolve frames** (`t = cut_i`): verify zero missing font glyphs (supported in static `Inter`/`JetBrainsMono`: `° µ × · ± — ³`; never use `ε Δ ◀ ▶ → ← ≤ ≥ ◎`), zero bloom overexposure/clipping, zero callout/HUD/subtitle overlaps, 100% board-color continuity, and smooth optical mid-transitions.
-2. Full MP4 decode check (`ffmpeg -i`, `0` errors), EBU R128 loudness check (`-14.0 ± 0.5 LUFS`, `TP ≤ -1.5 dBFS`), voice F0 verification (`~101–116 Hz`), and 12-frame decoded MP4 contact-sheet review (including all 4 mid-transition dissolves) via `read_file` before Google Drive upload & `present_file` delivery.
+1. Visual inspection of 12 `--preview` frames (`read_file`) **including mid-transition dissolve frames** (`t = cut_i`): verify zero missing font glyphs (supported in static `Inter`/`JetBrainsMono`: `° µ × · ± — ² ³`; never use `ε δ ρ π Δ ◀ ▶ → ← ≤ ≥ ◎`), zero bloom overexposure/clipping, zero callout/HUD/subtitle overlaps, 100% board-color continuity, and smooth optical mid-transitions.
+2. Full MP4 decode check (`ffmpeg -i`, `0` errors), EBU R128 loudness check (`-14.0 ± 0.5 LUFS`, `TP ≤ -1.5 dBFS`, always wrap `float32` fractional powers with `np.maximum(0.0, np.sin(...))` to prevent `NaN` audio clicks), voice F0 verification (`~101–116 Hz`), and 12-frame decoded MP4 contact-sheet review (including all 4 mid-transition dissolves) via `read_file` before Google Drive upload & `present_file` delivery.
