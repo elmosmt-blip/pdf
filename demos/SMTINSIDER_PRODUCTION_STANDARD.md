@@ -1,6 +1,9 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.6 PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.6 100% Photorealistic Cleanroom Macro, 500x/800x SEM, 2D X-Ray & Pixel-Locked 200x 3D SPI Reference (Reel #20 — SMT Stencil Area Ratio & 3D SPI):** `demos/reel_stencil_spi/SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4`
+  - **Google Drive ID:** `1dOesZtSGSww41YvAJbgI6FZVu6Hvay-E` (`SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4`)
+  - **Reference Pipeline:** `demos/reel_stencil_spi/build_reel_stencil_spi.py`
 - **v5.6 100% Photorealistic 1000x IPC-TM-650 Metallography & TMA Studio Reference (Reel #19 — PCB Z-Axis CTE, Tg & Via Barrel Cracking):** `demos/reel_z_cte_tg/SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4`
   - **Google Drive ID:** `1UJUC6Y23N9RvxGxHC7QKi2wFoTEEDEif` (`SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4`)
   - **Reference Pipeline:** `demos/reel_z_cte_tg/build_reel_z_cte_tg.py`
