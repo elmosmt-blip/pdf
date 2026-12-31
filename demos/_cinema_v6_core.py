@@ -768,11 +768,13 @@ def render_split_caliper(before_rgb, after_rgb, split_x, y_top=250, y_bot=1680,
 # ==============================================================================
 # A6. ACT-5 BOOKMARK ENGINEERING CHEATSHEET TABLE (SAVE / SCREENSHOT TRIGGER)
 # ==============================================================================
-def render_cheatsheet_table(img, box, title, rows, toolkit_module="", t_local=0.0):
+def render_cheatsheet_table(img, box, title, rows, toolkit_module="", t_local=0.0, preset_label=""):
     """
     A6. Bookmark Trigger: Compact high-value engineering limit table that engineers
     pause and screenshot for their team Slack/Wiki.
     rows = [(param, safe_limit, danger_zone, rule_note), ...]
+    preset_label = Exact Reel Preset code shown in PCB Engineering Toolkit 3D v10.0
+                   (e.g., "Reel #07 - 24V Buck 48V Hot Loop  |  ?reel=07")
     """
     img = draw_glass_card(img, box, radius=22, fill=(9, 15, 27, 232),
                           outline=(251, 191, 36, 170), outline_w=2)
@@ -802,7 +804,8 @@ def render_cheatsheet_table(img, box, title, rows, toolkit_module="", t_local=0.
     d.text((c2, hy + 6), "SAFE TARGET", font=f_col, fill=C_GREEN)
     d.text((c3, hy + 6), "DANGER ZONE", font=f_col, fill=C_RED)
 
-    avail_h = (y1 - 54) - (hy + 38)
+    footer_h = 84 if preset_label else (54 if toolkit_module else 20)
+    avail_h = (y1 - footer_h) - (hy + 38)
     step = avail_h / max(1, len(rows))
     for i, (param, safe_v, danger_v, note) in enumerate(rows):
         vis = smoothstep(0.25 + i * 0.85, 0.85 + i * 0.85, t_local)
@@ -819,12 +822,22 @@ def render_cheatsheet_table(img, box, title, rows, toolkit_module="", t_local=0.
         if note:
             d.text((c1, ry + 28), note, font=f_n, fill=(*C_MUTED, a))
 
-    # Toolkit footer bar
-    if toolkit_module:
-        d.line([(x0 + 18, y1 - 48), (x1 - 18, y1 - 48)], fill=(65, 86, 118, 120), width=1)
+    # Toolkit Product-Loop footer bar (Module + 1-Click Reel Preset callout)
+    if toolkit_module or preset_label:
+        fy = y1 - footer_h + 4
+        d.line([(x0 + 18, fy), (x1 - 18, fy)], fill=(65, 86, 118, 130), width=1)
         f_tk = F("JetBrainsMono-Bold.ttf", 16)
-        tk_txt = f"PCB Engineering Toolkit 3D v10.0  ·  Module: {toolkit_module}"
-        d.text((x0 + 24, y1 - 36), tk_txt, font=f_tk, fill=C_CYAN)
+        if toolkit_module:
+            tk_txt = f"PCB Engineering Toolkit 3D v10.0  |  Module: {toolkit_module}"
+            d.text((x0 + 24, fy + 10), tk_txt, font=f_tk, fill=C_CYAN)
+        if preset_label:
+            py = fy + (38 if toolkit_module else 14)
+            badge_txt = "LOAD PRESET"
+            bw = int(d.textlength(badge_txt, font=f_col)) + 16
+            d.rounded_rectangle((x0 + 24, py, x0 + 24 + bw, py + 28), radius=6,
+                                fill=(251, 191, 36, 42), outline=(251, 191, 36, 225), width=2)
+            d.text((x0 + 32, py + 5), badge_txt, font=f_col, fill=C_GOLD)
+            d.text((x0 + 36 + bw, py + 4), preset_label, font=f_tk, fill=C_WHITE)
 
     # Periodic studio glass sheen sweep across the cheatsheet card
     sweep_u = (t_local * 0.22) % 1.0

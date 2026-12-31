@@ -81,7 +81,9 @@
     "shorts_title": "0 DRC Errors... Yet 48V Spikes Melt This 24V Buck MOSFET! #pcbdesign #electronics",
     "hook": "Your 24V-to-5V buck passes DRC with zero errors and uses a 40V MOSFET — yet in the field it hits 128 C, spikes to 48V, and fails CISPR 32 by +18 dB. Here is the 16 nH hot-loop physics.",
     "description": "Deep-dive real-lab hardware breakdown of synchronous buck converter hot-loop inductance (C_IN -> Q1 -> Q2): live Bench-Split V_SW(t) ringing oscilloscope, 400x IPC-TM-650 L2 return-plane magnetic image cancellation, FLIR 128 C avalanche thermography, near-field EMC H-probe CISPR 32 sweep, 500x decapped HEXFET molten breakdown crater, and pixel-locked BEFORE/AFTER redesign proof (48.0 -> 25.2 V, 58.4 -> 29.4 dBuV/m, 128 -> 56 C).",
-    "toolkit_module": "Buck Hot-Loop & EMI Analyzer (power / switching)",
+    "toolkit_module": "PDN & Buck Hot-Loop Analyzer (pdn)",
+    "reel_number": 7,
+    "preset_code": "Reel #07 — 24V Buck 48V Hot Loop",
     "hashtags": ["#PCBDesign", "#PowerElectronics", "#HardwareEngineering", "#EMC", "#CISPR32", "#BuckConverter", "#SMTInsider"]
   }
 }

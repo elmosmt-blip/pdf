@@ -3,6 +3,7 @@ import {
   Link2,
   GitCompare,
   Search,
+  Film,
   Download,
   Upload,
   Printer,
@@ -15,6 +16,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { DOMAIN_CATEGORIES, MODULES, MODULE_GROUPS, MODULE_MAP, UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
+import { REEL_PRESETS } from '../data/reelPresets.js';
 
 /**
  * Utility Menu Bar + Clean 2-Row Domain-Grouped Navigation Bar (6 Domains -> 34 Modules)
@@ -400,12 +402,25 @@ export default function TopMenuAndTabs({
           </div>
         </div>
 
-        {/* v5.1 Quick Productivity Toolbar: Command Palette (Ctrl+K), A/B Compare, Share Link */}
+        {/* v10.0 Quick Productivity Toolbar: Reel Presets, Command Palette (Ctrl+K), A/B Compare, Share Link */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={() => onOpenModal('reel-presets')}
+            title="Load exact FAIL / FIXED parameters from all 25 SMTInsider video reels (Alt+R)"
+            className="px-2.5 py-0.5 rounded-md bg-gradient-to-r from-[#ddbb83]/22 to-[#53d1cc]/18 border border-[#ddbb83]/60 hover:border-[#ddbb83] text-[11px] font-semibold text-[#f5dfb0] hover:text-white flex items-center gap-1.5 transition cursor-pointer shadow-[0_0_12px_rgba(221,187,131,0.14)]"
+          >
+            <Film className="w-3.5 h-3.5 text-[#ddbb83]" />
+            <span>Reel Presets</span>
+            <span className="px-1 py-0 rounded bg-[#0a1018]/80 border border-[#ddbb83]/40 text-[9.5px] font-mono text-[#ddbb83]">
+              {REEL_PRESETS.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => onOpenModal('command-palette')}
-            title="Jump to any of 25 calculators or actions (Ctrl+K / Cmd+K)"
+            title="Jump to any of 35 calculators or actions (Ctrl+K / Cmd+K)"
             className="px-2 py-0.5 rounded-md bg-[#111924] border border-[rgba(146,165,185,0.22)] hover:border-[#53d1cc]/60 text-[11px] text-[#cbd5e1] hover:text-white flex items-center gap-1.5 transition cursor-pointer"
           >
             <Search className="w-3 h-3 text-[#53d1cc]" />

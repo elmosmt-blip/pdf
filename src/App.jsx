@@ -32,8 +32,10 @@ import TopMenuAndTabs from './components/TopMenuAndTabs.jsx';
 import OptionsSidebar from './components/OptionsSidebar.jsx';
 import Viewport3D from './components/Viewport3D.jsx';
 import TabWorkspace from './components/TabWorkspace.jsx';
+import ActiveReelBanner from './components/ActiveReelBanner.jsx';
 import ModuleSweepChart from './components/ModuleSweepChart.jsx';
 import ToolModals from './components/ToolModals.jsx';
+import { findReelPreset } from './data/reelPresets.js';
 
 export default function App() {
   const [activeModuleId, setActiveModuleId] = useState('via-properties');
@@ -44,38 +46,102 @@ export default function App() {
   const [activeModal, setActiveModal] = useState(null);
   const [designA, setDesignA] = useState(null);
   const [activeFabId, setActiveFabId] = useState(null);
+  const [activeReel, setActiveReel] = useState(null);
   const [snapshotDataUrl, setSnapshotDataUrl] = useState(null);
   const [toast, setToast] = useState(null);
   const snapshotGetterRef = useRef(null);
 
-  // Restore shareable #cfg= URL hash on first load
+  // Restore shareable #cfg= URL hash or ?reel=XX&mode=fail|fixed|ab deep link on first load
   useEffect(() => {
     const validIds = new Set(MODULES.map((m) => m.id));
     const decoded = decodeProjectHash(window.location.hash, validIds);
-    if (!decoded) return;
-    if (decoded.globalOpts) {
-      setGlobalOpts((prev) => ({ ...prev, ...decoded.globalOpts }));
+    if (decoded) {
+      if (decoded.globalOpts) {
+        setGlobalOpts((prev) => ({ ...prev, ...decoded.globalOpts }));
+      }
+      if (decoded.activeInputs) {
+        setModuleInputs((prev) => ({
+          ...prev,
+          [decoded.activeModuleId]: {
+            ...(prev[decoded.activeModuleId] || {}),
+            ...decoded.activeInputs,
+          },
+        }));
+      }
+      setActiveModuleId(decoded.activeModuleId);
+      setSolvePulse((p) => p + 1);
+      setToast(`Loaded shared configuration (${MODULE_MAP[decoded.activeModuleId]?.tabLabel || decoded.activeModuleId})`);
+      return;
     }
-    if (decoded.activeInputs) {
-      setModuleInputs((prev) => ({
-        ...prev,
-        [decoded.activeModuleId]: {
-          ...(prev[decoded.activeModuleId] || {}),
-          ...decoded.activeInputs,
-        },
-      }));
+
+    // Check URL query (?reel=24&mode=fail|fixed|ab or ?preset=...) or hash (#reel=24)
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const hashQuery = (window.location.hash || '').replace(/^#/, '');
+    const hashParams = hashQuery.includes('reel=') || hashQuery.includes('preset=')
+      ? new URLSearchParams(hashQuery)
+      : null;
+    const reelParam =
+      searchParams.get('reel') ||
+      searchParams.get('preset') ||
+      hashParams?.get('reel') ||
+      hashParams?.get('preset');
+    const modeParam = (
+      searchParams.get('mode') ||
+      hashParams?.get('mode') ||
+      'fail'
+    ).toLowerCase();
+
+    if (reelParam) {
+      const preset = findReelPreset(reelParam);
+      if (preset && MODULE_MAP[preset.moduleId]) {
+        const mod = MODULE_MAP[preset.moduleId];
+        const initGlobal = { ...DEFAULT_GLOBAL_OPTIONS };
+        const initProgram = { ...DEFAULT_PROGRAM_OPTIONS };
+        const sep = initProgram.decimalSeparator || '.';
+        const beforeInputs = { ...mod.defaultInputs, ...preset.before };
+        const afterInputs = { ...mod.defaultInputs, ...preset.after };
+
+        if (modeParam === 'ab') {
+          const bRes = mod.calculator(beforeInputs, initGlobal, initProgram);
+          const bKpi = buildModuleKpiSummary(mod, beforeInputs, bRes, initGlobal, sep);
+          setDesignA(
+            captureDesignSnapshot({
+              label: `Reel #${String(preset.reelNumber).padStart(2, '0')} FAIL`,
+              moduleMeta: mod,
+              inputs: beforeInputs,
+              globalOpts: initGlobal,
+              result: bRes,
+              kpiSummary: bKpi,
+            })
+          );
+          setModuleInputs((prev) => ({ ...prev, [preset.moduleId]: afterInputs }));
+          setActiveModuleId(preset.moduleId);
+          setActiveReel({ id: preset.id, mode: 'ab' });
+          setActiveModal('ab-compare');
+          setSolvePulse((p) => p + 1);
+          setToast(`Loaded A/B Diff: ${preset.presetCode}`);
+        } else {
+          const useFixed = modeParam === 'fixed' || modeParam === 'after' || modeParam === 'pass';
+          const targetInputs = useFixed ? afterInputs : beforeInputs;
+          setModuleInputs((prev) => ({ ...prev, [preset.moduleId]: targetInputs }));
+          setActiveModuleId(preset.moduleId);
+          setActiveReel({ id: preset.id, mode: useFixed ? 'fixed' : 'fail' });
+          setSolvePulse((p) => p + 1);
+          setToast(`Loaded ${preset.presetCode} (${useFixed ? 'FIXED' : 'FAIL'})`);
+        }
+      }
     }
-    setActiveModuleId(decoded.activeModuleId);
-    setSolvePulse((p) => p + 1);
-    setToast(`Loaded shared configuration (${MODULE_MAP[decoded.activeModuleId]?.tabLabel || decoded.activeModuleId})`);
   }, []);
 
-  // Global Ctrl+K / Cmd+K Command Palette shortcut
+  // Global Ctrl+K / Cmd+K (Command Palette) & Alt+R (Reel Presets) shortcuts
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setActiveModal((cur) => (cur === 'command-palette' ? null : 'command-palette'));
+      } else if (e.altKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        setActiveModal((cur) => (cur === 'reel-presets' ? null : 'reel-presets'));
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -484,6 +550,78 @@ export default function App() {
     });
   }, [showToast]);
 
+  const handleLoadReelPreset = useCallback(
+    (preset, mode = 'fail') => {
+      if (!preset || !MODULE_MAP[preset.moduleId]) return;
+      const mod = MODULE_MAP[preset.moduleId];
+      const sep = programOpts.decimalSeparator || '.';
+      const beforeInputs = { ...mod.defaultInputs, ...preset.before };
+      const afterInputs = { ...mod.defaultInputs, ...preset.after };
+
+      if (mode === 'ab') {
+        const bRes = mod.calculator(beforeInputs, globalOpts, programOpts);
+        const bKpi = buildModuleKpiSummary(mod, beforeInputs, bRes, globalOpts, sep);
+        setDesignA(
+          captureDesignSnapshot({
+            label: `Reel #${String(preset.reelNumber).padStart(2, '0')} FAIL`,
+            moduleMeta: mod,
+            inputs: beforeInputs,
+            globalOpts,
+            result: bRes,
+            kpiSummary: bKpi,
+          })
+        );
+        setModuleInputs((prev) => ({
+          ...prev,
+          [preset.moduleId]: afterInputs,
+        }));
+        setActiveModuleId(preset.moduleId);
+        setActiveReel({ id: preset.id, mode: 'ab' });
+        setActiveModal('ab-compare');
+        setSolvePulse((p) => p + 1);
+        showToast(`Pinned FAIL as Design A · Loaded FIXED for ${preset.presetCode}`);
+        return;
+      }
+
+      const useFixed = mode === 'fixed' || mode === 'after';
+      const targetInputs = useFixed ? afterInputs : beforeInputs;
+      setModuleInputs((prev) => ({
+        ...prev,
+        [preset.moduleId]: targetInputs,
+      }));
+      setActiveModuleId(preset.moduleId);
+      setActiveReel({ id: preset.id, mode: useFixed ? 'fixed' : 'fail' });
+      setActiveModal(null);
+      setSolvePulse((p) => p + 1);
+      try {
+        const reelTag = String(preset.reelNumber).padStart(2, '0');
+        const nextUrl = `${window.location.pathname}?reel=${reelTag}&mode=${useFixed ? 'fixed' : 'fail'}`;
+        window.history.replaceState(null, '', nextUrl);
+      } catch {
+        // ignore restricted history environments
+      }
+      showToast(`Loaded ${preset.presetCode} (${useFixed ? 'FIXED' : 'FAIL'})`);
+    },
+    [globalOpts, programOpts, showToast]
+  );
+
+  const handleCopyReelLink = useCallback(
+    (preset, mode = 'fail') => {
+      if (!preset) return;
+      const reelTag = String(preset.reelNumber).padStart(2, '0');
+      const url = `${window.location.origin}${window.location.pathname}?reel=${reelTag}&mode=${mode}`;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(url)
+          .then(() => showToast(`Copied deep link ?reel=${reelTag}&mode=${mode}`))
+          .catch(() => showToast(`Deep link: ?reel=${reelTag}&mode=${mode}`));
+      } else {
+        showToast(`Deep link: ?reel=${reelTag}&mode=${mode}`);
+      }
+    },
+    [showToast]
+  );
+
   const totalCu = getTotalCopperMils(globalOpts);
   const totalCuDisp = globalOpts.units === 'Metric' ? milsToMm(totalCu) : totalCu;
   const sUnit = globalOpts.units === 'Metric' ? 'mm' : 'mils';
@@ -535,6 +673,14 @@ export default function App() {
         >
           {/* COLUMN 2: Center Calculator + Full-Height Stretched Sweep Chart over 72px .site-shell grid */}
           <div className="flex-1 min-w-0 lg:h-full overflow-y-auto p-3.5 flex flex-col gap-3 bg-transparent">
+            <ActiveReelBanner
+              moduleId={activeModule.id}
+              activeReelId={activeReel?.id || null}
+              activeReelMode={activeReel?.mode || null}
+              onLoadPreset={handleLoadReelPreset}
+              onOpenAllPresets={() => setActiveModal('reel-presets')}
+            />
+
             <TabWorkspace
               activeModule={activeModule}
               inputs={activeInputs}
@@ -732,11 +878,16 @@ export default function App() {
         onCopyShareLink={handleCopyShareLink}
         onExportJSON={handleExportJSON}
         onToggleUnits={handleToggleUnits}
+        activeReel={activeReel}
+        onLoadReelPreset={handleLoadReelPreset}
+        onCopyReelLink={handleCopyReelLink}
         onSelectModule={(id) => {
           if (id === '__open_ab__') {
             setActiveModal('ab-compare');
           } else if (id === '__open_eda__') {
             setActiveModal('eda-export');
+          } else if (id === '__open_reels__') {
+            setActiveModal('reel-presets');
           } else if (id === '__open_print__') {
             handlePrint();
           } else {

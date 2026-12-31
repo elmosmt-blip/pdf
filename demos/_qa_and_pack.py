@@ -35,22 +35,38 @@ import subprocess
 import sys
 import wave
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+try:
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+except ImportError:
+    np = None
+    Image = ImageDraw = ImageEnhance = ImageFilter = ImageFont = None
 
 try:
-    from _cinema_v6_core import (
-        C_AMBER, C_CYAN, C_GOLD, C_GREEN, C_MUTED, C_RED, C_WHITE,
-        F, FFMPEG, FONT_DIR, FPS, H, SR, W, clamp, draw_glass_card, draw_pill,
-        load_plate,
-    )
+    try:
+        from _cinema_v6_core import (
+            C_AMBER, C_CYAN, C_GOLD, C_GREEN, C_MUTED, C_RED, C_WHITE,
+            F, FFMPEG, FONT_DIR, FPS, H, SR, W, clamp, draw_glass_card, draw_pill,
+            load_plate,
+        )
+    except ImportError:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from _cinema_v6_core import (
+            C_AMBER, C_CYAN, C_GOLD, C_GREEN, C_MUTED, C_RED, C_WHITE,
+            F, FFMPEG, FONT_DIR, FPS, H, SR, W, clamp, draw_glass_card, draw_pill,
+            load_plate,
+        )
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from _cinema_v6_core import (
-        C_AMBER, C_CYAN, C_GOLD, C_GREEN, C_MUTED, C_RED, C_WHITE,
-        F, FFMPEG, FONT_DIR, FPS, H, SR, W, clamp, draw_glass_card, draw_pill,
-        load_plate,
-    )
+    FFMPEG = "/tmp/c2v-bin/ffmpeg"
+    FONT_DIR = "/tmp/ttf"
+    W, H, FPS, SR = 1080, 1920, 30, 48000
+    C_RED = (255, 76, 94)
+    C_WHITE = (244, 248, 255)
+    C_CYAN = (45, 226, 230)
+    C_GOLD = (251, 191, 36)
+    C_GREEN = (34, 232, 134)
+    C_AMBER = (255, 168, 40)
+    C_MUTED = (154, 173, 200)
 
 
 # ==============================================================================
@@ -523,6 +539,16 @@ def export_srt_and_publish_pack(out_dir, meta, shots, captions,
         if qa_shorts else "Not generated"
     )
 
+    preset_code = meta.get("preset_code", "")
+    reel_num = meta.get("reel_number")
+    reel_q = f"?reel={int(reel_num):02d}&mode=fail" if reel_num is not None else ""
+    reel_ab_q = f"?reel={int(reel_num):02d}&mode=ab" if reel_num is not None else ""
+    preset_block = (
+        f"\n- **Load Preset (1-Click in Toolkit UI):** `Reel Presets` -> `{preset_code}`"
+        + (f"\n- **Direct Deep-Link (FAIL Board):** `{reel_q}`  |  **A/B Diff:** `{reel_ab_q}`" if reel_q else "")
+        if preset_code else ""
+    )
+
     body = f"""# {meta.get('title', 'SMTInsider Engineering Reel')} — Publish Pack
 
 ## 1. Platform Titles (High-CTR)
@@ -535,7 +561,8 @@ def export_srt_and_publish_pack(out_dir, meta, shots, captions,
 ## 3. Description & Engineering Summary
 {meta.get('description', '')}
 
-**Interactive Calculator:** `PCB Engineering Toolkit 3D v10.0` — Module: `{meta.get('toolkit_module', 'N/A')}`
+**Interactive Product Loop (`PCB Engineering Toolkit 3D v10.0`):**
+- **Calculator Module:** `{meta.get('toolkit_module', 'N/A')}`{preset_block}
 
 ## 4. Chapters (YouTube Timestamps)
 {chapters}

@@ -27,6 +27,7 @@ import {
 } from '../engine/exporters/edaExporters.js';
 import { getMcpClientConfigSnippet, MCP_TOOL_CATALOG } from '../engine/mcpTools.js';
 import { FabPresetStrip } from './FabPresetStrip.jsx';
+import ReelPresetsModal from './ReelPresetsModal.jsx';
 
 function ModalFrame({ title, icon: Icon, onClose, widthClass = 'max-w-xl', children }) {
   useEffect(() => {
@@ -858,8 +859,22 @@ export default function ToolModals({
   onExportJSON,
   onToggleUnits,
   onSelectModule,
+  activeReel = null,
+  onLoadReelPreset = null,
+  onCopyReelLink = null,
 }) {
   if (!modal) return null;
+  if (modal === 'reel-presets') {
+    return (
+      <ReelPresetsModal
+        activeReelId={activeReel?.id || null}
+        activeReelMode={activeReel?.mode || null}
+        onClose={onClose}
+        onLoadPreset={onLoadReelPreset}
+        onCopyPresetLink={onCopyReelLink}
+      />
+    );
+  }
   if (modal === 'command-palette') {
     return (
       <CommandPaletteModal
