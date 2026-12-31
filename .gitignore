@@ -12,3 +12,4 @@ google_drive/
 __pycache__/
 **/__pycache__/
 
+demos/*/audio_v2/
