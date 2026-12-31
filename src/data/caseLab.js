@@ -113,10 +113,10 @@ const CASE_ENRICHMENT = {
       {
         id: 'rev-b',
         tag: 'Rev B',
-        label: '32 Stitched Vias (Verified)',
+        label: '40 Stitched Vias (PASS)',
         tSec: 243,
-        chapterTitle: 'Act 4 · Fix #3: 32 Power Vias & Split-Caliper Proof',
-        rationale: 'Scale entry stitching from 8 to 32 vias -> voltage drop plunges below 20 mV and thermal hotspot drops to 58 °C.',
+        chapterTitle: 'Act 4 · Fix #3: 40 Power Vias & Split-Caliper Proof',
+        rationale: 'Scale entry stitching from 8 to 40 vias -> voltage drop plunges to 11.3 mV (1.13% PASS) and via current stays <2.0 A.',
         useAfter: true,
       },
     ],
@@ -208,11 +208,11 @@ const CASE_ENRICHMENT = {
       {
         id: 'eco-1',
         tag: 'ECO #1',
-        label: 'Grow Pad -> 24 mil (Class 3)',
+        label: 'Grow Pad -> 26 mil (Class 3)',
         tSec: 165,
         chapterTitle: 'Act 4 · Fix #1: Restore Positive Finished Annular Ring',
-        rationale: 'Enlarge 10 mil PTH pad to 24 mil so worst-case CNC drill wander retains >=2.0 mil Class 3 ring.',
-        patch: { padMils: 24 },
+        rationale: 'Enlarge 10 mil PTH pad to 26 mil so worst-case CNC drill wander retains full Class 3 annular ring margin.',
+        patch: { padMils: 26 },
       },
       {
         id: 'eco-2',
@@ -221,7 +221,7 @@ const CASE_ENRICHMENT = {
         tSec: 186,
         chapterTitle: 'Act 4 · Fix #2: Laser Direct Imaging Registration',
         rationale: 'Specify LDI (±1.0 mil registration) and reduce mask expansion from 3.0 to 1.5 mil to save mask web.',
-        patch: { padMils: 24, maskImaging: 'LDI', maskExpansionMils: 1.5 },
+        patch: { padMils: 26, maskImaging: 'LDI', maskExpansionMils: 1.5 },
       },
       {
         id: 'rev-b',

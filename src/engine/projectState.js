@@ -152,3 +152,121 @@ export function buildAbComparisonRows(snapA, snapB) {
     resultDiffs: diffMaps(snapA.resultScalars, snapB.resultScalars),
   };
 }
+
+const KNOWN_ENGINEERING_LABELS = {
+  planeWidthMm: 'Plane Width (mm)',
+  planeLengthMm: 'Plane Length (mm)',
+  planeCopperOz: 'Copper Weight (oz)',
+  parallelPlanes: 'Parallel Planes (N)',
+  bgaPitchMm: 'BGA Ball Pitch (mm)',
+  antipadDiamMm: 'Anti-Pad Ø (mm)',
+  perforatedFracPct: 'Perforated Span (%)',
+  powerViaCount: 'Power Vias (N)',
+  viaDrillMm: 'Via Drill Ø (mm)',
+  viaPlatingUm: 'Barrel Plating (µm)',
+  viaLengthMm: 'Barrel Length (mm)',
+  railVoltageV: 'Rail Voltage (V)',
+  loadCurrentAmps: 'Load Current (A)',
+  maxIrDropPct: 'Max IR Budget (%)',
+  irDropMv: 'Total DC IR Drop (mV)',
+  irDropPct: 'DC IR Drop (%)',
+  rTotalPdnMohm: 'Total PDN Resistance (mΩ)',
+  rPlaneEffMohm: 'Effective Plane R (mΩ)',
+  rViaArrayMohm: 'Via Array R (mΩ)',
+  rSheetMohmSq: 'Sheet Resistance (mΩ/□)',
+  swissCheesePenalty: 'Swiss-Cheese Factor (×)',
+  ligamentWebMm: 'Copper Web Width (mm)',
+  webMerged: 'Anti-Pads Merged',
+  peakViaCurrentA: 'Peak Via Current (A)',
+  avgViaCurrentA: 'Avg Via Current (A)',
+  crowdingRatio: 'Via Crowding Ratio (×)',
+  webCurrentDensityAMm2: 'Web Current Density (A/mm²)',
+  jouleHeatW: 'Joule Heat Loss (W)',
+  planeDistanceMils: 'Plane Pair Gap (mil)',
+  planeAreaSqIn: 'Plane Area (in²)',
+  mlccCapCount: 'MLCC Count (N)',
+  bulkCapCount: 'Bulk Cap Count (N)',
+  zTargetOhm: 'Target Impedance Z_t (Ω)',
+  drillMils: 'Finished Drill (mil)',
+  padMils: 'Pad Diameter (mil)',
+  maskColor: 'Solder Mask Color',
+  maskImaging: 'Mask Imaging',
+  maskExpansionMils: 'Mask Expansion (mil)',
+  padToPadGapMils: 'Pad-to-Pad Gap (mil)',
+  padImbalancePct: 'Pad Imbalance (%)',
+  estFinishedArMils: 'Est. Finished AR (mil)',
+  slotLengthMm: 'Slot Length (mm)',
+  apertureShape: 'Aperture Shape',
+  apertureMaxDimMm: 'Max Aperture Dim (mm)',
+  apertureCount: 'Aperture Count (N)',
+  hasStitchCap: 'Stitching Cap',
+  stencilThicknessMm: 'Stencil Thickness (mm)',
+  apertureWidthMm: 'Aperture Width (mm)',
+  apertureLengthMm: 'Aperture Length (mm)',
+  stencilTech: 'Stencil Process',
+  powderType: 'Solder Powder',
+  qfnTargetCoveragePct: 'QFN Coverage (%)',
+  backdrilled: 'Via Backdrill',
+  viaStubMils: 'Via Stub (mil)',
+  tanDRef: 'Laminate tanD',
+  erRef: 'Laminate Dk (Er)',
+  hurayRoughnessUm: 'Copper Rq (µm)',
+  zDiffActualOhm: 'Diff Impedance (Ω)',
+  traceLengthIn: 'Trace Length (in)',
+  bendRadiusMm: 'Bend Radius (mm)',
+  copperFoilType: 'Copper Foil',
+  adhesiveMode: 'Bondline System',
+  glassStyle: 'Glass Weave Style',
+  routeAngleDeg: 'Routing Angle (°)',
+};
+
+/**
+ * Formats internal camelCase calculator keys into readable engineering labels with units.
+ */
+export function formatEngineeringKey(key = '') {
+  if (!key) return '';
+  if (KNOWN_ENGINEERING_LABELS[key]) return KNOWN_ENGINEERING_LABELS[key];
+  const unitSuffixes = [
+    [/MohmSq$/, ' (mΩ/□)'],
+    [/Mohm$/, ' (mΩ)'],
+    [/Ohm$/, ' (Ω)'],
+    [/Mhz$|MHz$/, ' (MHz)'],
+    [/Ghz$|GHz$/, ' (GHz)'],
+    [/Khz$|kHz$/, ' (kHz)'],
+    [/Mils$/, ' (mil)'],
+    [/Mm2$/, ' (mm²)'],
+    [/Mm$/, ' (mm)'],
+    [/Um$/, ' (µm)'],
+    [/Mv$/, ' (mV)'],
+    [/Pct$/, ' (%)'],
+    [/Db$/, ' (dB)'],
+    [/Nh$/, ' (nH)'],
+    [/Uh$/, ' (µH)'],
+    [/Pf$/, ' (pF)'],
+    [/Nf$/, ' (nF)'],
+    [/Oz$/, ' (oz)'],
+    [/Deg$/, ' (°)'],
+    [/Ps$/, ' (ps)'],
+    [/Ns$/, ' (ns)'],
+    [/In$/, ' (in)'],
+    [/Amps$|A$/, ' (A)'],
+    [/W$/, ' (W)'],
+    [/V$/, ' (V)'],
+    [/C$/, ' (°C)'],
+  ];
+  let base = key;
+  let unit = '';
+  for (const [re, u] of unitSuffixes) {
+    if (re.test(base) && base.length > u.length - 3) {
+      base = base.replace(re, '');
+      unit = u;
+      break;
+    }
+  }
+  const words = base
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .trim();
+  const titled = words.charAt(0).toUpperCase() + words.slice(1);
+  return `${titled}${unit}`;
+}

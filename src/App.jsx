@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   Info,
   Box,
-  Columns2,
   Film,
 } from 'lucide-react';
 import {
@@ -42,6 +41,7 @@ import Viewport3D from './components/Viewport3D.jsx';
 import TabWorkspace from './components/TabWorkspace.jsx';
 import ActiveCaseWorkbench from './components/ActiveCaseWorkbench.jsx';
 import CaseVideoLabPane from './components/CaseVideoLabPane.jsx';
+import FloatingCasePip from './components/FloatingCasePip.jsx';
 import ModuleSweepChart from './components/ModuleSweepChart.jsx';
 import ToolModals from './components/ToolModals.jsx';
 import {
@@ -61,7 +61,8 @@ export default function App() {
   const [designA, setDesignA] = useState(null);
   const [activeFabId, setActiveFabId] = useState(null);
   const [activeCaseState, setActiveCaseState] = useState(null); // { id, stepIndex, isCustomBoard }
-  const [rightPaneMode, setRightPaneMode] = useState('3d'); // '3d' | 'split' | 'video'
+  const [rightPaneMode, setRightPaneMode] = useState('3d'); // '3d' | 'video' (never squeezes 3D!)
+  const [pipVideoState, setPipVideoState] = useState(null); // { caseId, startSec }
   const [videoSeekRequest, setVideoSeekRequest] = useState(null); // { tSec, autoPlay, seq }
   const [snapshotDataUrl, setSnapshotDataUrl] = useState(null);
   const [toast, setToast] = useState(null);
@@ -153,7 +154,7 @@ export default function App() {
           setActiveModuleId(caseItem.moduleId);
           setActiveCaseState({ id: caseItem.id, stepIndex: targetStepIdx, isCustomBoard: false });
           if (videoParam === '1' || videoParam === 'true') {
-            setRightPaneMode('split');
+            setRightPaneMode('video');
             setVideoSeekRequest({ tSec: stepObj?.tSec || 0, autoPlay: false, seq: Date.now() });
           }
           setSolvePulse((p) => p + 1);
@@ -606,10 +607,11 @@ export default function App() {
       setActiveModal(null);
       setSolvePulse((p) => p + 1);
 
-      if (opts.openSplit) {
-        setRightPaneMode('split');
+      if (opts.openVideo) {
+        setRightPaneMode('video');
+        setPipVideoState(null);
       }
-      if (opts.seekVideo || opts.openSplit) {
+      if (opts.seekVideo || opts.openVideo) {
         setVideoSeekRequest({
           tSec: stepObj?.tSec || 0,
           autoPlay: Boolean(opts.autoPlay),
@@ -618,7 +620,7 @@ export default function App() {
       }
       try {
         const caseTag = String(caseItem.reelNumber).padStart(2, '0');
-        const vidQ = opts.openSplit || rightPaneMode !== '3d' ? '&video=1' : '';
+        const vidQ = opts.openVideo || rightPaneMode === 'video' ? '&video=1' : '';
         window.history.replaceState(
           null,
           '',
@@ -635,7 +637,7 @@ export default function App() {
   const handleOpenCaseWithVideo = useCallback(
     (caseItem) => {
       handleSelectCaseStep(caseItem, 0, {
-        openSplit: true,
+        openVideo: true,
         seekVideo: true,
         autoPlay: false,
       });
@@ -728,19 +730,20 @@ export default function App() {
     [activeCaseState, activeModule.id, globalOpts, programOpts, showToast]
   );
 
-  const handleToggleVideoSplit = useCallback(
+  const handleToggleVideoLab = useCallback(
     (caseItem) => {
       if (!caseItem) return;
       const isSameCase = activeCaseState?.id === caseItem.id;
-      if (isSameCase && rightPaneMode !== '3d') {
+      if (isSameCase && rightPaneMode === 'video') {
         setRightPaneMode('3d');
         return;
       }
+      setPipVideoState(null);
       if (!isSameCase) {
-        handleSelectCaseStep(caseItem, 0, { openSplit: true, seekVideo: true, autoPlay: false });
+        handleSelectCaseStep(caseItem, 0, { openVideo: true, seekVideo: true, autoPlay: false });
       } else {
         const curStep = caseItem.steps[activeCaseState?.stepIndex || 0];
-        setRightPaneMode('split');
+        setRightPaneMode('video');
         setVideoSeekRequest({
           tSec: curStep?.tSec || 0,
           autoPlay: false,
@@ -861,7 +864,7 @@ export default function App() {
               onStartCheckMyBoard={handleStartCheckMyBoard}
               onOpenAbCompare={handleOpenCaseAbDiff}
               onCopyEcoNote={handleCopyEcoNote}
-              onToggleVideoSplit={handleToggleVideoSplit}
+              onToggleVideoLab={handleToggleVideoLab}
               onOpenCaseCatalog={() => setActiveModal('case-lab')}
             />
 
@@ -899,19 +902,19 @@ export default function App() {
             <GripVertical className="w-3 h-3 text-[#475569] group-hover:text-[#6edcd8]" />
           </div>
 
-          {/* COLUMN 3: Right Studio -> Mode Switcher (3D Studio | Split 3D+Video | Video Lab) + Bottom Inspector */}
+          {/* COLUMN 3: Right Studio -> Full-Width Mode Switcher (3D Studio | Video Lab) + Bottom Inspector */}
           <div
             className="w-full lg:w-[var(--vp-pct)] lg:h-full shrink-0 flex flex-col border-t lg:border-t-0 border-[rgba(146,165,185,0.18)] min-w-0 lg:min-w-[420px] bg-[#0b1119] overflow-hidden"
             style={{ '--vp-pct': `${viewportPct}%` }}
           >
-            {/* Compact Studio View Mode Bar (3D Studio | Split 3D + Video | Video Lab) */}
+            {/* Clean 2-Mode Studio Bar (3D Studio | Video Lab — 3D is NEVER squeezed) */}
             {(videoPaneCase || rightPaneMode !== '3d') && (
               <div className="no-print shrink-0 px-2.5 py-1.5 bg-[#0d131d] border-b border-[rgba(146,165,185,0.18)] flex items-center justify-between gap-2">
                 <div className="inline-flex items-center rounded-lg bg-[#080d14] border border-[rgba(146,165,185,0.2)] p-0.5 gap-0.5">
                   <button
                     type="button"
                     onClick={() => setRightPaneMode('3d')}
-                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
+                    className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
                       rightPaneMode === '3d'
                         ? 'bg-[#53d1cc]/20 text-[#6edcd8] border border-[#53d1cc]/45'
                         : 'text-slate-400 hover:text-white border border-transparent'
@@ -923,21 +926,11 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setRightPaneMode('split')}
-                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
-                      rightPaneMode === 'split'
-                        ? 'bg-[#53d1cc]/20 text-[#6edcd8] border border-[#53d1cc]/45'
-                        : 'text-slate-400 hover:text-white border border-transparent'
-                    }`}
-                  >
-                    <Columns2 className="w-3 h-3" />
-                    Split 3D + Video
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setRightPaneMode('video')}
-                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
+                    onClick={() => {
+                      setPipVideoState(null);
+                      setRightPaneMode('video');
+                    }}
+                    className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
                       rightPaneMode === 'video'
                         ? 'bg-[#ddbb83]/20 text-[#f4d9a6] border border-[#ddbb83]/50'
                         : 'text-slate-400 hover:text-white border border-transparent'
@@ -956,9 +949,9 @@ export default function App() {
               </div>
             )}
 
-            {/* TOP-RIGHT: flex-1 absorbs 100% of available height above the compact bottom dock */}
+            {/* TOP-RIGHT: flex-1 gives 100% full width to either 3D Studio OR Video Lab */}
             <div className="flex-1 min-h-[340px] w-full overflow-hidden">
-              {rightPaneMode === '3d' && (
+              {rightPaneMode === '3d' ? (
                 <Viewport3D
                   activeModule={activeModule}
                   inputs={activeInputs}
@@ -968,41 +961,7 @@ export default function App() {
                   defaultShowFields={programOpts.showFieldLines}
                   onRegisterSnapshot={handleRegisterSnapshot}
                 />
-              )}
-
-              {rightPaneMode === 'split' && (
-                <div className="h-full w-full grid grid-cols-1 xl:grid-cols-[1fr_minmax(285px,355px)] divide-y xl:divide-y-0 xl:divide-x divide-[rgba(146,165,185,0.2)] overflow-hidden">
-                  <div className="min-h-[240px] h-full overflow-hidden">
-                    <Viewport3D
-                      activeModule={activeModule}
-                      inputs={activeInputs}
-                      result={result}
-                      globalOpts={globalOpts}
-                      solvePulse={solvePulse}
-                      defaultShowFields={programOpts.showFieldLines}
-                      onRegisterSnapshot={handleRegisterSnapshot}
-                    />
-                  </div>
-                  <div className="min-h-[280px] h-full overflow-hidden">
-                    <CaseVideoLabPane
-                      caseItem={videoPaneCase}
-                      activeStepIndex={
-                        activeCaseState?.id === videoPaneCase?.id
-                          ? activeCaseState.stepIndex
-                          : 0
-                      }
-                      seekRequest={videoSeekRequest}
-                      compact
-                      onSelectStep={(idx, opts) =>
-                        videoPaneCase && handleSelectCaseStep(videoPaneCase, idx, opts)
-                      }
-                      onOpenCaseCatalog={() => setActiveModal('case-lab')}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {rightPaneMode === 'video' && (
+              ) : (
                 <CaseVideoLabPane
                   caseItem={videoPaneCase}
                   activeStepIndex={
@@ -1014,6 +973,26 @@ export default function App() {
                   onSelectStep={(idx, opts) =>
                     videoPaneCase && handleSelectCaseStep(videoPaneCase, idx, opts)
                   }
+                  onStartCheckMyBoard={() =>
+                    videoPaneCase && handleStartCheckMyBoard(videoPaneCase)
+                  }
+                  onOpenAbCompare={() =>
+                    videoPaneCase && handleOpenCaseAbDiff(videoPaneCase)
+                  }
+                  onCopyEcoNote={() =>
+                    videoPaneCase &&
+                    handleCopyEcoNote(
+                      videoPaneCase,
+                      activeCaseState?.id === videoPaneCase.id ? activeCaseState.stepIndex : 0
+                    )
+                  }
+                  onPopOutPip={(curSec) => {
+                    if (videoPaneCase) {
+                      setPipVideoState({ caseId: videoPaneCase.id, startSec: curSec || 0 });
+                      setRightPaneMode('3d');
+                    }
+                  }}
+                  onBackTo3d={() => setRightPaneMode('3d')}
                   onOpenCaseCatalog={() => setActiveModal('case-lab')}
                 />
               )}
@@ -1132,6 +1111,22 @@ export default function App() {
           SMTInsider · {MODULES.length} Modules · Runs locally in browser
         </div>
       </footer>
+
+      {pipVideoState && CASE_LAB_MAP[pipVideoState.caseId] && (
+        <FloatingCasePip
+          caseItem={CASE_LAB_MAP[pipVideoState.caseId]}
+          initialTimeSec={pipVideoState.startSec}
+          onExpandToVideoLab={() => {
+            const c = CASE_LAB_MAP[pipVideoState.caseId];
+            setPipVideoState(null);
+            if (c) {
+              setRightPaneMode('video');
+              setVideoSeekRequest({ tSec: pipVideoState.startSec || 0, autoPlay: true, seq: Date.now() });
+            }
+          }}
+          onClose={() => setPipVideoState(null)}
+        />
+      )}
 
       {toast && (
         <div className="no-print fixed bottom-9 right-4 z-[90] bg-[#10161e] border border-[#53d1cc]/55 text-[#6edcd8] px-3.5 py-2 rounded-lg shadow-[0_16px_40px_rgba(0,0,0,0.45)] text-[12px] font-medium">

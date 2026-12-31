@@ -96,7 +96,22 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
   assert.equal(c24.steps.length, 4);
   const deltas = computeParameterDeltas(c24.steps[0].inputs, c24.steps[3].inputs);
   assert.ok(deltas.some((d) => d.key === 'antipadDiamMm' && d.before === 0.77 && d.after === 0.45));
-  assert.ok(deltas.some((d) => d.key === 'powerViaCount' && d.before === 8 && d.after === 32));
+  assert.ok(deltas.some((d) => d.key === 'powerViaCount' && d.before === 8 && d.after === 40));
+
+  // Verify flagship CASE-24 & CASE-23 reach full green PASS in Rev B
+  for (const n of [24, 23, 7, 20, 25]) {
+    const c = findCaseLabItem(String(n));
+    const mod = MODULE_MAP[c.moduleId];
+    const lastInp = { ...mod.defaultInputs, ...c.steps[c.steps.length - 1].inputs };
+    const lastKpi = buildModuleKpiSummary(
+      mod,
+      lastInp,
+      mod.calculator(lastInp, DEFAULT_GLOBAL_OPTIONS, DEFAULT_PROGRAM_OPTIONS),
+      DEFAULT_GLOBAL_OPTIONS,
+      '.'
+    );
+    assert.equal(lastKpi.release.tone, 'green', `Expected green PASS for ${c.caseCode} Rev B, got ${lastKpi.release.tone}: ${lastKpi.release.note}`);
+  }
 
   const mod24 = MODULE_MAP[c24.moduleId];
   const note = buildEcoNoteText({

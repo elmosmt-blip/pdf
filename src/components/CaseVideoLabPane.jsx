@@ -1,13 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertOctagon,
+  Box,
+  ClipboardCopy,
   Clock,
   ExternalLink,
   Film,
   FlaskConical,
-  Layers,
+  GitCompare,
+  PictureInPicture2,
   Play,
   Radio,
   RotateCcw,
+  Sliders,
+  Wrench,
 } from 'lucide-react';
 import {
   VIDEO_STATUS_META,
@@ -15,22 +21,23 @@ import {
 } from '../data/caseLab.js';
 
 /**
- * Embedded Case Lab Video Player rendered directly inside the right-hand Studio panel
- * (either Split 3D + Video or full Video Lab mode).
+ * Full-width Right-Studio Video Lab Workspace (100% of the right column — NEVER crushes 3D).
  *
- * Playback strategy:
- *   1. Local HD MP4 stream (/media/cases/*.mp4 via Vite HTTP 206 Range middleware) — instant
- *      millisecond-accurate chapter seeking (`video.currentTime = step.tSec`) + playback rate controls.
- *   2. Automatic or user-selected Google Drive embedded iframe (/preview) — works in cloud/static builds
- *      without leaving the Workbench.
- *   3. Honest Spec-Case view when a case's companion video is still in production (e.g. CASE-25).
+ * Layout:
+ *   Left column:  Exact 9:16 vertical HD video frame (zero letterbox bloat, clean speed/source bar).
+ *   Right column: Spacious Failure Ticket + Vertical Synchronized ECO Timeline + Engineer Actions
+ *                 ("Test My Board", "Compare A/B", "Copy ECO Note", "Pop-out PiP -> 3D Studio").
  */
 export default function CaseVideoLabPane({
   caseItem,
   activeStepIndex = 0,
   seekRequest = null,
-  compact = false,
   onSelectStep,
+  onStartCheckMyBoard,
+  onOpenAbCompare,
+  onCopyEcoNote,
+  onPopOutPip,
+  onBackTo3d,
   onOpenCaseCatalog,
 }) {
   const videoRef = useRef(null);
@@ -39,21 +46,18 @@ export default function CaseVideoLabPane({
   const [playbackRate, setPlaybackRate] = useState(1.0);
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
 
-  // Reset source state when switching to a different case
   useEffect(() => {
     setLocalFailed(false);
     setSourceMode(caseItem?.localVideoUrl ? 'local' : 'drive');
     setCurrentTimeSec(0);
   }, [caseItem?.id, caseItem?.localVideoUrl]);
 
-  // Apply playback rate to HTML5 <video>
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.playbackRate = playbackRate;
     }
   }, [playbackRate, sourceMode]);
 
-  // Seek HTML5 <video> whenever a step/chapter seek request fires
   useEffect(() => {
     if (!seekRequest || sourceMode !== 'local' || !videoRef.current) return;
     const vid = videoRef.current;
@@ -65,7 +69,7 @@ export default function CaseVideoLabPane({
           vid.play().catch(() => {});
         }
       } catch {
-        // ignore if metadata not loaded yet
+        // ignore if metadata not ready
       }
     };
     if (vid.readyState >= 1) {
@@ -91,7 +95,7 @@ export default function CaseVideoLabPane({
             No Failure Analysis Case Loaded
           </h3>
           <p className="text-[11.5px] text-slate-400">
-            Open <span className="text-[#ddbb83] font-semibold">Case Lab</span> to watch synchronized hardware tear-downs, FLIR thermograms &amp; microsections side-by-side with the live 3D solver.
+            Open <span className="text-[#ddbb83] font-semibold">Case Lab</span> to watch synchronized hardware tear-downs &amp; step through ECO fixes live.
           </p>
         </div>
         <button
@@ -105,7 +109,9 @@ export default function CaseVideoLabPane({
     );
   }
 
-  const isSpecOnly = caseItem.videoStatus === 'spec' || (!caseItem.localVideoUrl && !caseItem.drivePreviewUrl);
+  const isSpecOnly =
+    caseItem.videoStatus === 'spec' ||
+    (!caseItem.localVideoUrl && !caseItem.drivePreviewUrl);
   const effectiveSource =
     !isSpecOnly && sourceMode === 'local' && caseItem.localVideoUrl && !localFailed
       ? 'local'
@@ -113,21 +119,13 @@ export default function CaseVideoLabPane({
   const statusMeta = VIDEO_STATUS_META[caseItem.videoStatus] || VIDEO_STATUS_META.companion;
 
   return (
-    <div className="h-full w-full bg-[#080d14] flex flex-col overflow-hidden">
-      {/* Top Player Control Strip */}
-      <div className="shrink-0 px-3 py-1.5 bg-[#0d141f] border-b border-[rgba(146,165,185,0.18)] flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#ddbb83]/15 text-[#f2d69f] border border-[#ddbb83]/45 shrink-0">
-            {caseItem.caseCode}
-          </span>
-          <span className="text-[11.5px] font-semibold text-white truncate">
-            {caseItem.title}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {!isSpecOnly && effectiveSource === 'local' && (
-            <div className="flex items-center rounded-md overflow-hidden border border-[rgba(146,165,185,0.22)] bg-[#090e15]">
+    <div className="h-full w-full bg-[#090e15] flex flex-col md:flex-row overflow-hidden">
+      {/* LEFT: Crisp 9:16 Vertical Video Column (Zero side letterbox bloat) */}
+      <div className="shrink-0 md:w-[270px] xl:w-[310px] bg-[#060a10] border-b md:border-b-0 md:border-r border-[rgba(146,165,185,0.18)] flex flex-col overflow-hidden">
+        {/* Minimal Video Controls Header */}
+        <div className="shrink-0 px-2.5 py-1.5 bg-[#0c121b] border-b border-[rgba(146,165,185,0.16)] flex items-center justify-between gap-1.5">
+          {!isSpecOnly && effectiveSource === 'local' ? (
+            <div className="inline-flex items-center rounded bg-[#070b11] border border-[rgba(146,165,185,0.2)] overflow-hidden">
               {[1.0, 1.25, 1.5].map((rate) => (
                 <button
                   key={rate}
@@ -143,154 +141,95 @@ export default function CaseVideoLabPane({
                 </button>
               ))}
             </div>
-          )}
-
-          {!isSpecOnly && caseItem.localVideoUrl && caseItem.drivePreviewUrl && (
-            <button
-              type="button"
-              onClick={() => {
-                setLocalFailed(false);
-                setSourceMode((m) => (m === 'local' ? 'drive' : 'local'));
-              }}
-              className="px-2 py-0.5 rounded-md font-mono text-[9.5px] bg-[#111924] border border-[rgba(146,165,185,0.25)] text-slate-300 hover:text-white hover:border-[#53d1cc]/50 transition cursor-pointer"
-              title="Toggle between Local HD MP4 stream (exact chapter seek) and Google Drive Embedded Preview"
-            >
-              {effectiveSource === 'local' ? 'HD Stream · Seek' : 'Drive Embed'}
-            </button>
-          )}
-
-          {caseItem.videoUrl && !isSpecOnly && (
-            <a
-              href={caseItem.videoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#111924] border border-[rgba(146,165,185,0.22)] text-[#ddbb83] hover:text-white inline-flex items-center gap-1 transition"
-              title="Open full video on Google Drive in a new tab"
-            >
-              <ExternalLink className="w-3 h-3" />
-              Drive
-            </a>
-          )}
-        </div>
-      </div>
-
-      {/* Main Video Canvas (or Honest Spec Case Card) */}
-      <div className="flex-1 min-h-0 relative bg-[#05080d] flex items-center justify-center overflow-hidden">
-        {isSpecOnly ? (
-          <div className="max-w-md mx-auto p-5 text-center space-y-3">
-            <div className="w-11 h-11 mx-auto rounded-xl bg-purple-500/15 border border-purple-400/45 text-purple-300 flex items-center justify-center">
-              <FlaskConical className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/40">
-                <Radio className="w-3 h-3" />
-                {statusMeta.label}
-              </div>
-              <h3 className="text-[14px] font-bold text-white">
-                {caseItem.caseCode}: Interactive Physics Model Ready
-              </h3>
-              <p className="text-[11.5px] text-slate-300 leading-relaxed">
-                This engineering case is fully calibrated against <span className="text-[#53d1cc] font-mono">{caseItem.standard}</span> with all {caseItem.steps.length} ECO steps below. The companion Real-Lab v6.0 breakdown video is scheduled next in the production queue.
-              </p>
-            </div>
-            <div className="text-left rounded-lg bg-[#0d141f] border border-[rgba(146,165,185,0.2)] p-3 space-y-1.5 text-[11px]">
-              <div className="font-mono text-[9.5px] uppercase text-[#ddbb83] font-bold">
-                Planned Lab Plates &amp; Measurements
-              </div>
-              <div className="text-slate-300">• Act 1: 112G PAM4 Receiver Eye Collapse (-34 dB IL @ 28 GHz)</div>
-              <div className="text-slate-300">• Act 2: VNA SDD21 Stub Resonance + 4-Level PAM4 Eye Bench Split</div>
-              <div className="text-slate-300">• Act 3: 500x Backdrill Stub Microsection &amp; HVLP4 Copper SEM</div>
-              <div className="text-slate-300">• Act 4: 3-Step ECO Surgery (Backdrill → Megtron-Class → 100 Ω Trim)</div>
-            </div>
-          </div>
-        ) : effectiveSource === 'local' ? (
-          <video
-            key={caseItem.localVideoUrl}
-            ref={videoRef}
-            src={caseItem.localVideoUrl}
-            controls
-            playsInline
-            preload="metadata"
-            onTimeUpdate={(e) => setCurrentTimeSec(e.currentTarget.currentTime || 0)}
-            onError={() => {
-              setLocalFailed(true);
-              if (caseItem.drivePreviewUrl) setSourceMode('drive');
-            }}
-            className="w-full h-full object-contain bg-black"
-          />
-        ) : (
-          <iframe
-            key={caseItem.drivePreviewUrl}
-            src={caseItem.drivePreviewUrl}
-            title={caseItem.title}
-            allow="autoplay; fullscreen"
-            className="w-full h-full border-0 bg-black"
-          />
-        )}
-      </div>
-
-      {/* Interactive Synchronized ECO Chapters Strip */}
-      <div className="shrink-0 bg-[#0c121b] border-t border-[rgba(146,165,185,0.18)] px-2.5 py-2 space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-          <span className="text-[#ddbb83] font-semibold uppercase tracking-wider flex items-center gap-1">
-            <Layers className="w-3 h-3" />
-            Synchronized ECO Chapters {effectiveSource === 'local' ? '(Click to Seek Video + Load Step)' : '(Click to Load Step)'}
-          </span>
-          {!isSpecOnly && effectiveSource === 'local' && (
-            <span className="text-[#53d1cc] flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {formatTimecode(currentTimeSec)}
+          ) : (
+            <span className="font-mono text-[10px] text-slate-400">
+              {isSpecOnly ? 'Spec Case' : 'Drive Embed'}
             </span>
           )}
+
+          <div className="flex items-center gap-1">
+            {!isSpecOnly && effectiveSource === 'local' && (
+              <span className="font-mono text-[10px] text-[#53d1cc] inline-flex items-center gap-1 mr-1">
+                <Clock className="w-3 h-3" />
+                {formatTimecode(currentTimeSec)}
+              </span>
+            )}
+
+            {!isSpecOnly && caseItem.localVideoUrl && caseItem.drivePreviewUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLocalFailed(false);
+                  setSourceMode((m) => (m === 'local' ? 'drive' : 'local'));
+                }}
+                className="px-1.5 py-0.5 rounded font-mono text-[9.5px] bg-[#111924] border border-[rgba(146,165,185,0.22)] text-slate-300 hover:text-white cursor-pointer"
+                title="Switch between local HD stream and Google Drive embed"
+              >
+                {effectiveSource === 'local' ? 'HD' : 'Drive'}
+              </button>
+            )}
+
+            {!isSpecOnly && onPopOutPip && (
+              <button
+                type="button"
+                onClick={() => onPopOutPip(currentTimeSec)}
+                className="px-1.5 py-0.5 rounded font-mono text-[9.5px] bg-[#111924] border border-[rgba(83,209,204,0.35)] text-[#6edcd8] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                title="Pop out video into a floating mini-player & restore full 3D Studio"
+              >
+                <PictureInPicture2 className="w-3 h-3" />
+                PiP
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className={`grid gap-1 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
-          {caseItem.steps.map((step, idx) => {
-            const isActive = idx === activeStepIndex;
-            const isFinal = idx === caseItem.steps.length - 1;
-            const isBase = idx === 0;
-            return (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => onSelectStep?.(idx, { seekVideo: true, autoPlay: true })}
-                className={`text-left px-2 py-1.5 rounded-lg border transition cursor-pointer flex flex-col gap-0.5 ${
-                  isActive
-                    ? 'bg-[#53d1cc]/18 border-[#53d1cc]/70 text-white shadow-[0_0_0_1px_rgba(83,209,204,0.2)]'
-                    : 'bg-[#111924] border-[rgba(146,165,185,0.18)] text-slate-300 hover:border-[rgba(146,165,185,0.45)] hover:text-white'
-                }`}
-                title={step.rationale}
-              >
-                <div className="flex items-center justify-between gap-1 font-mono text-[9.5px]">
-                  <span
-                    className={`font-bold ${
-                      isBase
-                        ? 'text-[#f87171]'
-                        : isFinal
-                        ? 'text-[#4ade80]'
-                        : 'text-[#ddbb83]'
-                    }`}
-                  >
-                    {step.tag}
-                  </span>
-                  {!isSpecOnly && (
-                    <span className="text-slate-400 inline-flex items-center gap-0.5">
-                      <Play className="w-2.5 h-2.5" />
-                      {formatTimecode(step.tSec)}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[10.5px] font-medium truncate leading-tight">
-                  {step.label}
-                </span>
-              </button>
-            );
-          })}
+        {/* Exact Video Frame */}
+        <div className="flex-1 min-h-[260px] bg-black flex items-center justify-center overflow-hidden p-1.5">
+          {isSpecOnly ? (
+            <div className="p-4 text-center space-y-2.5">
+              <div className="w-10 h-10 mx-auto rounded-xl bg-purple-500/15 border border-purple-400/45 text-purple-300 flex items-center justify-center">
+                <FlaskConical className="w-5 h-5" />
+              </div>
+              <div className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/40">
+                <Radio className="w-3 h-3" />
+                {statusMeta.shortLabel}
+              </div>
+              <div className="text-[12px] font-semibold text-white">
+                Real-Lab Video Scheduled Next
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                All {caseItem.steps.length} ECO stages on the right are live and calibrated against {caseItem.standard}.
+              </p>
+            </div>
+          ) : effectiveSource === 'local' ? (
+            <video
+              key={caseItem.localVideoUrl}
+              ref={videoRef}
+              src={caseItem.localVideoUrl}
+              controls
+              playsInline
+              preload="metadata"
+              onTimeUpdate={(e) => setCurrentTimeSec(e.currentTarget.currentTime || 0)}
+              onError={() => {
+                setLocalFailed(true);
+                if (caseItem.drivePreviewUrl) setSourceMode('drive');
+              }}
+              className="h-full max-h-full w-auto max-w-full rounded-lg bg-black shadow-[0_8px_24px_rgba(0,0,0,0.65)]"
+            />
+          ) : (
+            <iframe
+              key={caseItem.drivePreviewUrl}
+              src={caseItem.drivePreviewUrl}
+              title={caseItem.title}
+              allow="autoplay; fullscreen"
+              className="w-full h-full rounded-lg border-0 bg-black"
+            />
+          )}
         </div>
 
         {!isSpecOnly && effectiveSource === 'drive' && localFailed && (
-          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
-            <span>Using Google Drive embed (local MP4 stream unavailable in this host).</span>
+          <div className="px-2.5 py-1 bg-[#0c121b] border-t border-[rgba(146,165,185,0.16)] flex items-center justify-between text-[9.5px] text-slate-400">
+            <span>Google Drive Embed</span>
             <button
               type="button"
               onClick={() => {
@@ -299,11 +238,162 @@ export default function CaseVideoLabPane({
               }}
               className="text-[#53d1cc] hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-2.5 h-2.5" />
               Retry HD
             </button>
           </div>
         )}
+      </div>
+
+      {/* RIGHT: Spacious Failure Analysis & Synchronized ECO Timeline */}
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#0b111a]">
+        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+          {/* Case Title & Standard */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#ddbb83]/18 text-[#f4d9a6] border border-[#ddbb83]/45">
+                  {caseItem.caseCode}
+                </span>
+                <span className="font-mono text-[10px] text-[#53d1cc]">
+                  {caseItem.standard}
+                </span>
+              </div>
+              {caseItem.videoUrl && !isSpecOnly && (
+                <a
+                  href={caseItem.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-[10px] text-slate-400 hover:text-[#ddbb83] inline-flex items-center gap-1"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  Drive
+                </a>
+              )}
+            </div>
+            <h3 className="text-[13.5px] font-bold text-white leading-snug">
+              {caseItem.title}
+            </h3>
+          </div>
+
+          {/* Compact Failure Ticket */}
+          <div className="space-y-1.5 text-[11px]">
+            <div className="rounded-lg bg-[#f44336]/[0.08] border border-[#f44336]/25 px-2.5 py-2 flex items-start gap-2">
+              <AlertOctagon className="w-3.5 h-3.5 text-[#f87171] shrink-0 mt-0.5" />
+              <div className="text-slate-200 leading-snug">
+                <span className="font-mono text-[9.5px] font-bold uppercase text-[#fca5a5] mr-1">
+                  Symptom:
+                </span>
+                {caseItem.ticket.symptom}
+              </div>
+            </div>
+            <div className="rounded-lg bg-[#ddbb83]/[0.06] border border-[#ddbb83]/25 px-2.5 py-2 flex items-start gap-2">
+              <Wrench className="w-3.5 h-3.5 text-[#ddbb83] shrink-0 mt-0.5" />
+              <div className="text-slate-300 leading-snug">
+                <span className="font-mono text-[9.5px] font-bold uppercase text-[#f2d69f] mr-1">
+                  Root Cause:
+                </span>
+                {caseItem.ticket.rootCause}
+              </div>
+            </div>
+          </div>
+
+          {/* Vertical Synchronized ECO Timeline (Never Truncated!) */}
+          <div className="space-y-1.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+              Synchronized ECO Progression (Click to Seek Video + Update Solver)
+            </div>
+            <div className="space-y-1.5">
+              {caseItem.steps.map((step, idx) => {
+                const isActive = idx === activeStepIndex;
+                const isRevA = idx === 0;
+                const isRevB = idx === caseItem.steps.length - 1;
+
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    onClick={() => onSelectStep?.(idx, { seekVideo: true, autoPlay: true })}
+                    className={`w-full text-left px-3 py-2 rounded-lg border transition cursor-pointer space-y-0.5 ${
+                      isActive
+                        ? 'bg-[#142233] border-[#53d1cc]/70 shadow-[0_0_0_1px_rgba(83,209,204,0.2)]'
+                        : 'bg-[#101722] border-[rgba(146,165,185,0.18)] hover:border-[rgba(146,165,185,0.42)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`font-mono text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-black/40 shrink-0 ${
+                            isRevA
+                              ? 'text-[#f87171]'
+                              : isRevB
+                              ? 'text-[#4ade80]'
+                              : 'text-[#ddbb83]'
+                          }`}
+                        >
+                          {step.tag}
+                        </span>
+                        <span className="text-[11.5px] font-semibold text-white truncate">
+                          {step.label}
+                        </span>
+                      </div>
+                      {!isSpecOnly && (
+                        <span className="font-mono text-[10px] text-[#53d1cc] inline-flex items-center gap-1 shrink-0">
+                          <Play className="w-2.5 h-2.5" />
+                          {formatTimecode(step.tSec)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10.5px] text-slate-400 leading-snug">
+                      {step.rationale}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Engineer Action Footer */}
+        <div className="shrink-0 px-3 py-2 bg-[#0d131c] border-t border-[rgba(146,165,185,0.18)] flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onStartCheckMyBoard}
+            className="px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 inline-flex items-center gap-1 transition cursor-pointer"
+          >
+            <Sliders className="w-3 h-3" />
+            Test My Board
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAbCompare}
+            className="px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-[#53d1cc]/14 hover:bg-[#53d1cc]/24 border border-[#53d1cc]/45 text-[#6edcd8] inline-flex items-center gap-1 transition cursor-pointer"
+          >
+            <GitCompare className="w-3 h-3" />
+            A/B Diff
+          </button>
+
+          <button
+            type="button"
+            onClick={onCopyEcoNote}
+            className="px-2.5 py-1 rounded-md text-[10.5px] font-mono bg-[#121a26] hover:bg-[#1a2636] border border-[rgba(146,165,185,0.26)] text-[#ddbb83] inline-flex items-center gap-1 transition cursor-pointer"
+          >
+            <ClipboardCopy className="w-3 h-3" />
+            Copy ECO
+          </button>
+
+          {onBackTo3d && (
+            <button
+              type="button"
+              onClick={onBackTo3d}
+              className="ml-auto px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-[#121a26] hover:bg-[#1a2636] border border-[rgba(146,165,185,0.26)] text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
+            >
+              <Box className="w-3 h-3 text-[#53d1cc]" />
+              3D Studio
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

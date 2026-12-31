@@ -16,7 +16,11 @@ import {
   X,
 } from 'lucide-react';
 import { MODULES, MODULE_GROUPS, UNSUPPORTED_FUNCTIONS } from '../registry/modules.js';
-import { buildAbComparisonRows, captureDesignSnapshot } from '../engine/projectState.js';
+import {
+  buildAbComparisonRows,
+  captureDesignSnapshot,
+  formatEngineeringKey,
+} from '../engine/projectState.js';
 import { FAB_PRESETS, FAB_PRESET_MAP } from '../engine/fabPresets.js';
 import {
   exportAltiumStackupXml,
@@ -546,16 +550,38 @@ function AbCompareModal({
     [activeModule, activeInputs, globalOpts, activeResult, kpiSummary]
   );
 
+  const [showUnchanged, setShowUnchanged] = useState(false);
+
   const sameModule = designA && designA.moduleId === liveB.moduleId;
   const { inputDiffs, resultDiffs } = useMemo(
     () => (sameModule ? buildAbComparisonRows(designA, liveB) : { inputDiffs: [], resultDiffs: [] }),
     [sameModule, designA, liveB]
   );
 
+  const META_OUTPUT_KEYS = new Set(['status', 'statusText', 'analysisMode', 'ipcStandard', 'breakoutRule']);
+  const changedInputs = useMemo(() => inputDiffs.filter((r) => r.changed), [inputDiffs]);
+  const numericOutputs = useMemo(
+    () => resultDiffs.filter((r) => !META_OUTPUT_KEYS.has(r.key)),
+    [resultDiffs]
+  );
+  const changedOutputs = useMemo(
+    () => numericOutputs.filter((r) => r.changed),
+    [numericOutputs]
+  );
+  const visibleOutputs = showUnchanged ? numericOutputs : changedOutputs;
+
   const fmtVal = (v) => {
     if (v === undefined || v === null) return '—';
+    if (typeof v === 'boolean') return v ? 'ON' : 'OFF';
     if (typeof v === 'number') return Number(v.toPrecision(5));
     return String(v);
+  };
+
+  const signalToneClass = (sig = '') => {
+    const s = sig.toUpperCase();
+    if (s.includes('CRITICAL') || s.includes('FAIL')) return 'text-[#f87171]';
+    if (s.includes('OK') || s.includes('PASS')) return 'text-[#4ade80]';
+    return 'text-[#f6c343]';
   };
 
   return (
@@ -617,19 +643,25 @@ function AbCompareModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="smt-card-deep p-3 border-l-2 border-l-[#ddbb83]">
-              <div className="text-[10px] font-mono uppercase text-[#ddbb83] mb-1">
-                Design A (Pinned Baseline · {designA.releaseSignal})
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase mb-1">
+                <span className="text-[#ddbb83]">{designA.label || 'Design A'} (Baseline)</span>
+                <span className={`font-bold ${signalToneClass(designA.releaseSignal)}`}>
+                  {designA.releaseSignal}
+                </span>
               </div>
               <div className="text-[13px] font-mono font-bold text-white">
-                {designA.kpiPrimary?.label}: <span className="text-[#53d1cc]">{designA.kpiPrimary?.value}</span>
+                {designA.kpiPrimary?.label}: <span className="text-[#ddbb83]">{designA.kpiPrimary?.value}</span>
               </div>
               <div className="text-[11.5px] font-mono text-slate-300 mt-0.5">
                 {designA.kpiSecondary?.label}: {designA.kpiSecondary?.value}
               </div>
             </div>
             <div className="smt-card-deep p-3 border-l-2 border-l-[#53d1cc]">
-              <div className="text-[10px] font-mono uppercase text-[#53d1cc] mb-1">
-                Design B (Live Candidate · {liveB.releaseSignal})
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase mb-1">
+                <span className="text-[#53d1cc]">Design B (Live Candidate)</span>
+                <span className={`font-bold ${signalToneClass(liveB.releaseSignal)}`}>
+                  {liveB.releaseSignal}
+                </span>
               </div>
               <div className="text-[13px] font-mono font-bold text-white">
                 {liveB.kpiPrimary?.label}: <span className="text-[#53d1cc]">{liveB.kpiPrimary?.value}</span>
@@ -644,36 +676,34 @@ function AbCompareModal({
             <>
               <div className="smt-card-deep p-3">
                 <div className="smt-kicker text-[10px] mb-2">
-                  CHANGED INPUT PARAMETERS ({inputDiffs.filter((r) => r.changed).length} changed)
+                  CHANGED INPUT PARAMETERS ({changedInputs.length} changed)
                 </div>
-                <div className="max-h-36 overflow-y-auto font-mono text-[11px]">
-                  {inputDiffs.filter((r) => r.changed).length === 0 ? (
+                <div className="max-h-56 overflow-y-auto font-mono text-[11px]">
+                  {changedInputs.length === 0 ? (
                     <div className="text-slate-400">No input differences yet — modify any parameter to compare!</div>
                   ) : (
                     <table className="w-full border-collapse">
-                      <thead className="text-slate-400 border-b border-slate-700">
+                      <thead className="text-slate-400 border-b border-slate-700 sticky top-0 bg-[#0b1119]">
                         <tr>
-                          <th className="py-1 text-left">Input</th>
+                          <th className="py-1 text-left">Parameter</th>
                           <th className="py-1 text-right">Design A</th>
                           <th className="py-1 text-right">Design B</th>
                           <th className="py-1 text-right">Delta (B−A)</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800">
-                        {inputDiffs
-                          .filter((r) => r.changed)
-                          .map((r) => (
-                            <tr key={r.key}>
-                              <td className="py-1 text-slate-300">{r.key}</td>
-                              <td className="py-1 text-right text-[#ddbb83]">{fmtVal(r.a)}</td>
-                              <td className="py-1 text-right text-[#53d1cc]">{fmtVal(r.b)}</td>
-                              <td className="py-1 text-right text-slate-200">
-                                {r.delta !== null
-                                  ? `${r.delta >= 0 ? '+' : ''}${fmtVal(r.delta)}${r.deltaPct !== null ? ` (${r.deltaPct >= 0 ? '+' : ''}${r.deltaPct.toFixed(1)}%)` : ''}`
-                                  : 'Changed'}
-                              </td>
-                            </tr>
-                          ))}
+                        {changedInputs.map((r) => (
+                          <tr key={r.key}>
+                            <td className="py-1.5 text-slate-200">{formatEngineeringKey(r.key)}</td>
+                            <td className="py-1.5 text-right text-[#ddbb83]">{fmtVal(r.a)}</td>
+                            <td className="py-1.5 text-right text-[#53d1cc] font-semibold">{fmtVal(r.b)}</td>
+                            <td className="py-1.5 text-right text-slate-200">
+                              {r.delta !== null
+                                ? `${r.delta >= 0 ? '+' : ''}${fmtVal(r.delta)}${r.deltaPct !== null ? ` (${r.deltaPct >= 0 ? '+' : ''}${r.deltaPct.toFixed(1)}%)` : ''}`
+                                : 'Changed'}
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   )}
@@ -681,36 +711,53 @@ function AbCompareModal({
               </div>
 
               <div className="smt-card-deep p-3">
-                <div className="smt-kicker text-[10px] mb-2">
-                  SOLVED OUTPUT DELTAS (B vs A)
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="smt-kicker text-[10px]">
+                    SOLVED OUTPUT DELTAS ({changedOutputs.length} changed)
+                  </div>
+                  {numericOutputs.length > changedOutputs.length && (
+                    <button
+                      type="button"
+                      onClick={() => setShowUnchanged((v) => !v)}
+                      className="font-mono text-[10px] text-slate-400 hover:text-[#53d1cc] transition cursor-pointer"
+                    >
+                      {showUnchanged
+                        ? 'Hide unchanged'
+                        : `Show unchanged (${numericOutputs.length - changedOutputs.length})`}
+                    </button>
+                  )}
                 </div>
-                <div className="max-h-56 overflow-y-auto font-mono text-[11px]">
-                  <table className="w-full border-collapse">
-                    <thead className="text-slate-400 border-b border-slate-700 sticky top-0 bg-[#0b1119]">
-                      <tr>
-                        <th className="py-1 text-left">Metric</th>
-                        <th className="py-1 text-right">Design A</th>
-                        <th className="py-1 text-right">Design B</th>
-                        <th className="py-1 text-right">Delta (B−A)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800">
-                      {resultDiffs.map((r) => (
-                        <tr key={r.key} className={r.changed ? 'bg-[#53d1cc]/[0.06]' : ''}>
-                          <td className="py-1 text-slate-300">{r.key}</td>
-                          <td className="py-1 text-right text-[#ddbb83]">{fmtVal(r.a)}</td>
-                          <td className="py-1 text-right text-[#53d1cc]">{fmtVal(r.b)}</td>
-                          <td className="py-1 text-right text-slate-200">
-                            {r.delta !== null
-                              ? `${r.delta >= 0 ? '+' : ''}${fmtVal(r.delta)}${r.deltaPct !== null ? ` (${r.deltaPct >= 0 ? '+' : ''}${r.deltaPct.toFixed(1)}%)` : ''}`
-                              : r.changed
-                              ? 'Changed'
-                              : '—'}
-                          </td>
+                <div className="max-h-64 overflow-y-auto font-mono text-[11px]">
+                  {visibleOutputs.length === 0 ? (
+                    <div className="text-slate-400">All solved outputs match Design A.</div>
+                  ) : (
+                    <table className="w-full border-collapse">
+                      <thead className="text-slate-400 border-b border-slate-700 sticky top-0 bg-[#0b1119]">
+                        <tr>
+                          <th className="py-1 text-left">Metric</th>
+                          <th className="py-1 text-right">Design A</th>
+                          <th className="py-1 text-right">Design B</th>
+                          <th className="py-1 text-right">Delta (B−A)</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {visibleOutputs.map((r) => (
+                          <tr key={r.key} className={r.changed ? 'bg-[#53d1cc]/[0.05]' : 'opacity-55'}>
+                            <td className="py-1.5 text-slate-200">{formatEngineeringKey(r.key)}</td>
+                            <td className="py-1.5 text-right text-[#ddbb83]">{fmtVal(r.a)}</td>
+                            <td className="py-1.5 text-right text-[#53d1cc] font-semibold">{fmtVal(r.b)}</td>
+                            <td className="py-1.5 text-right text-slate-200">
+                              {r.delta !== null
+                                ? `${r.delta >= 0 ? '+' : ''}${fmtVal(r.delta)}${r.deltaPct !== null ? ` (${r.deltaPct >= 0 ? '+' : ''}${r.deltaPct.toFixed(1)}%)` : ''}`
+                                : r.changed
+                                ? 'Changed'
+                                : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
               </div>
             </>

@@ -1,36 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertOctagon,
-  ArrowRight,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardCopy,
   Film,
-  FlaskConical,
   GitCompare,
-  Play,
   RotateCcw,
   Sliders,
   Wrench,
 } from 'lucide-react';
 import {
   CASE_LAB_ITEMS,
-  VIDEO_STATUS_META,
   computeParameterDeltas,
   formatTimecode,
   getCasesForModule,
 } from '../data/caseLab.js';
-
-function statusBadgeStyle(videoStatus) {
-  if (videoStatus === 'interactive') {
-    return 'bg-[#53d1cc]/15 text-[#6edcd8] border-[#53d1cc]/45';
-  }
-  if (videoStatus === 'spec') {
-    return 'bg-purple-500/15 text-purple-200 border-purple-400/40';
-  }
-  return 'bg-[#ddbb83]/14 text-[#f2d69f] border-[#ddbb83]/40';
-}
+import { formatEngineeringKey } from '../engine/projectState.js';
 
 function fmtDeltaVal(v) {
   if (typeof v === 'boolean') return v ? 'ON' : 'OFF';
@@ -39,28 +25,25 @@ function fmtDeltaVal(v) {
 }
 
 /**
- * Engineering Failure Analysis & ECO Workbench strip mounted directly above the active calculator.
- * Replaces ambiguous FAIL/FIXED toggles with:
- *   1. Structured Failure Ticket (Symptom, Root Cause, Governing Standard, Role)
- *   2. Step-by-Step ECO Stepper (Rev A -> ECO #1 -> ECO #2 -> Rev B) synced to video chapters
- *   3. Transparent Parameter Delta Inspector (exact changed parameters vs Rev A)
- *   4. "Test My Board" workflow (pins Rev A as Design A & surfaces the 3-5 fields to enter from your PCB)
- *   5. 1-click "Copy ECO / DFM Note" for Jira / Altium / Fab Engineering Query
+ * Ultra-compact sticky top engineering bar (42px collapsed) mounted above the active calculator.
+ * Keeps the calculator inputs immediately visible at the top of the screen while keeping
+ * ECO stage progression, Video Lab toggle, A/B Diff, and ECO Note export permanently accessible.
+ * Detailed Failure Ticket, Parameter Delta table, and "Test My Board" checklist expand on demand.
  */
 export default function ActiveCaseWorkbench({
   moduleId,
-  activeCaseState = null, // { id, stepIndex, isCustomBoard }
+  activeCaseState = null,
   activeInputs = {},
   rightPaneMode = '3d',
   onSelectCaseStep,
   onStartCheckMyBoard,
   onOpenAbCompare,
   onCopyEcoNote,
-  onToggleVideoSplit,
+  onToggleVideoLab,
   onOpenCaseCatalog,
 }) {
   const matching = useMemo(() => getCasesForModule(moduleId), [moduleId]);
-  const [expanded, setExpanded] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [showMyBoardChecklist, setShowMyBoardChecklist] = useState(false);
 
   const current =
@@ -81,20 +64,14 @@ export default function ActiveCaseWorkbench({
 
   if (!current) return null;
 
-  const activeStepObj =
-    activeStepIdx >= 0 ? current.steps[activeStepIdx] || current.steps[0] : null;
-  const statusMeta = VIDEO_STATUS_META[current.videoStatus] || VIDEO_STATUS_META.companion;
-  const isVideoOpen = rightPaneMode === 'split' || rightPaneMode === 'video';
+  const isVideoActive = rightPaneMode === 'video';
 
   return (
-    <div className="no-print mb-2.5 rounded-xl bg-[#101722] border border-[rgba(221,187,131,0.34)] shadow-[0_10px_28px_rgba(0,0,0,0.28)] overflow-hidden">
-      {/* Compact Header Bar */}
-      <div className="px-3 py-2 bg-gradient-to-r from-[#131d2b] via-[#101823] to-[#121a25] border-b border-[rgba(146,165,185,0.16)] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#ddbb83]/18 text-[#f4d9a6] border border-[#ddbb83]/50 shrink-0">
-            {current.caseCode}
-          </span>
-
+    <div className="no-print sticky top-0 z-20 -mt-1 mb-1 rounded-xl bg-[#0e1520]/95 backdrop-blur-md border border-[rgba(221,187,131,0.32)] shadow-[0_8px_24px_rgba(0,0,0,0.38)] overflow-hidden">
+      {/* Compact 1-Row Control Strip (~40px) */}
+      <div className="px-2.5 py-1.5 flex flex-wrap items-center gap-2 justify-between">
+        {/* Left: Case Selector + Segmented ECO Stepper */}
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
           {matching.length > 1 ? (
             <select
               value={current.id}
@@ -102,177 +79,173 @@ export default function ActiveCaseWorkbench({
                 const picked = matching.find((c) => c.id === e.target.value);
                 if (picked) onSelectCaseStep?.(picked, 0, { seekVideo: false });
               }}
-              aria-label="Select engineering failure case for this module"
-              className="bg-[#090e15] border border-[rgba(146,165,185,0.3)] rounded-md px-2 py-0.5 text-[11.5px] font-semibold text-white focus:outline-none focus:border-[#53d1cc] max-w-[320px]"
+              aria-label="Select engineering case"
+              className="bg-[#090e15] border border-[#ddbb83]/45 rounded-md px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#f4d9a6] focus:outline-none focus:border-[#53d1cc] max-w-[175px]"
             >
               {matching.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.caseCode} — {c.title}
+                  {c.caseCode} · {c.title.slice(0, 26)}
                 </option>
               ))}
             </select>
           ) : (
-            <span className="text-[12px] font-bold text-white truncate">
-              {current.title}
-            </span>
+            <button
+              type="button"
+              onClick={() => setDetailsOpen((v) => !v)}
+              className="font-mono text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#ddbb83]/16 text-[#f4d9a6] border border-[#ddbb83]/45 hover:border-[#ddbb83] transition cursor-pointer shrink-0"
+              title={`${current.title} (${current.standard})`}
+            >
+              {current.caseCode}
+            </button>
           )}
 
-          <span className="hidden xl:inline font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-[#090e15] border border-[rgba(146,165,185,0.2)] text-slate-300 shrink-0">
-            {current.standard}
-          </span>
+          {/* Compact Segmented ECO Stepper */}
+          <div className="inline-flex items-center rounded-lg bg-[#080d14] border border-[rgba(146,165,185,0.22)] p-0.5 gap-0.5">
+            {current.steps.map((step, idx) => {
+              const isActive = isLoaded && !isCustom && activeStepIdx === idx;
+              const isRevA = idx === 0;
+              const isRevB = idx === current.steps.length - 1;
+              const activeCls = isRevA
+                ? 'bg-[#f44336]/25 text-[#fecaca] border-[#f87171]/70'
+                : isRevB
+                ? 'bg-[#4caf50]/25 text-[#bbf7d0] border-[#4ade80]/70'
+                : 'bg-[#53d1cc]/22 text-[#8cf0ec] border-[#53d1cc]/65';
 
-          <span
-            className={`hidden sm:inline-flex items-center gap-1 font-mono text-[9.5px] font-semibold px-1.5 py-0.5 rounded border shrink-0 ${statusBadgeStyle(
-              current.videoStatus
-            )}`}
-            title={statusMeta.description}
-          >
-            {current.videoStatus === 'spec' ? (
-              <FlaskConical className="w-2.5 h-2.5" />
-            ) : (
-              <Film className="w-2.5 h-2.5" />
-            )}
-            {statusMeta.shortLabel}
-          </span>
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => onSelectCaseStep?.(current, idx, { seekVideo: isVideoActive })}
+                  className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold border transition cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? activeCls
+                      : 'border-transparent text-slate-400 hover:text-white hover:bg-white/[0.04]'
+                  }`}
+                  title={`${step.tag}: ${step.label} — ${step.rationale}${current.videoStatus !== 'spec' ? ` (Video @ ${formatTimecode(step.tSec)})` : ''}`}
+                >
+                  {step.tag}
+                </button>
+              );
+            })}
+          </div>
 
           {isCustom && (
-            <span className="font-mono text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50 shrink-0">
-              My Board (Custom)
+            <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50">
+              My Board
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right: Concise Action Buttons */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => onToggleVideoSplit?.(current)}
-            className={`px-2 py-1 rounded-md text-[10.5px] font-semibold border inline-flex items-center gap-1 transition cursor-pointer ${
-              isVideoOpen && isLoaded
-                ? 'bg-[#53d1cc]/22 border-[#53d1cc] text-white'
-                : 'bg-[#53d1cc]/10 border-[#53d1cc]/40 text-[#6edcd8] hover:bg-[#53d1cc]/20'
+            onClick={() => setDetailsOpen((v) => !v)}
+            className={`px-2 py-1 rounded-md text-[10.5px] font-mono border inline-flex items-center gap-1 transition cursor-pointer ${
+              detailsOpen
+                ? 'bg-[#1a2535] border-[#53d1cc]/50 text-white'
+                : 'bg-[#0a1018] border-[rgba(146,165,185,0.22)] text-slate-300 hover:text-white'
             }`}
-            title="Open docked video player side-by-side with 3D studio & calculator"
+            title="Show Failure Ticket, Parameter Deltas & Test My Board checklist"
           >
-            <Play className="w-3 h-3" />
-            {isVideoOpen && isLoaded ? 'Video Open' : 'Watch & Simulate'}
+            <span>{liveDeltas.length > 0 ? `Δ ${liveDeltas.length}` : 'Ticket'}</span>
+            {detailsOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </button>
 
           <button
             type="button"
-            onClick={onOpenCaseCatalog}
-            className="px-2 py-1 rounded-md text-[10.5px] font-mono bg-[#0a1018] hover:bg-[#172231] border border-[rgba(146,165,185,0.24)] text-slate-300 hover:text-white transition cursor-pointer"
+            onClick={() => onOpenAbCompare?.(current)}
+            className="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-[#0a1018] hover:bg-[#162233] border border-[rgba(146,165,185,0.24)] text-[#6edcd8] inline-flex items-center gap-1 transition cursor-pointer"
+            title="Compare Rev A (Defect) vs Rev B (Verified ECO) or your Custom Board"
           >
-            All {CASE_LAB_ITEMS.length}
+            <GitCompare className="w-3 h-3" />
+            <span className="hidden sm:inline">A/B</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-label={expanded ? 'Collapse case details' : 'Expand case details'}
-            className="p-1 rounded-md bg-[#0a1018] border border-[rgba(146,165,185,0.2)] text-slate-400 hover:text-white transition cursor-pointer"
+            onClick={() => onToggleVideoLab?.(current)}
+            className={`px-2 py-1 rounded-md text-[10.5px] font-semibold border inline-flex items-center gap-1 transition cursor-pointer ${
+              isVideoActive && isLoaded
+                ? 'bg-[#ddbb83]/22 border-[#ddbb83] text-white'
+                : 'bg-[#53d1cc]/12 border-[#53d1cc]/45 text-[#6edcd8] hover:bg-[#53d1cc]/22'
+            }`}
+            title="Switch right studio panel between full 3D Studio and full Video Lab (never crushes 3D)"
           >
-            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <Film className="w-3 h-3" />
+            <span>{isVideoActive && isLoaded ? '3D View' : 'Video Lab'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onCopyEcoNote?.(current, Math.max(0, activeStepIdx))}
+            className="px-2 py-1 rounded-md text-[10.5px] font-mono bg-[#0a1018] hover:bg-[#162233] border border-[rgba(146,165,185,0.22)] text-[#ddbb83] hover:text-white inline-flex items-center gap-1 transition cursor-pointer"
+            title="Copy structured ECO / DFM Review Note for Jira, Altium, or PCB Fab Query"
+          >
+            <ClipboardCopy className="w-3 h-3" />
+            <span className="hidden xl:inline">ECO</span>
           </button>
         </div>
       </div>
 
-      {/* Expandable Engineering Failure Ticket + ECO Stepper + Delta Inspector */}
-      {expanded && (
-        <div className="p-3 space-y-2.5">
-          {/* 1. Failure Ticket: Symptom & Root Cause */}
+      {/* On-Demand Expandable Drawer: Failure Ticket + Human-Readable Deltas + Check My Board */}
+      {detailsOpen && (
+        <div className="px-3 py-2.5 bg-[#0a1018] border-t border-[rgba(146,165,185,0.16)] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[12px] font-bold text-white leading-snug">
+              {current.title}{' '}
+              <span className="font-mono text-[10px] font-normal text-slate-400 ml-1">
+                ({current.standard})
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMyBoardChecklist(true);
+                  onStartCheckMyBoard?.(current);
+                }}
+                className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Sliders className="w-3 h-3" />
+                Test My Board
+              </button>
+              <button
+                type="button"
+                onClick={onOpenCaseCatalog}
+                className="px-2 py-0.5 rounded text-[10.5px] font-mono bg-[#111924] border border-[rgba(146,165,185,0.22)] text-slate-300 hover:text-white cursor-pointer"
+              >
+                All {CASE_LAB_ITEMS.length} Cases
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
             <div className="rounded-lg bg-[#f44336]/[0.07] border border-[#f44336]/25 px-2.5 py-1.5 flex items-start gap-2">
               <AlertOctagon className="w-3.5 h-3.5 text-[#f87171] shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <span className="font-mono text-[9.5px] font-bold uppercase text-[#fca5a5] mr-1.5">
-                  Field / Fab Symptom:
+              <div className="text-slate-200 leading-snug">
+                <span className="font-mono text-[9.5px] font-bold uppercase text-[#fca5a5] mr-1">
+                  Symptom:
                 </span>
-                <span className="text-slate-200 leading-snug">{current.ticket.symptom}</span>
+                {current.ticket.symptom}
               </div>
             </div>
-
             <div className="rounded-lg bg-[#ddbb83]/[0.06] border border-[#ddbb83]/25 px-2.5 py-1.5 flex items-start gap-2">
               <Wrench className="w-3.5 h-3.5 text-[#ddbb83] shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <span className="font-mono text-[9.5px] font-bold uppercase text-[#f2d69f] mr-1.5">
+              <div className="text-slate-200 leading-snug">
+                <span className="font-mono text-[9.5px] font-bold uppercase text-[#f2d69f] mr-1">
                   Root Cause:
                 </span>
-                <span className="text-slate-200 leading-snug">{current.ticket.rootCause}</span>
+                {current.ticket.rootCause}
               </div>
             </div>
           </div>
 
-          {/* 2. Step-by-Step ECO Stepper */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-              <span className="text-slate-400 uppercase tracking-wider font-semibold">
-                Engineering Change Order (ECO) Progression — Click any stage to simulate
-              </span>
-              {activeStepObj && (
-                <span className="text-[#53d1cc] truncate max-w-[320px]">
-                  {activeStepObj.rationale}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-stretch gap-1.5 flex-wrap">
-              {current.steps.map((step, idx) => {
-                const isActive = isLoaded && !isCustom && activeStepIdx === idx;
-                const isRevA = idx === 0;
-                const isRevB = idx === current.steps.length - 1;
-                const toneCls = isActive
-                  ? isRevA
-                    ? 'bg-[#f44336]/24 border-[#f87171] text-white shadow-[0_0_0_1px_rgba(248,113,113,0.25)]'
-                    : isRevB
-                    ? 'bg-[#4caf50]/24 border-[#4ade80] text-white shadow-[0_0_0_1px_rgba(74,222,128,0.25)]'
-                    : 'bg-[#53d1cc]/22 border-[#53d1cc] text-white shadow-[0_0_0_1px_rgba(83,209,204,0.25)]'
-                  : 'bg-[#0b1119] border-[rgba(146,165,185,0.22)] text-slate-300 hover:border-[rgba(146,165,185,0.48)] hover:text-white';
-
-                return (
-                  <React.Fragment key={step.id}>
-                    <button
-                      type="button"
-                      onClick={() => onSelectCaseStep?.(current, idx, { seekVideo: isVideoOpen })}
-                      className={`px-2.5 py-1.5 rounded-lg border text-left transition cursor-pointer flex items-center gap-2 ${toneCls}`}
-                      title={step.rationale}
-                    >
-                      <span
-                        className={`font-mono text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-black/35 ${
-                          isRevA
-                            ? 'text-[#fca5a5]'
-                            : isRevB
-                            ? 'text-[#86efac]'
-                            : 'text-[#ddbb83]'
-                        }`}
-                      >
-                        {step.tag}
-                      </span>
-                      <div className="leading-tight">
-                        <div className="text-[11px] font-semibold whitespace-nowrap">
-                          {step.label}
-                        </div>
-                        {current.videoStatus !== 'spec' && (
-                          <div className="font-mono text-[9px] text-slate-400">
-                            Video @ {formatTimecode(step.tSec)}
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                    {idx < current.steps.length - 1 && (
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-600 self-center shrink-0 hidden sm:block" />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 3. Transparent Parameter Delta Strip (shows EXACT parameters modified vs Rev A) */}
-          {isLoaded && liveDeltas.length > 0 && (
-            <div className="rounded-lg bg-[#090e15] border border-[rgba(83,209,204,0.25)] px-2.5 py-1.5 space-y-1">
+          {liveDeltas.length > 0 && (
+            <div className="space-y-1">
               <div className="flex items-center justify-between text-[9.5px] font-mono">
                 <span className="uppercase tracking-wider text-[#53d1cc] font-bold">
-                  Parameter Delta vs Rev A ({liveDeltas.length} changed)
+                  Changed Parameters vs Rev A ({liveDeltas.length})
                 </span>
                 <button
                   type="button"
@@ -280,16 +253,16 @@ export default function ActiveCaseWorkbench({
                   className="text-slate-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
-                  Reset to Rev A
+                  Reset Rev A
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                {liveDeltas.slice(0, 8).map((d) => (
+                {liveDeltas.map((d) => (
                   <span
                     key={d.key}
                     className="px-2 py-0.5 rounded bg-[#111924] border border-[rgba(146,165,185,0.2)] text-slate-200 inline-flex items-center gap-1"
                   >
-                    <span className="text-slate-400">{d.key}:</span>
+                    <span className="text-slate-400">{formatEngineeringKey(d.key)}:</span>
                     <span className="text-[#fca5a5] line-through opacity-80">
                       {fmtDeltaVal(d.before)}
                     </span>
@@ -297,96 +270,40 @@ export default function ActiveCaseWorkbench({
                     <span className="text-[#86efac] font-bold">{fmtDeltaVal(d.after)}</span>
                   </span>
                 ))}
-                {liveDeltas.length > 8 && (
-                  <span className="px-2 py-0.5 text-slate-400">
-                    +{liveDeltas.length - 8} more (see A/B Diff)
-                  </span>
-                )}
               </div>
             </div>
           )}
 
-          {/* 4. Check My Board Guided Checklist (toggled when user clicks "Test My Board") */}
           {showMyBoardChecklist && current.ticket.criticalFields?.length > 0 && (
-            <div className="rounded-lg bg-amber-500/[0.06] border border-amber-400/35 px-3 py-2 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold uppercase text-amber-200 flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5" />
-                  Check Your Own PCB — Enter these {current.ticket.criticalFields.length} parameters in the calculator below (Rev A is pinned as Design A):
-                </span>
+            <div className="rounded-lg bg-amber-500/[0.06] border border-amber-400/35 px-2.5 py-2 space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-mono text-amber-200 font-bold uppercase">
+                <span>Check Your Own PCB — Key Inputs to Enter Below (Rev A Pinned as Design A)</span>
                 <button
                   type="button"
                   onClick={() => setShowMyBoardChecklist(false)}
-                  className="text-[10px] font-mono text-slate-400 hover:text-white cursor-pointer"
+                  className="text-slate-400 hover:text-white cursor-pointer"
                 >
                   Hide
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5 text-[10.5px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10.5px]">
                 {current.ticket.criticalFields.map((f) => (
                   <div
                     key={f.key}
-                    className="rounded bg-[#0a1018] border border-[rgba(146,165,185,0.2)] px-2 py-1.5"
+                    className="rounded bg-[#0d141f] border border-[rgba(146,165,185,0.2)] px-2 py-1"
                   >
-                    <div className="flex items-center justify-between gap-1 font-mono text-[10px]">
-                      <span className="text-[#53d1cc] font-semibold truncate">{f.label}</span>
-                      <span className="text-white font-bold shrink-0">
+                    <div className="flex items-center justify-between font-mono text-[10px]">
+                      <span className="text-[#53d1cc] font-semibold">{f.label}</span>
+                      <span className="text-white font-bold">
                         {activeInputs[f.key] !== undefined ? fmtDeltaVal(activeInputs[f.key]) : '—'}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">{f.hint}</div>
+                    <div className="text-[10px] text-slate-400 leading-snug">{f.hint}</div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-
-          {/* 5. Engineer Action Toolbar */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[rgba(146,165,185,0.14)]">
-            <button
-              type="button"
-              onClick={() => {
-                setShowMyBoardChecklist(true);
-                onStartCheckMyBoard?.(current);
-              }}
-              className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 inline-flex items-center gap-1.5 transition cursor-pointer"
-              title="Pin Rev A (Defect) as Design A baseline and enter your own PCB specs below"
-            >
-              <Sliders className="w-3 h-3" />
-              Test My Board
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenAbCompare?.(current)}
-              className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#53d1cc]/12 hover:bg-[#53d1cc]/22 border border-[#53d1cc]/45 text-[#6edcd8] inline-flex items-center gap-1.5 transition cursor-pointer"
-              title="Pin Rev A as Design A, load Rev B (Verified) as Design B, and open side-by-side A/B Diff"
-            >
-              <GitCompare className="w-3 h-3" />
-              Rev A vs Rev B (A/B)
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onCopyEcoNote?.(current, Math.max(0, activeStepIdx))}
-              className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#131d2b] hover:bg-[#1a2739] border border-[rgba(146,165,185,0.28)] text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
-              title="Copy formatted engineering ECO / DFM review note for Jira, Altium, or PCB Fab Query"
-            >
-              <ClipboardCopy className="w-3 h-3 text-[#ddbb83]" />
-              Copy ECO / DFM Note
-            </button>
-
-            {!isLoaded && (
-              <button
-                type="button"
-                onClick={() => onSelectCaseStep?.(current, 0, { seekVideo: false })}
-                className="ml-auto px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#4caf50]/15 hover:bg-[#4caf50]/25 border border-[#4caf50]/45 text-[#bbf7d0] inline-flex items-center gap-1 transition cursor-pointer"
-              >
-                <CheckCircle2 className="w-3 h-3" />
-                Load Case Baseline
-              </button>
-            )}
-          </div>
         </div>
       )}
     </div>
