@@ -63,19 +63,23 @@ export default function ActiveCaseWorkbench({
   const [expanded, setExpanded] = useState(true);
   const [showMyBoardChecklist, setShowMyBoardChecklist] = useState(false);
 
-  if (!matching.length) return null;
-
   const current =
-    matching.find((c) => c.id === activeCaseState?.id) || matching[0];
-  const isLoaded = activeCaseState?.id === current.id;
+    matching.find((c) => c.id === activeCaseState?.id) || matching[0] || null;
+  const isLoaded = Boolean(current && activeCaseState?.id === current.id);
   const activeStepIdx = isLoaded ? (activeCaseState.stepIndex ?? 0) : -1;
   const isCustom = isLoaded && Boolean(activeCaseState.isCustomBoard);
 
-  const revAInputs = current.steps[0]?.inputs || current.before || {};
+  const revAInputs = useMemo(
+    () => (current ? current.steps[0]?.inputs || current.before || {} : {}),
+    [current]
+  );
+
   const liveDeltas = useMemo(() => {
-    if (!isLoaded) return [];
+    if (!isLoaded || !current) return [];
     return computeParameterDeltas(revAInputs, activeInputs);
-  }, [isLoaded, revAInputs, activeInputs]);
+  }, [isLoaded, current, revAInputs, activeInputs]);
+
+  if (!current) return null;
 
   const activeStepObj =
     activeStepIdx >= 0 ? current.steps[activeStepIdx] || current.steps[0] : null;

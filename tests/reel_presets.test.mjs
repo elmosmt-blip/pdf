@@ -114,3 +114,83 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
   assert.ok(getPresetsForModule('pdn').some((p) => p.reelNumber === 7));
   assert.ok(getCasesForModule('ext-ir-planar-mag').some((c) => c.caseCode === 'CASE-24'));
 });
+
+test('Case Lab UI components follow React Rules of Hooks across empty -> active -> spec renders', async () => {
+  const { createServer } = await import('vite');
+  const React = (await import('react')).default;
+  const { renderToStaticMarkup } = await import('react-dom/server');
+
+  const vite = await createServer({
+    server: { middlewareMode: true },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+  try {
+    const { default: ActiveCaseWorkbench } = await vite.ssrLoadModule('/src/components/ActiveCaseWorkbench.jsx');
+    const { default: CaseVideoLabPane } = await vite.ssrLoadModule('/src/components/CaseVideoLabPane.jsx');
+    const { default: CaseLabModal } = await vite.ssrLoadModule('/src/components/CaseLabModal.jsx');
+
+    // Verify ActiveCaseWorkbench executes exact same hook count whether module has 0 cases or >=1 cases
+    const src = fs.readFileSync('src/components/ActiveCaseWorkbench.jsx', 'utf8');
+    const returnNullIdx = src.indexOf('if (!current) return null;');
+    assert.ok(returnNullIdx > 0, 'Expected early return guard in ActiveCaseWorkbench');
+    const afterEarlyReturn = src.slice(returnNullIdx);
+    assert.ok(
+      !/\buse(State|Effect|Memo|Callback|Ref)\s*\(/.test(afterEarlyReturn),
+      'Hooks must never be called after early return in ActiveCaseWorkbench'
+    );
+
+    // Render empty module -> active CASE-24 across all 4 ECO steps -> CASE-25 spec
+    const htmlEmpty = renderToStaticMarkup(
+      React.createElement(ActiveCaseWorkbench, { moduleId: 'via-properties', activeInputs: {} })
+    );
+    assert.equal(htmlEmpty, '');
+
+    const c24 = findCaseLabItem('24');
+    for (let s = 0; s < c24.steps.length; s++) {
+      const htmlStep = renderToStaticMarkup(
+        React.createElement(ActiveCaseWorkbench, {
+          moduleId: c24.moduleId,
+          activeCaseState: { id: c24.id, stepIndex: s, isCustomBoard: false },
+          activeInputs: c24.steps[s].inputs,
+          rightPaneMode: 'split',
+        })
+      );
+      assert.ok(htmlStep.includes('CASE-24'));
+      assert.ok(htmlStep.includes(c24.steps[s].tag));
+    }
+
+    // Render CaseVideoLabPane for null, interactive CASE-24, and spec CASE-25
+    const htmlNullVid = renderToStaticMarkup(React.createElement(CaseVideoLabPane, { caseItem: null }));
+    assert.ok(htmlNullVid.includes('No Failure Analysis Case Loaded'));
+
+    const htmlVid24 = renderToStaticMarkup(
+      React.createElement(CaseVideoLabPane, { caseItem: c24, activeStepIndex: 1, compact: true })
+    );
+    assert.ok(htmlVid24.includes('/media/cases/24_SMTInsider_Power_Plane_IR_Drop_Swiss_Cheese_v2_9x16.mp4'));
+
+    const c25 = findCaseLabItem('25');
+    const htmlVid25 = renderToStaticMarkup(
+      React.createElement(CaseVideoLabPane, { caseItem: c25, activeStepIndex: 0 })
+    );
+    assert.ok(htmlVid25.includes('Spec Case'));
+
+    // Render CaseLabModal
+    const htmlModal = renderToStaticMarkup(
+      React.createElement(CaseLabModal, {
+        activeCaseState: { id: c24.id, stepIndex: 0, isCustomBoard: false },
+        onClose: () => {},
+        onOpenCase: () => {},
+        onOpenCaseWithVideo: () => {},
+        onOpenCaseAbDiff: () => {},
+        onCopyCaseLink: () => {},
+      })
+    );
+    assert.ok(htmlModal.includes('SMTInsider Engineering Case Lab'));
+    assert.ok(htmlModal.includes('CASE-24'));
+    assert.ok(htmlModal.includes('CASE-07'));
+    assert.ok(htmlModal.includes('CASE-25'));
+  } finally {
+    await vite.close();
+  }
+});
