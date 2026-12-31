@@ -1,5 +1,13 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { GripVertical, ShieldCheck, AlertTriangle, Info } from 'lucide-react';
+import {
+  GripVertical,
+  ShieldCheck,
+  AlertTriangle,
+  Info,
+  Box,
+  Columns2,
+  Film,
+} from 'lucide-react';
 import {
   DEFAULT_GLOBAL_OPTIONS,
   DEFAULT_PROGRAM_OPTIONS,
@@ -32,10 +40,16 @@ import TopMenuAndTabs from './components/TopMenuAndTabs.jsx';
 import OptionsSidebar from './components/OptionsSidebar.jsx';
 import Viewport3D from './components/Viewport3D.jsx';
 import TabWorkspace from './components/TabWorkspace.jsx';
-import ActiveReelBanner from './components/ActiveReelBanner.jsx';
+import ActiveCaseWorkbench from './components/ActiveCaseWorkbench.jsx';
+import CaseVideoLabPane from './components/CaseVideoLabPane.jsx';
 import ModuleSweepChart from './components/ModuleSweepChart.jsx';
 import ToolModals from './components/ToolModals.jsx';
-import { findReelPreset } from './data/reelPresets.js';
+import {
+  CASE_LAB_MAP,
+  buildEcoNoteText,
+  findCaseLabItem,
+  getCasesForModule,
+} from './data/caseLab.js';
 
 export default function App() {
   const [activeModuleId, setActiveModuleId] = useState('via-properties');
@@ -46,12 +60,14 @@ export default function App() {
   const [activeModal, setActiveModal] = useState(null);
   const [designA, setDesignA] = useState(null);
   const [activeFabId, setActiveFabId] = useState(null);
-  const [activeReel, setActiveReel] = useState(null);
+  const [activeCaseState, setActiveCaseState] = useState(null); // { id, stepIndex, isCustomBoard }
+  const [rightPaneMode, setRightPaneMode] = useState('3d'); // '3d' | 'split' | 'video'
+  const [videoSeekRequest, setVideoSeekRequest] = useState(null); // { tSec, autoPlay, seq }
   const [snapshotDataUrl, setSnapshotDataUrl] = useState(null);
   const [toast, setToast] = useState(null);
   const snapshotGetterRef = useRef(null);
 
-  // Restore shareable #cfg= URL hash or ?reel=XX&mode=fail|fixed|ab deep link on first load
+  // Restore shareable #cfg= URL hash or ?case=XX&step=N&video=1 (or legacy ?reel=XX&mode=fail|fixed|ab) deep link on first load
   useEffect(() => {
     const validIds = new Set(MODULES.map((m) => m.id));
     const decoded = decodeProjectHash(window.location.hash, validIds);
@@ -74,66 +90,80 @@ export default function App() {
       return;
     }
 
-    // Check URL query (?reel=24&mode=fail|fixed|ab or ?preset=...) or hash (#reel=24)
     const searchParams = new URLSearchParams(window.location.search || '');
     const hashQuery = (window.location.hash || '').replace(/^#/, '');
-    const hashParams = hashQuery.includes('reel=') || hashQuery.includes('preset=')
-      ? new URLSearchParams(hashQuery)
-      : null;
-    const reelParam =
+    const hashParams =
+      hashQuery.includes('case=') || hashQuery.includes('reel=') || hashQuery.includes('preset=')
+        ? new URLSearchParams(hashQuery)
+        : null;
+    const caseParam =
+      searchParams.get('case') ||
       searchParams.get('reel') ||
       searchParams.get('preset') ||
+      hashParams?.get('case') ||
       hashParams?.get('reel') ||
       hashParams?.get('preset');
     const modeParam = (
       searchParams.get('mode') ||
       hashParams?.get('mode') ||
-      'fail'
+      ''
     ).toLowerCase();
+    const stepParam = searchParams.get('step') ?? hashParams?.get('step');
+    const videoParam = searchParams.get('video') ?? hashParams?.get('video');
 
-    if (reelParam) {
-      const preset = findReelPreset(reelParam);
-      if (preset && MODULE_MAP[preset.moduleId]) {
-        const mod = MODULE_MAP[preset.moduleId];
+    if (caseParam) {
+      const caseItem = findCaseLabItem(caseParam);
+      if (caseItem && MODULE_MAP[caseItem.moduleId]) {
+        const mod = MODULE_MAP[caseItem.moduleId];
         const initGlobal = { ...DEFAULT_GLOBAL_OPTIONS };
         const initProgram = { ...DEFAULT_PROGRAM_OPTIONS };
         const sep = initProgram.decimalSeparator || '.';
-        const beforeInputs = { ...mod.defaultInputs, ...preset.before };
-        const afterInputs = { ...mod.defaultInputs, ...preset.after };
+        const revAInputs = { ...mod.defaultInputs, ...(caseItem.steps[0]?.inputs || caseItem.before) };
+        const revBInputs = { ...mod.defaultInputs, ...(caseItem.steps[caseItem.steps.length - 1]?.inputs || caseItem.after) };
 
         if (modeParam === 'ab') {
-          const bRes = mod.calculator(beforeInputs, initGlobal, initProgram);
-          const bKpi = buildModuleKpiSummary(mod, beforeInputs, bRes, initGlobal, sep);
+          const bRes = mod.calculator(revAInputs, initGlobal, initProgram);
+          const bKpi = buildModuleKpiSummary(mod, revAInputs, bRes, initGlobal, sep);
           setDesignA(
             captureDesignSnapshot({
-              label: `Reel #${String(preset.reelNumber).padStart(2, '0')} FAIL`,
+              label: `${caseItem.caseCode} Rev A`,
               moduleMeta: mod,
-              inputs: beforeInputs,
+              inputs: revAInputs,
               globalOpts: initGlobal,
               result: bRes,
               kpiSummary: bKpi,
             })
           );
-          setModuleInputs((prev) => ({ ...prev, [preset.moduleId]: afterInputs }));
-          setActiveModuleId(preset.moduleId);
-          setActiveReel({ id: preset.id, mode: 'ab' });
+          setModuleInputs((prev) => ({ ...prev, [caseItem.moduleId]: revBInputs }));
+          setActiveModuleId(caseItem.moduleId);
+          setActiveCaseState({ id: caseItem.id, stepIndex: caseItem.steps.length - 1, isCustomBoard: false });
           setActiveModal('ab-compare');
           setSolvePulse((p) => p + 1);
-          setToast(`Loaded A/B Diff: ${preset.presetCode}`);
+          setToast(`Loaded ${caseItem.caseCode} — Rev A vs Rev B Diff`);
         } else {
-          const useFixed = modeParam === 'fixed' || modeParam === 'after' || modeParam === 'pass';
-          const targetInputs = useFixed ? afterInputs : beforeInputs;
-          setModuleInputs((prev) => ({ ...prev, [preset.moduleId]: targetInputs }));
-          setActiveModuleId(preset.moduleId);
-          setActiveReel({ id: preset.id, mode: useFixed ? 'fixed' : 'fail' });
+          let targetStepIdx = 0;
+          if (stepParam !== null && stepParam !== undefined && stepParam !== '') {
+            targetStepIdx = Math.max(0, Math.min(caseItem.steps.length - 1, Number(stepParam) || 0));
+          } else if (modeParam === 'fixed' || modeParam === 'after' || modeParam === 'pass') {
+            targetStepIdx = caseItem.steps.length - 1;
+          }
+          const stepObj = caseItem.steps[targetStepIdx] || caseItem.steps[0];
+          const targetInputs = { ...mod.defaultInputs, ...(stepObj?.inputs || caseItem.before) };
+          setModuleInputs((prev) => ({ ...prev, [caseItem.moduleId]: targetInputs }));
+          setActiveModuleId(caseItem.moduleId);
+          setActiveCaseState({ id: caseItem.id, stepIndex: targetStepIdx, isCustomBoard: false });
+          if (videoParam === '1' || videoParam === 'true') {
+            setRightPaneMode('split');
+            setVideoSeekRequest({ tSec: stepObj?.tSec || 0, autoPlay: false, seq: Date.now() });
+          }
           setSolvePulse((p) => p + 1);
-          setToast(`Loaded ${preset.presetCode} (${useFixed ? 'FIXED' : 'FAIL'})`);
+          setToast(`Loaded ${caseItem.caseCode} (${stepObj?.tag || 'Rev A'})`);
         }
       }
     }
   }, []);
 
-  // Global Ctrl+K / Cmd+K (Command Palette) & Alt+R (Reel Presets) shortcuts
+  // Global Ctrl+K / Cmd+K (Command Palette) & Alt+R (Engineering Case Lab) shortcuts
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -141,7 +171,7 @@ export default function App() {
         setActiveModal((cur) => (cur === 'command-palette' ? null : 'command-palette'));
       } else if (e.altKey && e.key.toLowerCase() === 'r') {
         e.preventDefault();
-        setActiveModal((cur) => (cur === 'reel-presets' ? null : 'reel-presets'));
+        setActiveModal((cur) => (cur === 'case-lab' ? null : 'case-lab'));
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -195,6 +225,11 @@ export default function App() {
       } else if (keyOrPatch && typeof keyOrPatch === 'object') {
         updateModuleInputs(activeModule.id, keyOrPatch);
       }
+      setActiveCaseState((cur) =>
+        cur && CASE_LAB_MAP[cur.id]?.moduleId === activeModule.id
+          ? { ...cur, isCustomBoard: true }
+          : cur
+      );
     },
     [activeModule.id, updateModuleInputs]
   );
@@ -550,77 +585,221 @@ export default function App() {
     });
   }, [showToast]);
 
-  const handleLoadReelPreset = useCallback(
-    (preset, mode = 'fail') => {
-      if (!preset || !MODULE_MAP[preset.moduleId]) return;
-      const mod = MODULE_MAP[preset.moduleId];
-      const sep = programOpts.decimalSeparator || '.';
-      const beforeInputs = { ...mod.defaultInputs, ...preset.before };
-      const afterInputs = { ...mod.defaultInputs, ...preset.after };
+  const handleSelectCaseStep = useCallback(
+    (caseItem, stepIndex = 0, opts = {}) => {
+      if (!caseItem || !MODULE_MAP[caseItem.moduleId]) return;
+      const mod = MODULE_MAP[caseItem.moduleId];
+      const clampedIdx = Math.max(0, Math.min(caseItem.steps.length - 1, Number(stepIndex) || 0));
+      const stepObj = caseItem.steps[clampedIdx] || caseItem.steps[0];
+      const targetInputs = { ...mod.defaultInputs, ...(stepObj?.inputs || caseItem.before) };
 
-      if (mode === 'ab') {
-        const bRes = mod.calculator(beforeInputs, globalOpts, programOpts);
-        const bKpi = buildModuleKpiSummary(mod, beforeInputs, bRes, globalOpts, sep);
-        setDesignA(
-          captureDesignSnapshot({
-            label: `Reel #${String(preset.reelNumber).padStart(2, '0')} FAIL`,
-            moduleMeta: mod,
-            inputs: beforeInputs,
-            globalOpts,
-            result: bRes,
-            kpiSummary: bKpi,
-          })
-        );
-        setModuleInputs((prev) => ({
-          ...prev,
-          [preset.moduleId]: afterInputs,
-        }));
-        setActiveModuleId(preset.moduleId);
-        setActiveReel({ id: preset.id, mode: 'ab' });
-        setActiveModal('ab-compare');
-        setSolvePulse((p) => p + 1);
-        showToast(`Pinned FAIL as Design A · Loaded FIXED for ${preset.presetCode}`);
-        return;
-      }
-
-      const useFixed = mode === 'fixed' || mode === 'after';
-      const targetInputs = useFixed ? afterInputs : beforeInputs;
       setModuleInputs((prev) => ({
         ...prev,
-        [preset.moduleId]: targetInputs,
+        [caseItem.moduleId]: targetInputs,
       }));
-      setActiveModuleId(preset.moduleId);
-      setActiveReel({ id: preset.id, mode: useFixed ? 'fixed' : 'fail' });
+      setActiveModuleId(caseItem.moduleId);
+      setActiveCaseState({
+        id: caseItem.id,
+        stepIndex: clampedIdx,
+        isCustomBoard: false,
+      });
       setActiveModal(null);
       setSolvePulse((p) => p + 1);
+
+      if (opts.openSplit) {
+        setRightPaneMode('split');
+      }
+      if (opts.seekVideo || opts.openSplit) {
+        setVideoSeekRequest({
+          tSec: stepObj?.tSec || 0,
+          autoPlay: Boolean(opts.autoPlay),
+          seq: Date.now() + Math.random(),
+        });
+      }
       try {
-        const reelTag = String(preset.reelNumber).padStart(2, '0');
-        const nextUrl = `${window.location.pathname}?reel=${reelTag}&mode=${useFixed ? 'fixed' : 'fail'}`;
-        window.history.replaceState(null, '', nextUrl);
+        const caseTag = String(caseItem.reelNumber).padStart(2, '0');
+        const vidQ = opts.openSplit || rightPaneMode !== '3d' ? '&video=1' : '';
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}?case=${caseTag}&step=${clampedIdx}${vidQ}`
+        );
       } catch {
         // ignore restricted history environments
       }
-      showToast(`Loaded ${preset.presetCode} (${useFixed ? 'FIXED' : 'FAIL'})`);
+      showToast(`${caseItem.caseCode} · Loaded ${stepObj?.tag || 'Step'} (${stepObj?.label || ''})`);
     },
-    [globalOpts, programOpts, showToast]
+    [rightPaneMode, showToast]
   );
 
-  const handleCopyReelLink = useCallback(
-    (preset, mode = 'fail') => {
-      if (!preset) return;
-      const reelTag = String(preset.reelNumber).padStart(2, '0');
-      const url = `${window.location.origin}${window.location.pathname}?reel=${reelTag}&mode=${mode}`;
+  const handleOpenCaseWithVideo = useCallback(
+    (caseItem) => {
+      handleSelectCaseStep(caseItem, 0, {
+        openSplit: true,
+        seekVideo: true,
+        autoPlay: false,
+      });
+    },
+    [handleSelectCaseStep]
+  );
+
+  const handleStartCheckMyBoard = useCallback(
+    (caseItem) => {
+      if (!caseItem || !MODULE_MAP[caseItem.moduleId]) return;
+      const mod = MODULE_MAP[caseItem.moduleId];
+      const sep = programOpts.decimalSeparator || '.';
+      const revAInputs = { ...mod.defaultInputs, ...(caseItem.steps[0]?.inputs || caseItem.before) };
+      const bRes = mod.calculator(revAInputs, globalOpts, programOpts);
+      const bKpi = buildModuleKpiSummary(mod, revAInputs, bRes, globalOpts, sep);
+      setDesignA(
+        captureDesignSnapshot({
+          label: `${caseItem.caseCode} Rev A`,
+          moduleMeta: mod,
+          inputs: revAInputs,
+          globalOpts,
+          result: bRes,
+          kpiSummary: bKpi,
+        })
+      );
+      if (activeCaseState?.id !== caseItem.id) {
+        setModuleInputs((prev) => ({
+          ...prev,
+          [caseItem.moduleId]: revAInputs,
+        }));
+        setActiveModuleId(caseItem.moduleId);
+      }
+      setActiveCaseState({
+        id: caseItem.id,
+        stepIndex: activeCaseState?.id === caseItem.id ? activeCaseState.stepIndex : 0,
+        isCustomBoard: true,
+      });
+      setSolvePulse((p) => p + 1);
+      showToast(`Pinned ${caseItem.caseCode} Rev A as Design A — enter your PCB specs below`);
+    },
+    [activeCaseState, globalOpts, programOpts, showToast]
+  );
+
+  const handleOpenCaseAbDiff = useCallback(
+    (caseItem) => {
+      if (!caseItem || !MODULE_MAP[caseItem.moduleId]) return;
+      const mod = MODULE_MAP[caseItem.moduleId];
+      const sep = programOpts.decimalSeparator || '.';
+      const revAInputs = { ...mod.defaultInputs, ...(caseItem.steps[0]?.inputs || caseItem.before) };
+      const revBInputs = {
+        ...mod.defaultInputs,
+        ...(caseItem.steps[caseItem.steps.length - 1]?.inputs || caseItem.after),
+      };
+      const bRes = mod.calculator(revAInputs, globalOpts, programOpts);
+      const bKpi = buildModuleKpiSummary(mod, revAInputs, bRes, globalOpts, sep);
+
+      setDesignA(
+        captureDesignSnapshot({
+          label: `${caseItem.caseCode} Rev A`,
+          moduleMeta: mod,
+          inputs: revAInputs,
+          globalOpts,
+          result: bRes,
+          kpiSummary: bKpi,
+        })
+      );
+      // If user is already testing their own custom board on this module, keep their board as Live Design B!
+      const keepCustomBoard =
+        activeCaseState?.id === caseItem.id && activeCaseState.isCustomBoard && activeModule.id === caseItem.moduleId;
+      if (!keepCustomBoard) {
+        setModuleInputs((prev) => ({
+          ...prev,
+          [caseItem.moduleId]: revBInputs,
+        }));
+        setActiveModuleId(caseItem.moduleId);
+        setActiveCaseState({
+          id: caseItem.id,
+          stepIndex: caseItem.steps.length - 1,
+          isCustomBoard: false,
+        });
+      }
+      setActiveModal('ab-compare');
+      setSolvePulse((p) => p + 1);
+      showToast(
+        keepCustomBoard
+          ? `Comparing ${caseItem.caseCode} Rev A vs Your Custom Board`
+          : `Comparing ${caseItem.caseCode} Rev A (Defect) vs Rev B (Verified ECO)`
+      );
+    },
+    [activeCaseState, activeModule.id, globalOpts, programOpts, showToast]
+  );
+
+  const handleToggleVideoSplit = useCallback(
+    (caseItem) => {
+      if (!caseItem) return;
+      const isSameCase = activeCaseState?.id === caseItem.id;
+      if (isSameCase && rightPaneMode !== '3d') {
+        setRightPaneMode('3d');
+        return;
+      }
+      if (!isSameCase) {
+        handleSelectCaseStep(caseItem, 0, { openSplit: true, seekVideo: true, autoPlay: false });
+      } else {
+        const curStep = caseItem.steps[activeCaseState?.stepIndex || 0];
+        setRightPaneMode('split');
+        setVideoSeekRequest({
+          tSec: curStep?.tSec || 0,
+          autoPlay: false,
+          seq: Date.now(),
+        });
+      }
+    },
+    [activeCaseState, rightPaneMode, handleSelectCaseStep]
+  );
+
+  const handleCopyEcoNote = useCallback(
+    (caseItem, stepIndex = 0) => {
+      if (!caseItem) return;
+      const mod = MODULE_MAP[caseItem.moduleId] || activeModule;
+      const note = buildEcoNoteText({
+        caseItem,
+        moduleMeta: mod,
+        stepIndex,
+        activeInputs,
+        kpiSummary,
+        originUrl: `${window.location.origin}${window.location.pathname}`,
+      });
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(note)
+          .then(() => showToast(`Copied ${caseItem.caseCode} ECO / DFM Review Note to clipboard`))
+          .catch(() => showToast(`Generated ${caseItem.caseCode} ECO Note`));
+      } else {
+        showToast(`Generated ${caseItem.caseCode} ECO Note`);
+      }
+    },
+    [activeModule, activeInputs, kpiSummary, showToast]
+  );
+
+  const handleCopyCaseLink = useCallback(
+    (caseItem) => {
+      if (!caseItem) return;
+      const caseTag = String(caseItem.reelNumber).padStart(2, '0');
+      const url = `${window.location.origin}${window.location.pathname}?case=${caseTag}&video=1`;
       if (navigator.clipboard?.writeText) {
         navigator.clipboard
           .writeText(url)
-          .then(() => showToast(`Copied deep link ?reel=${reelTag}&mode=${mode}`))
-          .catch(() => showToast(`Deep link: ?reel=${reelTag}&mode=${mode}`));
+          .then(() => showToast(`Copied shareable link ?case=${caseTag}&video=1`))
+          .catch(() => showToast(`Case link: ?case=${caseTag}&video=1`));
       } else {
-        showToast(`Deep link: ?reel=${reelTag}&mode=${mode}`);
+        showToast(`Case link: ?case=${caseTag}&video=1`);
       }
     },
     [showToast]
   );
+
+  // Active case shown in the right-hand Video Lab pane (explicitly loaded case or first companion case for this module)
+  const moduleCases = useMemo(() => getCasesForModule(activeModule.id), [activeModule.id]);
+  const videoPaneCase = useMemo(() => {
+    if (activeCaseState?.id && CASE_LAB_MAP[activeCaseState.id]) {
+      return CASE_LAB_MAP[activeCaseState.id];
+    }
+    return moduleCases[0] || null;
+  }, [activeCaseState, moduleCases]);
 
   const totalCu = getTotalCopperMils(globalOpts);
   const totalCuDisp = globalOpts.units === 'Metric' ? milsToMm(totalCu) : totalCu;
@@ -673,12 +852,17 @@ export default function App() {
         >
           {/* COLUMN 2: Center Calculator + Full-Height Stretched Sweep Chart over 72px .site-shell grid */}
           <div className="flex-1 min-w-0 lg:h-full overflow-y-auto p-3.5 flex flex-col gap-3 bg-transparent">
-            <ActiveReelBanner
+            <ActiveCaseWorkbench
               moduleId={activeModule.id}
-              activeReelId={activeReel?.id || null}
-              activeReelMode={activeReel?.mode || null}
-              onLoadPreset={handleLoadReelPreset}
-              onOpenAllPresets={() => setActiveModal('reel-presets')}
+              activeCaseState={activeCaseState}
+              activeInputs={activeInputs}
+              rightPaneMode={rightPaneMode}
+              onSelectCaseStep={handleSelectCaseStep}
+              onStartCheckMyBoard={handleStartCheckMyBoard}
+              onOpenAbCompare={handleOpenCaseAbDiff}
+              onCopyEcoNote={handleCopyEcoNote}
+              onToggleVideoSplit={handleToggleVideoSplit}
+              onOpenCaseCatalog={() => setActiveModal('case-lab')}
             />
 
             <TabWorkspace
@@ -715,22 +899,124 @@ export default function App() {
             <GripVertical className="w-3 h-3 text-[#475569] group-hover:text-[#6edcd8]" />
           </div>
 
-          {/* COLUMN 3: Right Studio -> flex-1 Proportional 3D Viewport + shrink-0 Bottom Inspector */}
+          {/* COLUMN 3: Right Studio -> Mode Switcher (3D Studio | Split 3D+Video | Video Lab) + Bottom Inspector */}
           <div
             className="w-full lg:w-[var(--vp-pct)] lg:h-full shrink-0 flex flex-col border-t lg:border-t-0 border-[rgba(146,165,185,0.18)] min-w-0 lg:min-w-[420px] bg-[#0b1119] overflow-hidden"
             style={{ '--vp-pct': `${viewportPct}%` }}
           >
+            {/* Compact Studio View Mode Bar (3D Studio | Split 3D + Video | Video Lab) */}
+            {(videoPaneCase || rightPaneMode !== '3d') && (
+              <div className="no-print shrink-0 px-2.5 py-1.5 bg-[#0d131d] border-b border-[rgba(146,165,185,0.18)] flex items-center justify-between gap-2">
+                <div className="inline-flex items-center rounded-lg bg-[#080d14] border border-[rgba(146,165,185,0.2)] p-0.5 gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setRightPaneMode('3d')}
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
+                      rightPaneMode === '3d'
+                        ? 'bg-[#53d1cc]/20 text-[#6edcd8] border border-[#53d1cc]/45'
+                        : 'text-slate-400 hover:text-white border border-transparent'
+                    }`}
+                  >
+                    <Box className="w-3 h-3" />
+                    3D Studio
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setRightPaneMode('split')}
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
+                      rightPaneMode === 'split'
+                        ? 'bg-[#53d1cc]/20 text-[#6edcd8] border border-[#53d1cc]/45'
+                        : 'text-slate-400 hover:text-white border border-transparent'
+                    }`}
+                  >
+                    <Columns2 className="w-3 h-3" />
+                    Split 3D + Video
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setRightPaneMode('video')}
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
+                      rightPaneMode === 'video'
+                        ? 'bg-[#ddbb83]/20 text-[#f4d9a6] border border-[#ddbb83]/50'
+                        : 'text-slate-400 hover:text-white border border-transparent'
+                    }`}
+                  >
+                    <Film className="w-3 h-3" />
+                    Video Lab
+                  </button>
+                </div>
+
+                {videoPaneCase && (
+                  <span className="font-mono text-[10px] text-slate-400 truncate">
+                    {videoPaneCase.caseCode} · {videoPaneCase.standard}
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* TOP-RIGHT: flex-1 absorbs 100% of available height above the compact bottom dock */}
             <div className="flex-1 min-h-[340px] w-full overflow-hidden">
-              <Viewport3D
-                activeModule={activeModule}
-                inputs={activeInputs}
-                result={result}
-                globalOpts={globalOpts}
-                solvePulse={solvePulse}
-                defaultShowFields={programOpts.showFieldLines}
-                onRegisterSnapshot={handleRegisterSnapshot}
-              />
+              {rightPaneMode === '3d' && (
+                <Viewport3D
+                  activeModule={activeModule}
+                  inputs={activeInputs}
+                  result={result}
+                  globalOpts={globalOpts}
+                  solvePulse={solvePulse}
+                  defaultShowFields={programOpts.showFieldLines}
+                  onRegisterSnapshot={handleRegisterSnapshot}
+                />
+              )}
+
+              {rightPaneMode === 'split' && (
+                <div className="h-full w-full grid grid-cols-1 xl:grid-cols-[1fr_minmax(285px,355px)] divide-y xl:divide-y-0 xl:divide-x divide-[rgba(146,165,185,0.2)] overflow-hidden">
+                  <div className="min-h-[240px] h-full overflow-hidden">
+                    <Viewport3D
+                      activeModule={activeModule}
+                      inputs={activeInputs}
+                      result={result}
+                      globalOpts={globalOpts}
+                      solvePulse={solvePulse}
+                      defaultShowFields={programOpts.showFieldLines}
+                      onRegisterSnapshot={handleRegisterSnapshot}
+                    />
+                  </div>
+                  <div className="min-h-[280px] h-full overflow-hidden">
+                    <CaseVideoLabPane
+                      caseItem={videoPaneCase}
+                      activeStepIndex={
+                        activeCaseState?.id === videoPaneCase?.id
+                          ? activeCaseState.stepIndex
+                          : 0
+                      }
+                      seekRequest={videoSeekRequest}
+                      compact
+                      onSelectStep={(idx, opts) =>
+                        videoPaneCase && handleSelectCaseStep(videoPaneCase, idx, opts)
+                      }
+                      onOpenCaseCatalog={() => setActiveModal('case-lab')}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {rightPaneMode === 'video' && (
+                <CaseVideoLabPane
+                  caseItem={videoPaneCase}
+                  activeStepIndex={
+                    activeCaseState?.id === videoPaneCase?.id
+                      ? activeCaseState.stepIndex
+                      : 0
+                  }
+                  seekRequest={videoSeekRequest}
+                  onSelectStep={(idx, opts) =>
+                    videoPaneCase && handleSelectCaseStep(videoPaneCase, idx, opts)
+                  }
+                  onOpenCaseCatalog={() => setActiveModal('case-lab')}
+                />
+              )}
             </div>
 
             {/* BOTTOM-RIGHT: shrink-0 SMTInsider Release Signal & Engineering Verification Dock */}
@@ -878,16 +1164,18 @@ export default function App() {
         onCopyShareLink={handleCopyShareLink}
         onExportJSON={handleExportJSON}
         onToggleUnits={handleToggleUnits}
-        activeReel={activeReel}
-        onLoadReelPreset={handleLoadReelPreset}
-        onCopyReelLink={handleCopyReelLink}
+        activeCaseState={activeCaseState}
+        onOpenCase={(caseItem, idx = 0) => handleSelectCaseStep(caseItem, idx, { seekVideo: false })}
+        onOpenCaseWithVideo={handleOpenCaseWithVideo}
+        onOpenCaseAbDiff={handleOpenCaseAbDiff}
+        onCopyCaseLink={handleCopyCaseLink}
         onSelectModule={(id) => {
           if (id === '__open_ab__') {
             setActiveModal('ab-compare');
           } else if (id === '__open_eda__') {
             setActiveModal('eda-export');
-          } else if (id === '__open_reels__') {
-            setActiveModal('reel-presets');
+          } else if (id === '__open_reels__' || id === '__open_caselab__') {
+            setActiveModal('case-lab');
           } else if (id === '__open_print__') {
             handlePrint();
           } else {

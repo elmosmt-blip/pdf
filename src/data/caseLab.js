@@ -1,0 +1,924 @@
+/**
+ * SMTInsider Engineering Case Lab — Failure Analysis, Step-by-Step ECO & Video Sync Engine
+ *
+ * Transforms the 25 verified engineering presets into a full Failure Analysis & DFM/SI/EMC
+ * Case Library tailored for Hardware Engineers, SI/PI/EMC Designers, PCB Fab DFM & SMT Process Engineers:
+ *   - Role-based taxonomy (Layout / SI-PI, PCB Fab / DFM, SMT / NPI Process, EMC & HV Safety, Reliability / FA)
+ *   - Structured Failure Ticket (Symptom, Root Cause, Governing Standard, Critical Board Fields)
+ *   - Multi-step Engineering Change Orders (ECO): Rev A (As-Built) -> ECO #1 -> ECO #2 -> Rev B (Verified Pass)
+ *   - Synchronized video chapter timestamps (local /media/cases/*.mp4 HD stream + Google Drive /preview fallback)
+ *   - Automated parameter delta computation & Jira / Fab-Query / Altium ECO Note generator
+ */
+
+import {
+  DRIVE_LIBRARY_URL,
+  REEL_PRESETS,
+  findReelPreset,
+} from './reelPresets.js';
+
+export { DRIVE_LIBRARY_URL };
+
+export const CASE_ROLES = [
+  'All',
+  'Layout / SI-PI',
+  'PCB Fab / DFM',
+  'SMT / NPI Process',
+  'EMC & HV Safety',
+  'Reliability / FA',
+];
+
+export const VIDEO_STATUS_META = {
+  interactive: {
+    id: 'interactive',
+    label: 'Interactive Video Lab',
+    shortLabel: 'Video Lab',
+    description: 'Synchronized ECO chapter timestamps + local HD / Drive embedded playback',
+  },
+  companion: {
+    id: 'companion',
+    label: 'Companion Video',
+    shortLabel: 'Video',
+    description: 'Embedded engineering breakdown video + Rev A / ECO / Rev B simulation',
+  },
+  spec: {
+    id: 'spec',
+    label: 'Spec Case (Video Next)',
+    shortLabel: 'Spec Only',
+    description: 'Verified physics & ECO model ready for board checks (companion video in production)',
+  },
+};
+
+function extractDriveId(url = '') {
+  const m = String(url).match(/\/file\/d\/([^/]+)/);
+  return m ? m[1] : null;
+}
+
+export function formatTimecode(sec = 0) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+/**
+ * Detailed engineering metadata, real video chapter timestamps, multi-step ECO patches,
+ * local MP4 master filenames (served via Vite /media/cases/), and Check-My-Board hints.
+ */
+const CASE_ENRICHMENT = {
+  24: {
+    title: '40A BGA Power Plane Constriction ("Swiss-Cheese" IR Drop)',
+    role: 'Layout / SI-PI',
+    standard: 'IPC-2152 · PDN DC IR',
+    videoStatus: 'interactive',
+    localVideoFile: '24_SMTInsider_Power_Plane_IR_Drop_Swiss_Cheese_v2_9x16.mp4',
+    ticket: {
+      symptom: '1.0V core rail drops 226.9 mV (22.7%) under 40A load; entry BGA vias hit 142 °C on FLIR.',
+      rootCause: '0.77 mm anti-pads on 0.80 mm BGA pitch leave 0.03 mm merged copper webs (25x sheet R spike) fed by only 8 vias.',
+      criticalFields: [
+        { key: 'loadCurrentAmps', label: 'Rail Load Current (A)', hint: 'Max DC/thermal rail current entering the BGA' },
+        { key: 'bgaPitchMm', label: 'BGA Ball Pitch (mm)', hint: 'e.g. 0.80 mm or 0.50 mm package pitch' },
+        { key: 'antipadDiamMm', label: 'Via Anti-Pad Dia (mm)', hint: 'Check Gerber negative plane clearance around vias' },
+        { key: 'planeCopperOz', label: 'Plane Copper (oz)', hint: 'Internal power plane foil weight (1 oz vs 2 oz)' },
+        { key: 'powerViaCount', label: 'Power Via Count', hint: 'Parallel stitched vias tying VRM to BGA balls' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (Defect)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 227 mV Rail Collapse & 142 °C FLIR',
+        rationale: 'Baseline 1x 1 oz plane, 0.77 mm merged anti-pads (0.03 mm copper web), 8 power vias.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Shrink Anti-Pad -> 0.48 mm',
+        tSec: 195,
+        chapterTitle: 'Act 4 · Fix #1: Reclaim 0.32 mm Copper Webs',
+        rationale: 'Tighten via anti-pad from 0.77 mm to 0.48 mm (still >=0.12 mm drill clearance) so copper ligaments no longer merge.',
+        patch: { antipadDiamMm: 0.48, perforatedFracPct: 48 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '2x Parallel 2 oz Planes',
+        tSec: 222,
+        chapterTitle: 'Act 4 · Fix #2: Double Plane Copper + Parallel Layer',
+        rationale: 'Promote power pour to 2 oz copper across 2 parallel planes & widen entry neck to 28 mm.',
+        patch: { antipadDiamMm: 0.45, perforatedFracPct: 42, planeCopperOz: 2, parallelPlanes: 2, planeWidthMm: 28 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '32 Stitched Vias (Verified)',
+        tSec: 243,
+        chapterTitle: 'Act 4 · Fix #3: 32 Power Vias & Split-Caliper Proof',
+        rationale: 'Scale entry stitching from 8 to 32 vias -> voltage drop plunges below 20 mV and thermal hotspot drops to 58 °C.',
+        useAfter: true,
+      },
+    ],
+  },
+
+  7: {
+    title: '24V Synchronous Buck 48V Hot-Loop Overshoot & CISPR 32 Fail',
+    role: 'Layout / SI-PI',
+    standard: 'CISPR 32 Class B · PDN Z(f)',
+    videoStatus: 'interactive',
+    localVideoFile: '07_SMTInsider_Buck_HotLoop_v2_9x16.mp4',
+    ticket: {
+      symptom: '0 DRC errors in CAD, yet 40V MOSFET hits 48V SW spikes, 128 °C FLIR avalanche bake, and +18.4 dB EMI fail.',
+      rootCause: '16 nH C_IN->Q1->Q2 hot loop with distant L4 ground return (47 mil spacing) & single high-ESL input MLCC.',
+      criticalFields: [
+        { key: 'planeDistanceMils', label: 'Power-to-GND Plane Gap (mil)', hint: 'Distance from top switching layer to nearest solid L2 PGND' },
+        { key: 'mlccCapCount', label: 'Low-ESL MLCC Count', hint: 'Parallel 0603/0402 X7R bypass caps placed <=2 mm from Q1/Q2' },
+        { key: 'bulkCapCount', label: 'Bulk Cap Count', hint: 'Low-ESR polymer/electrolytic bulk decoupling' },
+        { key: 'maxCurrentAmps', label: 'Load Current (A)', hint: 'Peak switching output current' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (16 nH Loop)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 48V SW Overshoot & 128 °C FLIR',
+        rationale: 'Baseline L4 return (47 mil below top) + single MLCC -> massive loop inductance & anti-resonance.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Close L2 PGND (4 mil)',
+        tSec: 135,
+        chapterTitle: 'Act 4 · Fix #1: Place C_IN <=1.5 mm + Tight L2 Shield',
+        rationale: 'Move solid PGND return immediately onto L2 (4 mil prepreg) for magnetic image-current cancellation.',
+        patch: { planeDistanceMils: 4, planeAreaSqIn: 8, mlccCapCount: 12, bulkCapCount: 4 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '2 mil Dielectric + 24 MLCCs',
+        tSec: 149,
+        chapterTitle: 'Act 4 · Fix #2: Multi-Decade Low-ESL Decoupling Array',
+        rationale: 'Tighten plane pair to 2 mil & populate low-ESL MLCC array to crush mid-band impedance peak.',
+        patch: { planeDistanceMils: 2, planeAreaSqIn: 12, mlccCapCount: 24, bulkCapCount: 6, maxRipplePct: 5, transientPct: 50 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'Verified PDN & -29 dB EMI',
+        tSec: 171,
+        chapterTitle: 'Act 4 · Split-Caliper Proof: 25.2V SW & 56 °C PASS',
+        rationale: 'Full decoupled plane + R_BOOT slew control keeps Z_PDN < Z_target across 10–200 MHz.',
+        useAfter: true,
+      },
+    ],
+  },
+
+  23: {
+    title: '10/16 mil PTH Drill Breakout & White Solder Mask Dam Loss',
+    role: 'PCB Fab / DFM',
+    standard: 'IPC-6012F Class 3 · IPC-2222',
+    videoStatus: 'interactive',
+    localVideoFile: '23_SMTInsider_DFM_Annular_Ring_Mask_Dam_9x16.mp4',
+    ticket: {
+      symptom: 'Fab EQ hold / 28% assembly solder bridging: 131° via breakout & peeling solder mask slivers between fine-pitch pads.',
+      rootCause: '10/16 mil PTH cannot survive ±4.5 mil CNC drill wander + White TiO2 LPI on Film (±2.5 mil) collapses the 4 mil dam.',
+      criticalFields: [
+        { key: 'ipcClass', label: 'IPC Qualification Class', hint: 'Class 2 (commercial) vs Class 3 (high-reliability, zero breakout)' },
+        { key: 'drillMils', label: 'Finished Drill (mil)', hint: 'Finished hole size after plating' },
+        { key: 'padMils', label: 'Via / PTH Pad Dia (mil)', hint: 'Must absorb drill oversize + wander + min annular ring' },
+        { key: 'maskColor', label: 'Solder Mask Color', hint: 'White/Black need wider dams than Green LPI' },
+        { key: 'maskImaging', label: 'Imaging Process', hint: 'Photo-Film (±2.5 mil) vs LDI Laser (±1.0 mil)' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (10/16 White Film)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 0 DRC in CAD vs 28% Shorts in Fab',
+        rationale: '10/16 mil Class 3 PTH + White TiO2 solder mask imaged via Photo-Tool Film (±2.5 mil, 3 mil exp).',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Grow Pad -> 24 mil (Class 3)',
+        tSec: 165,
+        chapterTitle: 'Act 4 · Fix #1: Restore Positive Finished Annular Ring',
+        rationale: 'Enlarge 10 mil PTH pad to 24 mil so worst-case CNC drill wander retains >=2.0 mil Class 3 ring.',
+        patch: { padMils: 24 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Switch Film -> LDI (1.5 mil)',
+        tSec: 186,
+        chapterTitle: 'Act 4 · Fix #2: Laser Direct Imaging Registration',
+        rationale: 'Specify LDI (±1.0 mil registration) and reduce mask expansion from 3.0 to 1.5 mil to save mask web.',
+        patch: { padMils: 24, maskImaging: 'LDI', maskExpansionMils: 1.5 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'Green LPI + Balanced Pads',
+        tSec: 208,
+        chapterTitle: 'Act 4 · Fix #3: Green LPI Dam + 0402 Balance PASS',
+        rationale: 'Switch fine-pitch mask to Green LPI + 10 mil pad gap + <=5% 0402 pad imbalance -> full DFM PASS.',
+        useAfter: true,
+      },
+    ],
+  },
+
+  22: {
+    title: '30 mm EMI Shield Can Vent Slot Resonance @ 5 GHz',
+    role: 'EMC & HV Safety',
+    standard: 'CISPR 32 Class B · Ott / Schelkunoff',
+    videoStatus: 'interactive',
+    localVideoFile: '22_SMTInsider_EMI_Shield_Can_Slots_9x16.mp4',
+    ticket: {
+      symptom: 'Board fails CISPR 32 Class B radiated emissions at 5 GHz even with a soldered nickel-silver RF shield can.',
+      rootCause: 'Single 30 mm rectangular cooling slot equals λ/2 at 5 GHz — acting as a resonant slot antenna (0 dB SE).',
+      criticalFields: [
+        { key: 'evalFreqMhz', label: 'Emission Freq (MHz)', hint: 'Target harmonic or Wi-Fi/5G clock frequency' },
+        { key: 'apertureShape', label: 'Aperture Geometry', hint: 'Long Rectangular Slot vs Circular Vent Array' },
+        { key: 'apertureMaxDimMm', label: 'Max Aperture Dim (mm)', hint: 'Keep max opening < λ/20 to preserve >20 dB SE' },
+        { key: 'slotLengthMm', label: 'Plane Split / Slot (mm)', hint: 'Unbridged return-plane gap length beneath signal' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (30 mm Slot)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 5 GHz Slot Antenna Failure (0 dB SE)',
+        rationale: 'One 30 mm rectangular vent slot + unbridged 30 mm split plane radiates directly through the shield.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: '10x 3 mm Circular Array',
+        tSec: 158,
+        chapterTitle: 'Act 4 · Fix #1: Break Slot into Sub-Wavelength Vents',
+        rationale: 'Replace the 30 mm slot with 10x 3 mm circular vent holes to push cutoff far above 5 GHz.',
+        patch: { apertureShape: 'Circular Vent Hole', apertureMaxDimMm: 3, apertureCount: 10, slotLengthMm: 6 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '1.5 mm Waveguide + Stitch Cap',
+        tSec: 179,
+        chapterTitle: 'Act 4 · Fix #2: Waveguide-Below-Cutoff & Bridge Cap',
+        rationale: 'Shrink vent diameter to 1.5 mm and bridge plane seam with low-ESL 10 nF stitching capacitor.',
+        patch: {
+          apertureShape: 'Circular Vent Hole',
+          apertureMaxDimMm: 1.5,
+          apertureCount: 10,
+          slotLengthMm: 2,
+          hasStitchCap: true,
+          stitchCapNf: 10,
+          stitchCapEslNh: 0.4,
+          stitchCapEsrOhm: 0.02,
+        },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '360° Fence + CM Filter (PASS)',
+        tSec: 200,
+        chapterTitle: 'Act 4 · Fix #3: Continuous Perimeter & CISPR 32 PASS',
+        rationale: 'Continuous 360° frame + λ/20 via fence + cable CM suppression achieves >20 dB SE & CISPR 32 PASS.',
+        useAfter: true,
+      },
+    ],
+  },
+
+  20: {
+    title: '0.4 mm Fine-Pitch QFN Stencil Area Ratio & 3D SPI Insufficient Paste',
+    role: 'SMT / NPI Process',
+    standard: 'IPC-7525C · IPC-7093 · 3D SPI',
+    videoStatus: 'interactive',
+    localVideoFile: '20_SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4',
+    ticket: {
+      symptom: '3D SPI rejects 34% of QFN/0201 pads (<65% paste volume); X-ray shows >35% thermal-pad voids & head-on opens.',
+      rootCause: '0.15 mm laser-cut stainless stencil on 0.20 mm pads drops Area Ratio to 0.50 (<0.66), trapping Type 3 solder paste in walls.',
+      criticalFields: [
+        { key: 'stencilThicknessMm', label: 'Stencil Foil Thickness (mm)', hint: 'Typical: 0.15 mm (coarse) vs 0.10–0.12 mm (fine-pitch)' },
+        { key: 'apertureWidthMm', label: 'Aperture Width (mm)', hint: 'Smallest fine-pitch pad aperture width' },
+        { key: 'stencilTech', label: 'Stencil Manufacturing', hint: 'Laser SS vs Electroformed Nickel (higher transfer eff.)' },
+        { key: 'powderType', label: 'Solder Paste Powder', hint: '5-Ball Rule: Type 3 vs Type 4 / Type 5' },
+        { key: 'qfnTargetCoveragePct', label: 'QFN Thermal Coverage (%)', hint: 'Target 50–70% window-pane to prevent floating/voids' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (0.15 mm T3 Fail)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 3D SPI Insufficient Paste & QFN Voids',
+        rationale: '0.15 mm Laser SS stencil + rectangular 0.20 mm aperture + Type 3 paste + 82% flooded QFN thermal pad.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: '0.10 mm Foil + Rounded Rect',
+        tSec: 135,
+        chapterTitle: 'Act 4 · Step 1: Restore Area Ratio >= 0.66',
+        rationale: 'Step foil down to 0.10 mm and add 0.05 mm corner radius to eliminate paste clogging in corners.',
+        patch: { stencilThicknessMm: 0.1, apertureShape: 'Rounded Rectangle', cornerRadiusMm: 0.05, apertureWidthMm: 0.21, apertureLengthMm: 0.62 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Electroformed Ni + Auto T4/T5',
+        tSec: 155,
+        chapterTitle: 'Act 4 · Step 2: 5-Ball Powder Rule & Smooth Walls',
+        rationale: 'Upgrade stencil to Electroformed Nickel & match fine solder powder (Type 4/5) for >=85% transfer efficiency.',
+        patch: {
+          stencilThicknessMm: 0.1,
+          apertureShape: 'Rounded Rectangle',
+          cornerRadiusMm: 0.05,
+          apertureWidthMm: 0.21,
+          apertureLengthMm: 0.62,
+          stencilTech: 'Electroformed Nickel',
+          powderType: 'Auto',
+        },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '3x3 Window-Pane 62% (PASS)',
+        tSec: 175,
+        chapterTitle: 'Act 4 · Step 3: QFN Outgassing Channels & SPI PASS',
+        rationale: 'Segment QFN thermal pad into 3x3 window-pane at 62% coverage -> eliminates component float & cuts voids <10%.',
+        useAfter: true,
+      },
+    ],
+  },
+
+  21: {
+    title: '25/25 µm Ultra-HDI Subtractive Etch Undercut vs mSAP',
+    role: 'PCB Fab / DFM',
+    standard: 'IPC-6012F · UHDI mSAP',
+    videoStatus: 'interactive',
+    localVideoFile: '21_SMTInsider_UHDI_mSAP_vs_Subtractive_v2_9x16.mp4',
+    ticket: {
+      symptom: 'AOI open circuits & ±18% Z0 drift on 0.40 mm BGA escape traces routed at 25/25 µm.',
+      rootCause: 'Acid etching 35 µm (1 oz) subtractive copper creates severe 62° trapezoidal undercut and violates capture pad rules.',
+      criticalFields: [
+        { key: 'processNode', label: 'Fab Process Node', hint: 'Subtractive Etch vs mSAP (Modified Semi-Additive)' },
+        { key: 'traceWidthUm', label: 'Trace Width (µm)', hint: 'Target fine-line width (e.g. 25 µm = 1 mil)' },
+        { key: 'copperThickUm', label: 'Copper Thickness (µm)', hint: '35 µm (1 oz) vs 15 µm mSAP plated wall' },
+        { key: 'bgaPitchMm', label: 'BGA Pitch (mm)', hint: '0.40 mm / 0.35 mm ultra-fine pitch escape' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (Subtractive 35 µm)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · Subtractive Acid Undercut & Open Circuit',
+        rationale: 'Conventional 1 oz (35 µm) subtractive etch cannot resolve 25/25 µm geometry cleanly.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Switch Process -> mSAP',
+        tSec: 160,
+        chapterTitle: 'Act 4 · Step 1: 88° Vertical mSAP Seed Plating',
+        rationale: 'Transition outer/HDI layers to mSAP process with vertical resist-confined electroplating.',
+        patch: { processNode: 'msap', copperThickUm: 20 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'mSAP 15 µm Cu (Verified)',
+        tSec: 195,
+        chapterTitle: 'Act 4 · 0.40 mm BGA Escape & 2000x Caliper PASS',
+        rationale: '15 µm mSAP copper holds crisp 25/25 µm impedance and Class 3 microvia capture margins.',
+        useAfter: true,
+      },
+    ],
+  },
+
+  25: {
+    title: '112G PAM4 SerDes Channel Budget, Laminate Loss & Via Stub Notch',
+    role: 'Layout / SI-PI',
+    standard: 'IEEE 802.3ck · OIF CEI-112G',
+    videoStatus: 'spec',
+    localVideoFile: null,
+    ticket: {
+      symptom: '112G PAM4 receiver eye completely closed at 28 GHz Nyquist; VNA SDD21 shows -34 dB insertion loss + deep stub notch.',
+      rootCause: 'Standard FR-4 (tanD 0.015), rough STD foil (Rq 1.4 µm), 28 mil un-backdrilled via stubs & 92 Ω Zdiff mismatch.',
+      criticalFields: [
+        { key: 'protocolId', label: 'SerDes Standard', hint: '100G-CK (112G PAM4), PCIe Gen6, PCIe Gen5' },
+        { key: 'tanDRef', label: 'Laminate Df (tanD)', hint: 'FR-4 ~0.015 vs Megtron 7/8 ~0.002' },
+        { key: 'backdrilled', label: 'Via Backdrill', hint: 'Remove unused PTH stub to push λ/4 notch >50 GHz' },
+        { key: 'viaStubMils', label: 'Via Stub Length (mil)', hint: 'Target <=6–8 mil residual stub for 112G PAM4' },
+        { key: 'hurayRoughnessUm', label: 'Copper Roughness Rq (µm)', hint: 'STD 1.4 µm vs HVLP4 0.30 µm' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (FR-4 + 28 mil Stub)',
+        tSec: 0,
+        chapterTitle: 'Baseline · Closed 112G PAM4 Eye (-34 dB IL)',
+        rationale: 'Standard FR-4 (tanD 0.015), 10 in route, STD foil (1.4 µm), un-backdrilled 28 mil stubs, 92 Ω Zdiff.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Backdrill Vias -> 6 mil Stub',
+        tSec: 125,
+        chapterTitle: 'ECO #1 · Eliminate 28 GHz λ/4 Via Stub Notch',
+        rationale: 'Enable precision backdrilling (6 mil residual stub) to push resonant suck-out well above Nyquist.',
+        patch: { backdrilled: true, viaStubMils: 6 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Megtron-Class + HVLP4 Foil',
+        tSec: 150,
+        chapterTitle: 'ECO #2 · Ultra-Low-Loss Dk 3.35 / tanD 0.002 + HVLP4',
+        rationale: 'Upgrade laminate to Dk 3.35 / tanD 0.002 and HVLP4 foil (0.30 µm) to cut dielectric + Huray loss.',
+        patch: { backdrilled: true, viaStubMils: 6, erRef: 3.35, tanDRef: 0.002, hurayRoughnessUm: 0.3 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '100 Ω Zdiff · 8 in (PASS)',
+        tSec: 175,
+        chapterTitle: 'Rev B · Open 4-Level PAM4 Eye with Margin',
+        rationale: 'Trim trace length to 8 in and hit 100 Ω differential impedance -> full IEEE 802.3ck channel PASS.',
+        useAfter: true,
+      },
+    ],
+  },
+
+  19: {
+    title: 'Low-Tg FR-4 Z-Axis CTE Via Barrel Cracking During 260 °C Reflow',
+    role: 'Reliability / FA',
+    standard: 'IPC-4101/126 · IPC-TM-650 IST',
+    videoStatus: 'companion',
+    localVideoFile: '19_SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4',
+    ticket: {
+      symptom: 'Intermittent open nets after 260 °C lead-free reflow; IST resistance jumps +14% (barrel fracture).',
+      rootCause: 'Standard Tg 130 °C FR-4 (/21) expands rapidly above Tg across 93 mil thickness, shearing copper via barrels.',
+      criticalFields: [
+        { key: 'selectedLaminateId', label: 'IPC-4101 Laminate', hint: 'IPC-4101/21 (130 °C) vs /126 (180 °C high-Tg)' },
+        { key: 'boardThicknessMils', label: 'Board Thickness (mil)', hint: 'Thicker boards accumulate higher Z-axis strain' },
+        { key: 'reflowTempC', label: 'Peak Reflow Temp (°C)', hint: 'SAC305 lead-free peak is typically 250–260 °C' },
+      ],
+    },
+  },
+  18: {
+    title: 'Dynamic Flex Circuit Copper Fatigue (ED vs RA Foil & Bend Radius)',
+    role: 'Reliability / FA',
+    standard: 'IPC-2223F · IPC-6013E',
+    videoStatus: 'companion',
+    localVideoFile: '18_SMTInsider_Flex_RigidFlex_Fatigue_v2_9x16.mp4',
+    ticket: {
+      symptom: 'Dynamic hinge flex cracks open after ~400 fold cycles in product life test.',
+      rootCause: '2L Acrylic stackup using brittle ED copper bent to R=1.5 mm exceeds IPC-2223 dynamic bend & strain limits.',
+      criticalFields: [
+        { key: 'copperFoilType', label: 'Copper Foil Grain', hint: 'RA (Rolled Annealed) is mandatory for Dynamic flex' },
+        { key: 'bendRadiusMm', label: 'Bend Radius (mm)', hint: 'IPC-2223 Dynamic 1L requires >=100x thickness' },
+        { key: 'adhesiveMode', label: 'Bondline System', hint: 'Adhesiveless polyimide minimizes thickness & strain' },
+      ],
+    },
+  },
+  17: {
+    title: '1080 E-Glass Fiber Weave Intra-Pair Skew on PCIe Gen5 / PAM4',
+    role: 'Layout / SI-PI',
+    standard: 'IPC-4101 · PCIe Gen5 / 112G',
+    videoStatus: 'companion',
+    localVideoFile: '17_SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4',
+    ticket: {
+      symptom: 'Random link training drops on identical channels: intra-pair skew >12 ps converts diff signal to CM noise.',
+      rootCause: '0° parallel routing over open-window 1080 glass puts P over glass yarn (Dk 6.1) and N over resin pocket (Dk 3.1).',
+      criticalFields: [
+        { key: 'glassStyle', label: 'Prepreg Glass Weave', hint: 'Open 1080 vs mechanically spread 1067 / 1078' },
+        { key: 'routeAngleDeg', label: 'Zig-Zag / Rotation (°)', hint: '8–12° routing averages glass & resin equally' },
+        { key: 'traceLengthIn', label: 'Channel Length (in)', hint: 'Skew accumulates linearly with parallel length' },
+      ],
+    },
+  },
+  16: {
+    title: 'High-Speed Signal Via Layer Transition Without GND Return Vias',
+    role: 'Layout / SI-PI',
+    standard: 'High-Speed SI · Via Cavity Mode',
+    videoStatus: 'companion',
+    localVideoFile: '16_SMTInsider_Signal_Via_Return_Vias_9x16.mp4',
+    ticket: {
+      symptom: '14 GHz transition shows -4 dB return-loss spike and cross-coupling across adjacent parallel planes.',
+      rootCause: 'Zero coaxial GND stitching vias force return current to excite parallel-plate cavity mode + 55 mil stub.',
+      criticalFields: [
+        { key: 'stitchCount', label: 'GND Return Via Count', hint: 'Place 2–4 symmetrical return vias next to signal via' },
+        { key: 'stitchRadiusMils', label: 'Return Via Distance (mil)', hint: 'Keep <=30–40 mil from signal transition via' },
+        { key: 'backdrillEnabled', label: 'Backdrill Stub', hint: 'Remove unused stub length on deep layers' },
+      ],
+    },
+  },
+  15: {
+    title: '0.5 mm BGA Head-in-Pillow (HiP) & Stacked Microvia Thermal Stress',
+    role: 'SMT / NPI Process',
+    standard: 'IPC-7095 · IPC-WP-023',
+    videoStatus: 'companion',
+    localVideoFile: '15_SMTInsider_BGA_Head_in_Pillow_v2_9x16.mp4',
+    ticket: {
+      symptom: 'Boards pass ICT at room temperature but fail thermal cycling; dye-and-pry reveals corner BGA Head-in-Pillow.',
+      rootCause: 'High Z-CTE laminate (75 ppm/°C) + 3-tier unfilled stacked microvias + 6 reflow excursions warp BGA corners.',
+      criticalFields: [
+        { key: 'laminateCteZppm', label: 'Laminate Z-CTE (ppm/°C)', hint: 'Lower Z-CTE (<=45 ppm/°C) reduces reflow warpage' },
+        { key: 'viaArrangement', label: 'Microvia Architecture', hint: 'Staggered microvias dramatically outperform 3-tier stacked' },
+        { key: 'fillType', label: 'Microvia Fill', hint: 'Copper-Filled (Cu) prevents voiding & solder wicking' },
+      ],
+    },
+  },
+  14: {
+    title: '28 GHz Skin-Effect & Copper Surface Roughness Loss (STD vs HVLP4)',
+    role: 'Layout / SI-PI',
+    standard: 'Huray Snowball Model · IEEE',
+    videoStatus: 'companion',
+    localVideoFile: '14_SMTInsider_Copper_Roughness_HVLP4_9x16.mp4',
+    ticket: {
+      symptom: 'Measured VNA insertion loss at 28 GHz is nearly 2x worse than ideal smooth-conductor simulation.',
+      rootCause: 'At 28 GHz skin depth is 0.39 µm — STD foil teeth (Rq 2.2 µm) force current through rough copper snowballs.',
+      criticalFields: [
+        { key: 'rqUm', label: 'Copper Roughness Rq (µm)', hint: 'STD 2.2 µm vs RTF 1.0 µm vs HVLP4 0.28 µm' },
+        { key: 'tanD', label: 'Dielectric tanD', hint: 'Pair smooth foil with low-Df laminate' },
+        { key: 'selectedFreqGHz', label: 'Nyquist Frequency (GHz)', hint: 'Higher frequency shrinks skin depth as 1/sqrt(f)' },
+      ],
+    },
+  },
+  13: {
+    title: 'Differential & Parallel Bus Crosstalk: Why 3W Fails Without 3H',
+    role: 'Layout / SI-PI',
+    standard: 'IPC-2141A · Coupled Lines',
+    videoStatus: 'companion',
+    localVideoFile: '13_SMTInsider_Crosstalk_3W_vs_3H_9x16.mp4',
+    ticket: {
+      symptom: 'High-speed bus passes 3W spacing DRC yet suffers >10% NEXT crosstalk glitches and eye closure.',
+      rootCause: 'Tall 12 mil dielectric height H spreads fringe E-fields laterally — crosstalk scales with S/H, not S/W.',
+      criticalFields: [
+        { key: 'heightMils', label: 'Dielectric Height H (mil)', hint: 'Thin prepreg (4–5 mil) tightly traps fringe fields' },
+        { key: 'spacingMils', label: 'Trace Spacing S (mil)', hint: 'Maintain S >= 3H between unrelated aggressor/victim' },
+        { key: 'widthMils', label: 'Trace Width W (mil)', hint: 'Re-tune W to maintain target 100 Ω Zdiff' },
+      ],
+    },
+  },
+  12: {
+    title: 'MLCC Class-II X5R/X7R DC Bias Capacitance Derating (-80% Loss)',
+    role: 'Layout / SI-PI',
+    standard: 'EIA Class II Dielectric Physics',
+    videoStatus: 'companion',
+    localVideoFile: '12_SMTInsider_MLCC_DC_Bias_Derating_9x16.mp4',
+    ticket: {
+      symptom: '5V rail ripple is 5x higher than SPICE predicted despite populating nominal 10 µF 0402 X5R capacitors.',
+      rootCause: 'High electric field across thin 6.3V 0402 BaTiO3 dielectric collapses effective capacitance from 10 µF to 2.0 µF.',
+      criticalFields: [
+        { key: 'capVal', label: 'Effective Capacitance (µF)', hint: 'Use manufacturer DC-bias curve at actual rail voltage' },
+        { key: 'indVal', label: 'Mounting ESL (nH)', hint: 'Minimize pad-to-via loop inductance' },
+      ],
+    },
+  },
+  11: {
+    title: '0402 / 0201 Chip Tombstoning & IPC-7351B Land Pattern Balance',
+    role: 'SMT / NPI Process',
+    standard: 'IPC-7351B · Reflow Wetting',
+    videoStatus: 'companion',
+    localVideoFile: '11_SMTInsider_Tombstoning_Thermal_Relief_9x16.mp4',
+    ticket: {
+      symptom: '2–5% of 0402 passives stand upright (tombstone) during convection reflow, forcing costly manual rework.',
+      rootCause: 'Oversized Level M heel fillets + asymmetric thermal mass (direct GND flood on one pad) cause uneven solder melt timing.',
+      criticalFields: [
+        { key: 'densityLevel', label: 'IPC-7351 Density Level', hint: 'Level N (Nominal) or L reduces heel torque vs Level M' },
+        { key: 'fabTolMm', label: 'PCB Fab Tolerance (mm)', hint: 'Tighter fab/placement tolerances keep fillets symmetrical' },
+      ],
+    },
+  },
+  10: {
+    title: 'IEC 61000-4-2 ESD TVS Diode 10 mm T-Stub Inductance Overshoot',
+    role: 'EMC & HV Safety',
+    standard: 'IEC 61000-4-2 · L*dI/dt',
+    videoStatus: 'companion',
+    localVideoFile: '10_SMTInsider_ESD_TVS_Stub_9x16.mp4',
+    ticket: {
+      symptom: 'Protected PHY IC still dies during 8 kV contact ESD strike even though a 5V TVS diode is on the schematic.',
+      rootCause: '30 A / 0.8 ns ESD rise time across a 10 mm T-stub + tall return adds +300 V L*dI/dt clamping overshoot.',
+      criticalFields: [
+        { key: 'heightMils', label: 'Return Plane Height (mil)', hint: 'Keep GND return tight beneath flow-through TVS pad' },
+        { key: 'widthMils', label: 'Trace Width (mil)', hint: 'Match 50 Ω impedance with zero stub branching' },
+      ],
+    },
+  },
+  9: {
+    title: '0.5 mm BGA Open Via-in-Pad Solder Wicking vs Type VII VIPPO',
+    role: 'SMT / NPI Process',
+    standard: 'IPC-4761 Type VII · IPC-2226A',
+    videoStatus: 'companion',
+    localVideoFile: '09_SMTInsider_BGA_VIPPO_9x16.mp4',
+    ticket: {
+      symptom: 'X-ray shows >40% BGA ball voiding and starved open joints directly above pad vias.',
+      rootCause: 'Unfilled via-in-pad wicks molten solder down the barrel during reflow; requires Type VII Cu-filled & capped VIPPO.',
+      criticalFields: [
+        { key: 'fillType', label: 'Via Fill Process', hint: 'Specify IPC-4761 Type VII Copper-Filled & Planarized' },
+        { key: 'viaArrangement', label: 'Stacking Strategy', hint: 'Staggered microvias reduce barrel stress' },
+      ],
+    },
+  },
+  8: {
+    title: '400 Vrms High-Voltage Creepage Breakdown & Milled Air Slots',
+    role: 'EMC & HV Safety',
+    standard: 'IEC 60664-1 · IEC 62368-1',
+    videoStatus: 'companion',
+    localVideoFile: '08_SMTInsider_HV_Creepage_9x16.mp4',
+    ticket: {
+      symptom: 'Hi-Pot / safety certification fails surface tracking test on 400 Vrms reinforced isolation barrier.',
+      rootCause: '4.0 mm bare gap on Group IIIa FR-4 violates IEC 60664-1 (requires 8.0 mm unless milled air slot + high-CTI / PD1 coat).',
+      criticalFields: [
+        { key: 'workingVoltageVrms', label: 'Working Voltage (Vrms)', hint: 'Continuous RMS working voltage across barrier' },
+        { key: 'conductorGapMm', label: 'Copper-to-Copper Gap (mm)', hint: 'Physical surface creepage distance' },
+        { key: 'materialGroup', label: 'CTI Material Group', hint: 'Group IIIa (FR-4) vs Group I (CTI >= 600)' },
+        { key: 'barrierType', label: 'Physical Barrier', hint: 'Air Slot (Through-Cutout) >=1.5 mm forces longer path' },
+      ],
+    },
+  },
+  6: {
+    title: '4.5W QFN32 Over-Temperature & Thermal Via Array Sizing',
+    role: 'Layout / SI-PI',
+    standard: 'JEDEC JESD51 · Thermal Vias',
+    videoStatus: 'companion',
+    localVideoFile: '06_SMTInsider_Thermal_Pad_9x16.mp4',
+    ticket: {
+      symptom: 'QFN power IC enters thermal shutdown (Tj > 135 °C) in 25 °C ambient with zero airflow.',
+      rootCause: 'Only 2 thermal vias under the exposed pad bottleneck heat transfer to bottom/internal copper planes.',
+      criticalFields: [
+        { key: 'thermalViaCount', label: 'Thermal Via Count', hint: 'Target 4x4 (16 vias) stitched to inner/bottom planes' },
+        { key: 'viaDrillMils', label: 'Via Drill Dia (mil)', hint: '10–12 mil drill maximizes copper barrel cross-section' },
+        { key: 'powerWatts', label: 'Package Dissipation (W)', hint: 'Worst-case continuous power loss' },
+      ],
+    },
+  },
+  5: {
+    title: 'High-Current PDN Target Impedance & MLCC Anti-Resonance Peaks',
+    role: 'Layout / SI-PI',
+    standard: 'PDN Impedance Z_target(f)',
+    videoStatus: 'companion',
+    localVideoFile: '05_SMTInsider_PDN_Decoupling_9x16.mp4',
+    ticket: {
+      symptom: 'Processor experiences intermittent brownout resets during simultaneous core switching transients.',
+      rootCause: 'Wide 30 mil power/GND plane separation + only 2 MLCCs create a sharp mid-frequency impedance peak above Z_target.',
+      criticalFields: [
+        { key: 'planeDistanceMils', label: 'Plane Pair Gap (mil)', hint: 'Thin 2 mil core creates distributed high-freq capacitance' },
+        { key: 'mlccCapCount', label: 'Parallel MLCC Count', hint: 'Scale parallel MLCCs to lower ESL below Z_target' },
+        { key: 'maxCurrentAmps', label: 'Rail Current (A)', hint: 'Sets Z_target = (V * Ripple%) / I_transient' },
+      ],
+    },
+  },
+  4: {
+    title: '100 Ω Differential Pair Coupling & Mode-Conversion EMI',
+    role: 'Layout / SI-PI',
+    standard: 'IPC-2141A · Differential SI',
+    videoStatus: 'companion',
+    localVideoFile: '04_SMTInsider_DiffPair_Skew_9x16.mp4',
+    ticket: {
+      symptom: 'TDR shows 115 Ω impedance bump and elevated common-mode EMI radiation from differential bus.',
+      rootCause: 'Loosely coupled 20 mil spacing with uncompensated width mismatches Zdiff target and reduces noise rejection.',
+      criticalFields: [
+        { key: 'widthMils', label: 'Trace Width (mil)', hint: 'Tune width alongside spacing for exact 100 Ω Zdiff' },
+        { key: 'spacingMils', label: 'Intra-Pair Gap (mil)', hint: 'Tight coupling preserves symmetry & CMRR' },
+      ],
+    },
+  },
+  3: {
+    title: '62 mil Un-Backdrilled PTH Via Stub λ/4 Resonance Notch',
+    role: 'Layout / SI-PI',
+    standard: 'High-Speed SI · IPC-6012F Backdrill',
+    videoStatus: 'companion',
+    localVideoFile: '03_SMTInsider_Via_Stubs_Backdrilling_9x16.mp4',
+    ticket: {
+      symptom: '28 Gbps SerDes channel fails compliance with a sharp -15 dB S21 resonance notch inside the signal band.',
+      rootCause: '62 mil unused PTH barrel acts as an open-circuited quarter-wave resonant stub reflecting energy at ~22 GHz.',
+      criticalFields: [
+        { key: 'stubLengthMils', label: 'Unused Stub Length (mil)', hint: 'Distance from signal exit layer to opposite board surface' },
+        { key: 'backdrillEnabled', label: 'Enable Backdrill', hint: 'Controlled-depth drill removes unused copper barrel' },
+        { key: 'backdrillResidualMils', label: 'Residual Stub (mil)', hint: 'Fab capability typically 6–10 mil residual' },
+      ],
+    },
+  },
+  2: {
+    title: 'High-Speed Clock Crossing a 25 mm Ground Plane Split (EMI)',
+    role: 'EMC & HV Safety',
+    standard: 'CISPR 32 Class B · Return Path',
+    videoStatus: 'companion',
+    localVideoFile: '02_SMTInsider_Return_Path_EMI_9x16.mp4',
+    ticket: {
+      symptom: '500 MHz clock harmonics fail CISPR 32 Class B 3m chamber test by +18 dB.',
+      rootCause: 'Trace crosses a 25 mm GND plane split, forcing return current around the slot and turning it into a slot radiator.',
+      criticalFields: [
+        { key: 'slotLengthMm', label: 'Plane Split Length (mm)', hint: 'Eliminate split under signal or bridge tightly' },
+        { key: 'hasStitchCap', label: 'Stitching Bridge Cap', hint: 'Low-ESL cap provides high-frequency return bridge if split is unavoidable' },
+      ],
+    },
+  },
+  1: {
+    title: '4-Layer Stackup SIG-GND-GND-SIG Prepreg Coupling & Impedance',
+    role: 'Layout / SI-PI',
+    standard: 'IPC-2141A · 4L Stackup',
+    videoStatus: 'companion',
+    localVideoFile: '01_SMTInsider_PCB_Stackup_SIPI_9x16.mp4',
+    ticket: {
+      symptom: 'Outer-layer 100 Ω differential traces require impractical 12+ mil widths and radiate excessive fringe fields.',
+      rootCause: 'Thick 16 mil outer prepreg puts the L2 reference plane too far away; 4.8 mil thin prepreg restores tight coupling.',
+      criticalFields: [
+        { key: 'prepregHeightMils', label: 'Outer Prepreg H (mil)', hint: 'Use 3.5–5.0 mil thin prepreg to L2 solid GND' },
+        { key: 'targetImpedance', label: 'Target Zdiff (Ω)', hint: '100 Ω (PCIe/Eth) or 90 Ω (USB)' },
+      ],
+    },
+  },
+};
+
+function buildDefaultSteps(preset, enrich) {
+  return [
+    {
+      id: 'rev-a',
+      tag: 'Rev A',
+      label: 'As-Built (Defect)',
+      tSec: 0,
+      chapterTitle: `Baseline · ${enrich?.ticket?.symptom?.slice(0, 56) || preset.failMetric}`,
+      rationale: preset.failMetric,
+      inputs: { ...preset.before },
+    },
+    {
+      id: 'rev-b',
+      tag: 'Rev B',
+      label: 'Verified ECO (Pass)',
+      tSec: 75,
+      chapterTitle: `Verified Fix · ${preset.fixedMetric}`,
+      rationale: preset.fixedMetric,
+      inputs: { ...preset.after },
+    },
+  ];
+}
+
+function resolveSteps(preset, enrich) {
+  if (!enrich?.steps?.length) return buildDefaultSteps(preset, enrich);
+  return enrich.steps.map((st) => {
+    if (st.useAfter) {
+      return { ...st, inputs: { ...preset.after } };
+    }
+    return {
+      ...st,
+      inputs: { ...preset.before, ...(st.patch || {}) },
+    };
+  });
+}
+
+export const CASE_LAB_ITEMS = REEL_PRESETS.map((preset) => {
+  const enrich = CASE_ENRICHMENT[preset.reelNumber] || {};
+  const driveFileId = extractDriveId(preset.videoUrl);
+  const steps = resolveSteps(preset, enrich);
+  const caseNumStr = String(preset.reelNumber).padStart(2, '0');
+
+  return {
+    ...preset,
+    caseCode: `CASE-${caseNumStr}`,
+    title: enrich.title || preset.presetCode,
+    role: enrich.role || 'Layout / SI-PI',
+    standard: enrich.standard || 'IPC / IEEE Engineering Standard',
+    videoStatus: enrich.videoStatus || 'companion',
+    localVideoFile: enrich.localVideoFile || null,
+    localVideoUrl: enrich.localVideoFile
+      ? `/media/cases/${encodeURIComponent(enrich.localVideoFile)}`
+      : null,
+    driveFileId,
+    drivePreviewUrl: driveFileId
+      ? `https://drive.google.com/file/d/${driveFileId}/preview`
+      : null,
+    ticket: enrich.ticket || {
+      symptom: preset.failMetric,
+      rootCause: preset.summary,
+      criticalFields: [],
+    },
+    steps,
+  };
+});
+
+export const CASE_LAB_MAP = Object.fromEntries(
+  CASE_LAB_ITEMS.map((c) => [c.id, c])
+);
+
+export function getCasesForModule(moduleId) {
+  return CASE_LAB_ITEMS.filter((c) => c.moduleId === moduleId);
+}
+
+/**
+ * Resolves ?case=24, ?case=CASE-07, ?reel=24, or ?preset=reel-24-swiss-cheese
+ */
+export function findCaseLabItem(query) {
+  if (!query) return null;
+  const q = String(query).trim().toLowerCase();
+  if (CASE_LAB_MAP[q]) return CASE_LAB_MAP[q];
+  const m = q.match(/^(?:case|reel)[-_#]?0*(\d+)$/) || q.match(/^0*(\d+)$/);
+  if (m) {
+    const n = Number(m[1]);
+    return CASE_LAB_ITEMS.find((c) => c.reelNumber === n) || null;
+  }
+  const legacy = findReelPreset(q);
+  if (legacy && CASE_LAB_MAP[legacy.id]) return CASE_LAB_MAP[legacy.id];
+  return (
+    CASE_LAB_ITEMS.find(
+      (c) =>
+        c.caseCode.toLowerCase() === q ||
+        c.title.toLowerCase().includes(q) ||
+        c.presetCode.toLowerCase().includes(q)
+    ) || null
+  );
+}
+
+/**
+ * Computes transparent parameter diff between Rev A baseline and the active step/inputs.
+ */
+export function computeParameterDeltas(baselineInputs = {}, currentInputs = {}) {
+  const keys = new Set([
+    ...Object.keys(baselineInputs || {}),
+    ...Object.keys(currentInputs || {}),
+  ]);
+  const deltas = [];
+  for (const key of keys) {
+    const before = baselineInputs[key];
+    const after = currentInputs[key];
+    if (before === after) continue;
+    if (typeof before === 'object' || typeof after === 'object') continue;
+    if (before === undefined && after === undefined) continue;
+    deltas.push({ key, before, after });
+  }
+  return deltas;
+}
+
+/**
+ * Formats a clean engineering ECO / DFM Review ticket ready to paste into Jira,
+ * Altium comments, or a PCB Fab / SMT process engineering query.
+ */
+export function buildEcoNoteText({
+  caseItem,
+  moduleMeta,
+  stepIndex = 0,
+  activeInputs = {},
+  kpiSummary = null,
+  originUrl = '',
+}) {
+  if (!caseItem) return '';
+  const revA = caseItem.steps[0]?.inputs || caseItem.before || {};
+  const step = caseItem.steps[stepIndex] || caseItem.steps[0];
+  const deltas = computeParameterDeltas(revA, activeInputs);
+  const caseNum = String(caseItem.reelNumber).padStart(2, '0');
+  const link = originUrl
+    ? `${originUrl}?case=${caseNum}&step=${stepIndex}`
+    : `?case=${caseNum}&step=${stepIndex}`;
+
+  const deltaLines = deltas.length
+    ? deltas.map((d) => `  - ${d.key}: ${d.before} -> ${d.after}`).join('\n')
+    : '  - (Baseline Rev A active — no ECO deltas applied yet)';
+
+  const primaryLine = kpiSummary?.primary
+    ? `${kpiSummary.primary.label}: ${kpiSummary.primary.value} (${kpiSummary.primary.note || ''})`
+    : '';
+  const secondaryLine = kpiSummary?.secondary
+    ? `${kpiSummary.secondary.label}: ${kpiSummary.secondary.value} (${kpiSummary.secondary.note || ''})`
+    : '';
+
+  return [
+    `[ECO / DFM ENGINEERING REVIEW — ${caseItem.caseCode}: ${caseItem.title}]`,
+    `Role: ${caseItem.role}  |  Standard: ${caseItem.standard}  |  Module: ${moduleMeta?.tabLabel || caseItem.moduleId}`,
+    `Stage: ${step?.tag || 'Custom'} — ${step?.label || 'Board Check'}`,
+    `Status: ${kpiSummary?.release?.signal || 'REVIEW'} — ${kpiSummary?.release?.note || ''}`,
+    primaryLine ? `Primary KPI: ${primaryLine}` : null,
+    secondaryLine ? `Secondary KPI: ${secondaryLine}` : null,
+    ``,
+    `Symptom (Rev A): ${caseItem.ticket.symptom}`,
+    `Root Cause: ${caseItem.ticket.rootCause}`,
+    ``,
+    `Parameter Changes vs Rev A:`,
+    deltaLines,
+    ``,
+    `Interactive 3D / Calculator Verification Link: ${link}`,
+  ]
+    .filter((line) => line !== null)
+    .join('\n');
+}
