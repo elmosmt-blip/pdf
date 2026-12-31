@@ -1,6 +1,10 @@
 # SMTInsider — Approved Production Standard (Cinema-Interactive v5.7 ULTRA-SMOOTH PRO VFX)
 
 **Locked Reference Masters:**
+- **v5.7 ULTRA-SMOOTH (Zero Hard Cuts Anywhere) Interactive Real-Time EM / Waveguide / Split-Caliper Reference (Reel #22 — EMI Shielding Cans, Aperture Slot Antennas & Via Fence Stitching):** `demos/reel_emi_shield/SMTInsider_EMI_Shield_Can_Slots_9x16.mp4`
+  - **Google Drive ID:** `1cpsrvB76v5hs2j4wvAK6UsLfA_N40PR-` (`SMTInsider_EMI_Shield_Can_Slots_9x16.mp4`, `96.49 MiB`, `278.00 s`, `-14.5 LUFS`, `-1.9 dBFS TP`, `0` decode errors)
+  - **Reference Pipeline:** `demos/reel_emi_shield/emi_vfx_sim.py` + `demos/reel_emi_shield/build_reel_emi_shield.py` (physics verified against `src/engine/calculators/ext_emi_slot_shield.js` — CISPR 32 / FCC Part 15 Class B 3 m / Ott 2009 Ch. 6 / Schelkunoff)
+  - **Highlights:** Seamless solid-lid vs `[CUT 30 mm SLOT!]` toggle with radiating EM wavefront blast; dual-slider live PBR brushed nickel-silver Slot-Antenna & Surface Eddy-Current Simulator (`L: 3 -> 30 mm`, `f: 1 -> 5 GHz`, `SE -> 0.0 dB` half-wave collapse); real EMC chamber Near-Field H-probe heatmap + `2.4×` optical loupe; 3-tab real lab trap inspector (slot antenna, 500× FR-4 via-fence leakage, floating clip monopole); 3-step live EMC Fix Simulator (aperture morph `10× 3 mm`, dual-lane `1.5 mm` honeycomb waveguide-below-cutoff `+16 dB`, top-down 2D cavity via-fence `15 -> 5 -> 1.5 mm`); pixel-locked macro split-caliper (`emi_s1_shield_can_macro.png` <-> `emi_s4_fixed_shield_can.png`) + `2.0×` optical loupe; live CISPR 32 Spectrum Analyzer across all stages.
 - **v5.7 ULTRA-SMOOTH (Zero Hard Cuts Anywhere) Interactive Real-Time PBR + Live EM/Laser VFX Reference (Reel #21 v2 — Ultra-HDI mSAP vs Subtractive Etching):** `demos/reel_uhdi_msap/SMTInsider_UHDI_mSAP_vs_Subtractive_9x16.mp4`
   - **Google Drive ID:** `1UrPDHyQ0GERCnkeRV3CjPYlFLUKgfoyF` (`SMTInsider_UHDI_mSAP_vs_Subtractive_v2_9x16.mp4`, supersedes v1)
   - **Reference Pipeline:** `demos/reel_uhdi_msap/uhdi_vfx_sim.py` + `demos/reel_uhdi_msap/build_reel_uhdi_msap.py`
