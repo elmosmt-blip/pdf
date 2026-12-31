@@ -1,0 +1,76 @@
+1
+00:00:00,400 --> 00:00:07,300
+24V->5V buck uses a 40V MOSFET & 0 DRC errors...
+
+2
+00:00:07,300 --> 00:00:13,500
+Yet it blows MOSFETs & fails CISPR 32 by +18 dB!
+
+3
+00:00:13,500 --> 00:00:22,000
+H-probe + FLIR: 22 mm hot loop spikes to 48.0 V!
+
+4
+00:00:23,400 --> 00:00:34,200
+Not the inductor — the pulsed C_IN->Q1->Q2 loop!
+
+5
+00:00:34,200 --> 00:00:44,000
+6 A in 4 ns = 1.50 A/ns · 22 mm loop = 16.0 nH!
+
+6
+00:00:44,000 --> 00:00:59,800
+L*dI/dt = +24 V -> 48.0 V peak & 75 MHz ringing!
+
+7
+00:00:59,800 --> 00:01:11,000
+Pull C_IN to 1.5 mm -> 5.2 nH & 31.8 V overshoot!
+
+8
+00:01:11,200 --> 00:01:21,600
+400x slice: L4 GND 1.2 mm down = huge B-field loop!
+
+9
+00:01:21,600 --> 00:01:34,800
+L2 shield 0.10 mm below -> image cancel -> 2.1 nH!
+
+10
+00:01:35,800 --> 00:01:49,400
+TRAP #1: FLIR 128 C avalanche bake vs 64 C coil!
+
+11
+00:01:49,400 --> 00:02:03,600
+TRAP #2: H-probe hits 58.4 dBuV/m (+18.4 dB FAIL!)
+
+12
+00:02:03,600 --> 00:02:14,800
+TRAP #3: 500x decapped die — molten 48 V crater!
+
+13
+00:02:15,900 --> 00:02:29,400
+STEP 1: 2x 0603 X7R @ 1.5 mm -> 16 -> 5.2 nH!
+
+14
+00:02:29,400 --> 00:02:41,600
+STEP 2: Solid L2 GND (0.10 mm) + 8 vias -> 2.1 nH!
+
+15
+00:02:41,600 --> 00:02:50,600
+STEP 3: Tiny SW bridge + 4.7 Ohm R_BOOT -> 8 ns!
+
+16
+00:02:50,800 --> 00:02:59,400
+Same board: 48 -> 25.2 V · EMI 58 -> 29.4 dBuV/m!
+
+17
+00:02:59,400 --> 00:03:07,800
+MOSFET drops -72 C (128 -> 56 C) — 100% PASS!
+
+18
+00:03:08,600 --> 00:03:16,200
+C_IN <= 2 mm · L2 PGND <= 0.15 mm · Tiny SW node!
+
+19
+00:03:16,200 --> 00:03:25,200
+Tune R_BOOT for clean edges & zero field failures!
+

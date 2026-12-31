@@ -1,0 +1,87 @@
+{
+  "master_mp4": "SMTInsider_Buck_HotLoop_9x16.mp4",
+  "pack_subdir": "publish_pack",
+  "shorts_filename": "SMTInsider_Buck_HotLoop_v2_Shorts_62s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.00, 21.35],
+    [60.45, 71.15],
+    [123.75, 133.90],
+    [170.85, 187.55],
+    [205.50, 210.80]
+  ],
+  "plates": [
+    "scenes/buck_s1_bad_macro.png",
+    "scenes/buck_s4_fixed_macro.png",
+    "scenes/buck_s2a_hotloop_zoom_bad.png",
+    "scenes/buck_s2a_hotloop_zoom_tight.png",
+    "scenes/buck_s2b_xsection_far_gnd.png",
+    "scenes/buck_s2b_xsection_close_gnd.png",
+    "scenes/buck_s3_flir_hotloop.png",
+    "scenes/buck_s3_hprobe_emi.png",
+    "scenes/buck_s3_avalanche_mosfet_sem.png",
+    "scenes/buck_s5_hero_buck.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/buck_s1_bad_macro.png", "scenes/buck_s4_fixed_macro.png", 6.0],
+    ["scenes/buck_s2a_hotloop_zoom_bad.png", "scenes/buck_s2a_hotloop_zoom_tight.png", 6.0],
+    ["scenes/buck_s2b_xsection_far_gnd.png", "scenes/buck_s2b_xsection_close_gnd.png", 6.0]
+  ],
+  "vo_schedule": [
+    [0.40, 22.80, "audio_v2/vo_01_hook.wav"],
+    [23.40, 95.10, "audio_v2/vo_02_physics.wav"],
+    [95.80, 135.20, "audio_v2/vo_03_traps.wav"],
+    [135.90, 188.00, "audio_v2/vo_04_fix.wav"],
+    [188.60, 205.50, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.0,   "t1": 22.8,  "act_tag": "ACT 1 · HOT LOOP",  "title": "24V BUCK — WHY 48 V SPIKE?!"},
+    {"t0": 22.8,  "t1": 71.2,  "act_tag": "ACT 2 · L*dI/dt",   "title": "HOT-LOOP AREA & V_SW RINGING"},
+    {"t0": 71.2,  "t1": 95.1,  "act_tag": "ACT 2 · L2 SHIELD", "title": "400x L2 RETURN IMAGE CANCEL"},
+    {"t0": 95.1,  "t1": 135.2, "act_tag": "ACT 3 · 3 TRAPS",   "title": "3 DEADLY HOT-LOOP FOOTPRINTS"},
+    {"t0": 135.2, "t1": 170.8, "act_tag": "ACT 4 · 3 FIXES",   "title": "TIGHT C_IN + L2 GND + R_BOOT"},
+    {"t0": 170.8, "t1": 188.0, "act_tag": "ACT 4 · PROOF",     "title": "REAL HARDWARE SPLIT-CALIPER"},
+    {"t0": 188.0, "t1": 205.5, "act_tag": "ACT 5 · 4 RULES",   "title": "4 GOLDEN BUCK HOT-LOOP RULES"}
+  ],
+  "captions": [
+    [0.40, 7.30, "24V->5V buck uses a 40V MOSFET & 0 DRC errors..."],
+    [7.30, 13.50, "Yet it blows MOSFETs & fails CISPR 32 by +18 dB!"],
+    [13.50, 22.00, "H-probe + FLIR: 22 mm hot loop spikes to 48.0 V!"],
+    [23.40, 34.20, "Not the inductor — the pulsed C_IN->Q1->Q2 loop!"],
+    [34.20, 44.00, "6 A in 4 ns = 1.50 A/ns · 22 mm loop = 16.0 nH!"],
+    [44.00, 59.80, "L*dI/dt = +24 V -> 48.0 V peak & 75 MHz ringing!"],
+    [59.80, 71.00, "Pull C_IN to 1.5 mm -> 5.2 nH & 31.8 V overshoot!"],
+    [71.20, 81.60, "400x slice: L4 GND 1.2 mm down = huge B-field loop!"],
+    [81.60, 94.80, "L2 shield 0.10 mm below -> image cancel -> 2.1 nH!"],
+    [95.80, 109.40, "TRAP #1: FLIR 128 C avalanche bake vs 64 C coil!"],
+    [109.40, 123.60, "TRAP #2: H-probe hits 58.4 dBuV/m (+18.4 dB FAIL!)"],
+    [123.60, 134.80, "TRAP #3: 500x decapped die — molten 48 V crater!"],
+    [135.90, 149.40, "STEP 1: 2x 0603 X7R @ 1.5 mm -> 16 -> 5.2 nH!"],
+    [149.40, 161.60, "STEP 2: Solid L2 GND (0.10 mm) + 8 vias -> 2.1 nH!"],
+    [161.60, 170.60, "STEP 3: Tiny SW bridge + 4.7 Ohm R_BOOT -> 8 ns!"],
+    [170.80, 179.40, "Same board: 48 -> 25.2 V · EMI 58 -> 29.4 dBuV/m!"],
+    [179.40, 187.80, "MOSFET drops -72 C (128 -> 56 C) — 100% PASS!"],
+    [188.60, 196.20, "C_IN <= 2 mm · L2 PGND <= 0.15 mm · Tiny SW node!"],
+    [196.20, 205.20, "Tune R_BOOT for clean edges & zero field failures!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/buck_s3_flir_hotloop.png",
+    "plate_right": "scenes/buck_s4_fixed_macro.png",
+    "kicker": "REEL #07 · BUCK HOT LOOP",
+    "hero_metric": "48 V SPIKE!",
+    "headline_1": "24V BUCK BLOWS 40V MOSFETS",
+    "headline_2": "16 -> 1.6 nH · -29 dB EMI · 128 -> 56 C",
+    "badge_left": "BEFORE: 128 C FLIR",
+    "badge_right": "AFTER: 56 C PASS",
+    "accent_col": [255, 76, 94]
+  },
+  "meta": {
+    "title": "24V Buck Converter Hot Loop — Why 0 DRC Still Spikes to 48 V & Fails CISPR 32",
+    "yt_title": "Why Your 24V Buck Converter Blows 40V MOSFETs (0 DRC Errors, 48V L*dI/dt Spike & CISPR 32 Fix)",
+    "shorts_title": "0 DRC Errors... Yet 48V Spikes Melt This 24V Buck MOSFET! #pcbdesign #electronics",
+    "hook": "Your 24V-to-5V buck passes DRC with zero errors and uses a 40V MOSFET — yet in the field it hits 128 C, spikes to 48V, and fails CISPR 32 by +18 dB. Here is the 16 nH hot-loop physics.",
+    "description": "Deep-dive real-lab hardware breakdown of synchronous buck converter hot-loop inductance (C_IN -> Q1 -> Q2): live Bench-Split V_SW(t) ringing oscilloscope, 400x IPC-TM-650 L2 return-plane magnetic image cancellation, FLIR 128 C avalanche thermography, near-field EMC H-probe CISPR 32 sweep, 500x decapped HEXFET molten breakdown crater, and pixel-locked BEFORE/AFTER redesign proof (48.0 -> 25.2 V, 58.4 -> 29.4 dBuV/m, 128 -> 56 C).",
+    "toolkit_module": "Buck Hot-Loop & EMI Analyzer (power / switching)",
+    "hashtags": ["#PCBDesign", "#PowerElectronics", "#HardwareEngineering", "#EMC", "#CISPR32", "#BuckConverter", "#SMTInsider"]
+  }
+}

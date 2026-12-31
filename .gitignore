@@ -13,3 +13,7 @@ __pycache__/
 **/__pycache__/
 
 demos/*/audio_v2/
+
+demos/*/publish_pack/*.mp4
+demos/*/publish_pack/*.jpg
+demos/*/publish_pack/build/
