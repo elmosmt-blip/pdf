@@ -22,8 +22,11 @@ Architecture (ZERO hard cuts, ZERO overlapping text, 100% live physics-driven in
 """
 
 import argparse
+import json
 import math
+import multiprocessing as mp
 import os
+import re
 import subprocess
 import sys
 import time
@@ -36,11 +39,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emi_vfx_sim as vfx
 
 # ------------------------------------------------------------------------------
-# CONFIGURATION & TIMELINE (TOTAL_DUR = 278.00 s / 8,340 frames @ 30 fps)
+# CONFIGURATION & TIMELINE (TOTAL_DUR = 281.50 s / 8,445 frames @ 30 fps)
 # ------------------------------------------------------------------------------
 W, H = 1080, 1920
 FPS = 30
-TOTAL_DUR = 278.00
+T_OUTRO_START = 276.00
+TOTAL_DUR = 281.50
 TOTAL_FRAMES = int(round(TOTAL_DUR * FPS))
 FFMPEG = "/tmp/c2v-bin/ffmpeg"
 
@@ -381,6 +385,12 @@ def text_dip_alpha(t: float) -> float:
 
 
 def apply_chrome(im: Image.Image, t: float) -> Image.Image:
+    # Smoothly dissolve global chrome away right before the full-screen Golden Anamorphic Sonar Outro!
+    if t >= T_OUTRO_START + 0.80:
+        return im
+    chrome_alpha = 1.0 - smoothstep(T_OUTRO_START - 0.20, T_OUTRO_START + 0.80, t)
+    orig = im if chrome_alpha < 0.999 else None
+
     # Top frosted header banner (y=36..190)
     im = draw_glass(im, (36, 36, W - 36, 188), radius=22, tint=(8, 13, 22), alpha=0.82, border=(72, 102, 142), border_w=2)
     d = ImageDraw.Draw(im)
@@ -399,7 +409,7 @@ def apply_chrome(im: Image.Image, t: float) -> Image.Image:
     d.text((56, 104), title, font=F(FONT_B, 36), fill=t_col)
     # Smooth progress bar along bottom edge of header
     d.rounded_rectangle((56, 162, W - 56, 170), radius=4, fill=(24, 38, 56))
-    pw_bar = int((W - 112) * clamp(t / TOTAL_DUR))
+    pw_bar = int((W - 112) * clamp(t / T_OUTRO_START))
     if pw_bar > 6:
         d.rounded_rectangle((56, 162, 56 + pw_bar, 170), radius=4, fill=CYAN)
 
@@ -426,6 +436,8 @@ def apply_chrome(im: Image.Image, t: float) -> Image.Image:
         y_base = 1778 if len(lines) == 1 else 1756
         for i, ln in enumerate(lines[:2]):
             draw_center(dc, W // 2, y_base + i * 40, ln, font_c, fill=ccol)
+    if orig is not None:
+        return Image.blend(orig, im, chrome_alpha)
     return im
 
 
@@ -805,14 +817,16 @@ def render_act4b_content(t: float) -> Image.Image:
     return out
 
 
-def render_act5_content(t: float) -> Image.Image:
-    """ACT 5 (244 - 278 s): Hero RF Module + Live SMA Pulses + 4 Golden EMC Rules + SMTInsider CTA."""
-    tl = clamp(t - T_A4_END, 0.0, TOTAL_DUR - T_A4_END)  # 0..34 s
-    z = 1.0 + 0.05 * smoothstep(0.0, 34.0, tl)
+_OUTRO_GRID = None
+
+
+def _render_act5_checklist(tl: float) -> Image.Image:
+    """ACT 5 Checklist (244 - 276 s): Hero RF Module + Live SMA Pulses + 4 Golden EMC Rules."""
+    z = 1.01 + 0.06 * smoothstep(0.0, 32.0, tl)
     im = plate_with_zoom("emi_s5_hero_rf_module.png", z=z)
     im = vfx.apply_act5_hero_shield_vfx(im, tl)
 
-    # Floating 4-Line Golden EMC Design Checklist (y=220..806) with staggered emerald highlights synced to VO!
+    # Floating 4-Line Golden EMC Design Checklist (y=222..816) with staggered emerald highlights synced to VO!
     im = draw_glass(im, (42, 222, W - 42, 816), radius=22, tint=(8, 13, 22), alpha=0.86, border=GOLD, border_w=2)
     d = ImageDraw.Draw(im)
     draw_pill(d, 68, 246, "4 GOLDEN EMI SHIELDING RULES · CISPR 32 / FCC 15B", bg=GOLD, fg=(8, 12, 18), font=F(MONO_B, 18), px=14, py=6)
@@ -833,21 +847,67 @@ def render_act5_content(t: float) -> Image.Image:
         d.text((138, ry + 16), head, font=F(MONO_B, 22), fill=GOLD if lit > 0.5 else SLATE)
         d.text((138, ry + 54), sub, font=F(FONT_M, 18), fill=WHITE if lit > 0.5 else DIM)
 
-    # Bottom SMTInsider Hero Brand Card (y=1398..1698)
-    im = draw_glass(im, (42, 1398, W - 42, 1698), radius=22, tint=(8, 14, 24), alpha=0.88, border=CYAN, border_w=2)
+    # Concise bottom verified-pass pill (leaving maximum clear studio view of the Hero RF Module!)
+    im = draw_glass(im, (68, 1598, W - 68, 1698), radius=18, tint=(8, 16, 24), alpha=0.84, border=GREEN, border_w=2)
     d2 = ImageDraw.Draw(im)
-    draw_center(d2, W // 2, 1424, "SMTINSIDER", F(FONT_B, 52), WHITE)
-    draw_center(d2, W // 2, 1490, "3D PCB ENGINEERING TOOLKIT · REEL #22", F(MONO_B, 22), CYAN)
-    d2.line((120, 1536, W - 120, 1536), fill=(48, 72, 104), width=2)
-    draw_center(d2, W // 2, 1558, "Run live Aperture SE & Via-Fence Pitch calculations", F(FONT_M, 23), SLATE)
-    draw_center(d2, W // 2, 1594, "in Module ext_emi_slot_shield.js (Ott 2009 / CISPR 32)", F(MONO_B, 20), GOLD)
-    draw_pill(d2, 272, 1636, "SAVE THIS FOR YOUR NEXT EMC PRE-SCAN!", bg=GREEN, fg=(8, 12, 18), font=F(MONO_B, 19), px=18, py=7)
-
-    # Gentle fade-to-black tail over final 1.2 s (276.8 -> 278.0 s)
-    if t > TOTAL_DUR - 1.2:
-        fade = 1.0 - smoothstep(TOTAL_DUR - 1.2, TOTAL_DUR, t)
-        im = Image.fromarray((np.asarray(im, dtype=np.float32) * fade).astype(np.uint8))
+    draw_center(d2, W // 2, 1614, "CISPR 32 / FCC PART 15 CLASS B · PASS (-14 dB MARGIN)", F(MONO_B, 20), GREEN)
+    draw_center(d2, W // 2, 1650, "Run live calculations in Module ext_emi_slot_shield.js (Ott 2009)", F(MONO_M, 17), SLATE)
     return im
+
+
+def _render_signature_sonar_outro(t: float) -> Image.Image:
+    """
+    SIGNATURE SMTINSIDER GOLDEN ANAMORPHIC SONAR OUTRO (276.00 - 281.50 s)!
+    Identical brand identity across Reels #1-#22:
+      - Dual expanding golden sonar waves + horizontal anamorphic lens flare + warm center glow
+      - Large centered SMTINSIDER (86 px gold), HARDWARE ENGINEERING PHYSICS (28 px white),
+        and CISPR 32 · FCC PART 15B · EMI SHIELD LAB (22 px slate), with silky fade-to-black tail.
+    """
+    global _OUTRO_GRID
+    if _OUTRO_GRID is None:
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        r = np.sqrt((xx - W * 0.5) ** 2 + (yy - H * 0.46) ** 2)
+        flare_base = np.exp(-((yy - H * 0.46) / 6.0) ** 2) * np.exp(-((xx - W * 0.5) / 390.0) ** 2)
+        glow_base = np.exp(-(r / 270.0) ** 2) * 0.45
+        _OUTRO_GRID = (r, flare_base, glow_base)
+    r, flare_base, glow_base = _OUTRO_GRID
+
+    uo = clamp((t - T_OUTRO_START) / (TOTAL_DUR - T_OUTRO_START))
+    fade_in  = smoothstep(0.0, 0.16, uo)
+    fade_out = 1.0 - smoothstep(0.76, 1.0, uo)
+    fade = fade_in * fade_out
+
+    ring1 = np.exp(-((r - (70.0 + 520.0 * uo)) / 9.0) ** 2) * (1.0 - uo)
+    ring2 = np.exp(-((r - (25.0 + 345.0 * uo)) / 6.5) ** 2) * (1.0 - uo * 0.80)
+    flare = flare_base * (1.0 - 0.5 * uo)
+
+    arr = np.empty((H, W, 3), dtype=np.float32)
+    arr[:, :, 0] = BG[0] + 248.0 * (ring1 + 0.70 * ring2 + 0.85 * flare) + 84.0 * glow_base
+    arr[:, :, 1] = BG[1] + 196.0 * (ring1 + 0.70 * ring2 + 0.70 * flare) + 64.0 * glow_base
+    arr[:, :, 2] = BG[2] +  72.0 * (ring1 + 0.70 * ring2 + 0.35 * flare) + 32.0 * glow_base
+    arr *= fade_out
+
+    im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    cw = tuple(int(v * fade) for v in WHITE)
+    cg = tuple(int(v * fade) for v in GOLD)
+    cs = tuple(int(v * fade) for v in SLATE)
+    draw_center(d, W // 2, 810, "SMTINSIDER", F(FONT_B, 86), cg)
+    draw_center(d, W // 2, 926, "HARDWARE ENGINEERING PHYSICS", F(MONO_B, 28), cw)
+    draw_center(d, W // 2, 984, "CISPR 32 · FCC PART 15B · EMI SHIELD LAB", F(MONO_M, 22), cs)
+    return im
+
+
+def render_act5_content(t: float) -> Image.Image:
+    """ACT 5 (244 - 281.5 s): Hero RF Module Checklist -> Silky 1.20 s Optical Dissolve into Golden Sonar Outro!"""
+    tl = clamp(t - T_A4_END, 0.0, TOTAL_DUR - T_A4_END)
+    if t <= T_OUTRO_START:
+        return _render_act5_checklist(tl)
+    elif t >= T_OUTRO_START + 1.20:
+        return _render_signature_sonar_outro(t)
+    else:
+        u = (t - T_OUTRO_START) / 1.20
+        return optical_focus_rack(_render_act5_checklist(tl), _render_signature_sonar_outro(t), u)
 
 
 # ------------------------------------------------------------------------------
@@ -946,21 +1006,49 @@ def build_audio_mix(out_wav: str):
     mix[:, 0] += bed * 0.96
     mix[:, 1] += bed * 1.04
 
-    # 3. Subtle tactile UI click ticks on interactive button clicks & optical transitions!
-    click_times = [15.2, 30.0, 67.0, 92.2, 113.4, 135.4, 157.5, 177.8, 198.8, 204.0, 209.2, 219.5, 244.0]
-    for tc in click_times:
-        i0 = int(round(tc * sr))
-        n_c = int(0.055 * sr)
-        if i0 + n_c < n_tot:
-            tt = np.arange(n_c, dtype=np.float32) / sr
-            sfx = (0.14 * np.sin(2 * math.pi * 1150.0 * tt) * np.exp(-tt * 75.0)).astype(np.float32)
-            mix[i0:i0 + n_c, 0] += sfx
-            mix[i0:i0 + n_c, 1] += sfx
+    # 3. Cinema SFX: optical whooshes on all transitions + UI clicks + snap impact + signature Golden Sonar chord!
+    rng = np.random.default_rng(2299)
 
-    # Soft peak safety before ffmpeg loudnorm (-14 LUFS, -2 dBTP)
+    def add_sfx(t_s: float, kind: str):
+        i0 = int(round(t_s * sr))
+        if kind == "whoosh":
+            dur = int(0.96 * sr)
+            ts = np.arange(dur, dtype=np.float32) / sr
+            env = np.maximum(0.0, np.sin(np.pi * ts / 0.96)) ** 1.6
+            sig = np.convolve(rng.normal(0.0, 1.0, dur), np.ones(52) / 52.0, mode="same").astype(np.float32) * env * 0.20
+        elif kind == "click":
+            dur = int(0.055 * sr)
+            ts = np.arange(dur, dtype=np.float32) / sr
+            sig = (np.exp(-ts / 0.009) * (0.7 * np.sin(2 * math.pi * 1720 * ts) + 0.4 * np.sin(2 * math.pi * 3340 * ts)) * 0.16).astype(np.float32)
+        elif kind == "snap":
+            dur = int(0.36 * sr)
+            ts = np.arange(dur, dtype=np.float32) / sr
+            sig = ((np.exp(-ts / 0.015) * rng.normal(0.0, 1.0, dur) * 0.42
+                    + np.exp(-ts / 0.12) * np.sin(2 * math.pi * 62 * ts) * 0.78) * 0.24).astype(np.float32)
+        elif kind == "sonar":
+            dur = int(2.60 * sr)
+            ts = np.arange(dur, dtype=np.float32) / sr
+            sig = (np.exp(-ts / 0.85) * (0.55 * np.sin(2 * math.pi * 659.25 * ts)
+                                         + 0.30 * np.sin(2 * math.pi * 987.77 * ts)
+                                         + 0.25 * np.sin(2 * math.pi * 1318.51 * ts)) * 0.20).astype(np.float32)
+        else:
+            return
+        i1 = min(n_tot, i0 + len(sig))
+        if i1 > i0:
+            mix[i0:i1, 0] += sig[:i1 - i0]
+            mix[i0:i1, 1] += sig[:i1 - i0]
+
+    for wt in [T_A1_END - 0.5, T_A2A_END - 0.5, T_A2_END - 0.5, T_A3_END - 0.5, T_A4A_END - 0.5, T_A4_END - 0.5, T_OUTRO_START - 0.2]:
+        add_sfx(wt, "whoosh")
+    add_sfx(15.2, "snap")
+    for ct in [113.4, 135.4, 177.8, 198.8, 204.0, 209.2]:
+        add_sfx(ct, "click")
+    add_sfx(T_OUTRO_START + 0.35, "sonar")
+
+    # Soft peak safety before 2-pass ffmpeg loudnorm (-14.0 LUFS, -2.0 dBTP)
     pk = float(np.max(np.abs(mix))) + 1e-6
-    if pk > 0.92:
-        mix *= (0.92 / pk)
+    if pk > 0.90:
+        mix *= (0.90 / pk)
     pcm = np.clip(mix * 32767.0, -32767, 32767).astype(np.int16)
     with wave.open(out_wav, "wb") as wf:
         wf.setnchannels(2)
@@ -971,18 +1059,21 @@ def build_audio_mix(out_wav: str):
 
 
 # ------------------------------------------------------------------------------
-# PREVIEW CONTACT SHEETS & FULL BROADCAST MP4 RENDERER
+# PREVIEW CONTACT SHEETS & PARALLEL FULL BROADCAST MP4 RENDERER
 # ------------------------------------------------------------------------------
+def _render_frame_bytes(fi: int) -> bytes:
+    return render_frame(fi).tobytes()
+
+
 def render_previews():
     os.makedirs(BUILD_DIR, exist_ok=True)
-    # 14 key timestamps across all 7 visual stages + transition + Mode 0 cavity leak check!
-    times = [4.0, 18.0, 30.0, 56.0, 65.5, 76.0, 102.0, 124.0, 146.0, 170.0, 188.0, 201.5, 232.0, 270.0]
+    # Include Act 5 checklist (268.0s), Outro dissolve (276.6s), and Peak Golden Sonar Outro (278.4s)!
+    times = [4.0, 18.0, 30.0, 56.0, 65.5, 76.0, 102.0, 124.0, 146.0, 188.0, 232.0, 268.0, 276.6, 278.4]
     thumbs = []
     for ts in times:
         f_im = render_frame(int(round(ts * FPS)))
         thumbs.append((ts, f_im.resize((360, 640), Image.Resampling.LANCZOS)))
 
-    # Save Sheet 1 (first 8 frames: 4x2 grid) & Sheet 2 (remaining 6 frames: 3x2 grid)
     s1 = Image.new("RGB", (360 * 4, 640 * 2), (6, 9, 15))
     for i, (ts, th) in enumerate(thumbs[:8]):
         s1.paste(th, ((i % 4) * 360, (i // 4) * 640))
@@ -1003,15 +1094,22 @@ def render_full_mp4():
     norm_wav = os.path.join(BUILD_DIR, "mix_norm.wav")
     build_audio_mix(raw_wav)
 
-    # EBU R128 broadcast loudness normalization (-14 LUFS, -2.0 dBTP true-peak)
+    # 2-pass EBU R128 broadcast loudness normalization (-14.0 LUFS, -2.0 dBTP + alimiter)
+    p1 = subprocess.run([
+        FFMPEG, "-hide_banner", "-y", "-i", raw_wav,
+        "-af", "loudnorm=I=-14.0:TP=-2.0:LRA=7.0:print_format=json", "-f", "null", "-"
+    ], capture_output=True, text=True, check=True)
+    j = json.loads(re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p1.stderr, re.S).group(0))
+    af = (f"loudnorm=I=-14.0:TP=-2.0:LRA=7.0:linear=true"
+          f":measured_I={j['input_i']}:measured_LRA={j['input_lra']}"
+          f":measured_TP={j['input_tp']}:measured_thresh={j['input_thresh']}"
+          f":offset={j['target_offset']},alimiter=limit=0.79:attack=0.5:release=50:level=disabled")
     subprocess.run([
         FFMPEG, "-y", "-hide_banner", "-loglevel", "warning",
-        "-i", raw_wav,
-        "-af", "loudnorm=I=-14:TP=-2.0:LRA=11",
-        "-ar", "48000", "-ac", "2", norm_wav
+        "-i", raw_wav, "-af", af, "-ar", "48000", "-ac", "2", norm_wav
     ], check=True)
 
-    # Stream raw RGB24 frames directly into ffmpeg H.264 High + safe twoloop AAC!
+    # Stream ordered RGB24 frames via 2-worker Pool straight into ffmpeg H.264 High + safe twoloop AAC!
     cmd = [
         FFMPEG, "-y", "-hide_banner", "-loglevel", "warning",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "pipe:0",
@@ -1025,14 +1123,16 @@ def render_full_mp4():
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     t0 = time.time()
-    for fi in range(TOTAL_FRAMES):
-        im = render_frame(fi)
-        proc.stdin.write(im.tobytes())
-        if fi % 600 == 0 or fi == TOTAL_FRAMES - 1:
-            el = time.time() - t0
-            fps_r = (fi + 1) / max(0.01, el)
-            eta = (TOTAL_FRAMES - fi - 1) / max(0.01, fps_r)
-            print(f"[RENDER] {fi + 1:4d}/{TOTAL_FRAMES} ({100*(fi+1)/TOTAL_FRAMES:5.1f}%) · {fps_r:5.1f} fps · ETA {eta:5.0f}s", flush=True)
+    n_workers = max(2, min(4, os.cpu_count() or 2))
+    print(f"[RENDER] Starting {TOTAL_FRAMES} frames ({TOTAL_DUR:.2f}s) with {n_workers} worker(s)...", flush=True)
+    with mp.Pool(processes=n_workers) as pool:
+        for fi, raw in enumerate(pool.imap(_render_frame_bytes, range(TOTAL_FRAMES), chunksize=12)):
+            proc.stdin.write(raw)
+            if fi % 600 == 0 or fi == TOTAL_FRAMES - 1:
+                el = time.time() - t0
+                fps_r = (fi + 1) / max(0.01, el)
+                eta = (TOTAL_FRAMES - fi - 1) / max(0.01, fps_r)
+                print(f"[RENDER] {fi + 1:4d}/{TOTAL_FRAMES} ({100*(fi+1)/TOTAL_FRAMES:5.1f}%) · {fps_r:5.1f} fps · ETA {eta:5.0f}s", flush=True)
     proc.stdin.close()
     rc = proc.wait()
     if rc != 0:
