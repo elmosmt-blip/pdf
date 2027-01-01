@@ -1,0 +1,64 @@
+1
+00:00:00,400 --> 00:00:07,300
+25/25 um traces pass every CAD DRC on 0.40 mm AI BGA...
+
+2
+00:00:07,400 --> 00:00:19,600
+1 oz subtractive acid eats sideways -> OPENS +9.6 Ohm!
+
+3
+00:00:19,800 --> 00:00:29,000
+Why etching fails below 50 um & how mSAP fixes it:
+
+4
+00:00:30,500 --> 00:00:44,500
+Isotropic acid etches sideways as fast as downward!
+
+5
+00:00:44,800 --> 00:00:57,800
+72 deg trapezoid shrinks top width from 25 -> 2.3 um!
+
+6
+00:00:58,000 --> 00:01:08,800
++9.6 Ohm Z0 drift · 16 GHz loss hits 10.63 dB / 4 in!
+
+7
+00:01:09,200 --> 00:01:30,000
+5000x SEM: 0.54 um skin depth hits teeth -> Kr = 1.89x!
+
+8
+00:01:31,200 --> 00:01:50,200
+TRAP #1 (500x): 25 um < 50 um subtractive floor -> OPENS!
+
+9
+00:01:50,500 --> 00:02:01,000
+TRAP #2 (5000x SEM): Dendritic teeth double 16 GHz loss!
+
+10
+00:02:01,300 --> 00:02:15,800
+TRAP #3 (1000x): Coarse 2116 glass deflects 355 nm UV via!
+
+11
+00:02:17,000 --> 00:02:52,000
+ECO #1: 20 um mSAP -> 88 deg walls & 3 tracks/ch (glass WARN)!
+
+12
+00:02:52,300 --> 00:03:08,400
+ECO #2: 15 um mSAP smooth seed -> Kr 1.23x (-3.96 dB)!
+
+13
+00:03:08,700 --> 00:03:20,200
+REV B: Glassless ABF GX92 + 50 um UV via -> 8.10 dB PASS!
+
+14
+00:03:20,800 --> 00:03:32,200
+72 deg Subtractive -> 88 deg mSAP · 3 trk/ch · 0 WARNS!
+
+15
+00:03:33,300 --> 00:03:54,500
+mSAP <50 um · 15-20 um Cu · ABF GX92 · >=25 um ring!
+
+16
+00:03:54,800 --> 00:04:09,000
+Simulate your mSAP BGA escape in Toolkit 3D v10 — CASE-21!
+

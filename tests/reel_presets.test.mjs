@@ -94,21 +94,22 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
     }
   }
 
-  // Strictly enforce exact approved Real-Lab video set (#07, #18, #19, #20, #22, #23, #24, #25, #26)
+  // Strictly enforce exact approved Real-Lab video set (#07, #18, #19, #20, #21, #22, #23, #24, #25, #26)
   const approvedNums = CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo)
     .map((c) => c.reelNumber)
     .sort((a, b) => a - b);
-  assert.deepEqual(approvedNums, [7, 18, 19, 20, 22, 23, 24, 25, 26]);
+  assert.deepEqual(approvedNums, [7, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 });
 
 test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note generator work accurately', () => {
   assert.equal(findReelPreset('24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('CASE-24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('07')?.caseCode, 'CASE-07');
+  assert.equal(findCaseLabItem('21')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('22')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('25')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('26')?.videoStatus, 'reallab');
-  assert.equal(findCaseLabItem('21')?.videoStatus, 'queued');
+  assert.equal(findCaseLabItem('17')?.videoStatus, 'queued');
   assert.equal(findCaseLabItem(''), null);
 
   const c24 = findCaseLabItem('24');
@@ -250,7 +251,13 @@ test('Case Lab UI components follow React Rules of Hooks across empty -> active 
     const htmlVid21 = renderToStaticMarkup(
       React.createElement(CaseVideoLabPane, { caseItem: c21, activeStepIndex: 0 })
     );
-    assert.ok(!htmlVid21.includes('<video'));
+    assert.ok(htmlVid21.includes('/media/cases/21_SMTInsider_UHDI_mSAP_vs_Subtractive_v2_9x16.mp4'));
+
+    const c17 = findCaseLabItem('17');
+    const htmlVid17 = renderToStaticMarkup(
+      React.createElement(CaseVideoLabPane, { caseItem: c17, activeStepIndex: 0 })
+    );
+    assert.ok(!htmlVid17.includes('<video'));
 
     // Render CaseLabModal
     const htmlModal = renderToStaticMarkup(

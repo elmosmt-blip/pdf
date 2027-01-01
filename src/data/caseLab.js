@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -381,15 +381,15 @@ const CASE_ENRICHMENT = {
     title: '25/25 µm Ultra-HDI Subtractive Etch Undercut vs mSAP',
     role: 'PCB Fab / DFM',
     standard: 'IPC-6012F · UHDI mSAP',
-    videoStatus: 'interactive',
+    videoStatus: 'reallab',
     localVideoFile: '21_SMTInsider_UHDI_mSAP_vs_Subtractive_v2_9x16.mp4',
     ticket: {
-      symptom: 'AOI open circuits & ±18% Z0 drift on 0.40 mm BGA escape traces routed at 25/25 µm.',
-      rootCause: 'Acid etching 35 µm (1 oz) subtractive copper creates severe 62° trapezoidal undercut and violates capture pad rules.',
+      symptom: 'AOI open circuits, +9.6 Ω Z0 drift & 10.63 dB loss on 0.40 mm AI BGA escape traces routed at 25/25 µm.',
+      rootCause: 'Acid etching 35 µm (1 oz) subtractive copper creates severe 72° trapezoidal undercut (2.3 µm top), rough foil teeth (Kr 1.89x), and UV-laser microvia deflection in coarse 2116 E-glass.',
       criticalFields: [
         { key: 'processNode', label: 'Fab Process Node', hint: 'Subtractive Etch vs mSAP (Modified Semi-Additive)' },
-        { key: 'traceWidthUm', label: 'Trace Width (µm)', hint: 'Target fine-line width (e.g. 25 µm = 1 mil)' },
-        { key: 'copperThickUm', label: 'Copper Thickness (µm)', hint: '35 µm (1 oz) vs 15 µm mSAP plated wall' },
+        { key: 'copperThickUm', label: 'Copper Thickness (µm)', hint: '35 µm (1 oz) vs 15 µm mSAP vertical plated wall' },
+        { key: 'dielectricId', label: 'Build-Up Dielectric', hint: 'Coarse 2116 glass vs Glassless ABF GX92 / 1037 spread' },
         { key: 'bgaPitchMm', label: 'BGA Pitch (mm)', hint: '0.40 mm / 0.35 mm ultra-fine pitch escape' },
       ],
     },
@@ -397,28 +397,37 @@ const CASE_ENRICHMENT = {
       {
         id: 'rev-a',
         tag: 'Rev A',
-        label: 'As-Built (Subtractive 35 µm)',
+        label: 'As-Built (Sub 35 µm + 2116)',
         tSec: 0,
-        chapterTitle: 'Act 1 · Subtractive Acid Undercut & Open Circuit',
-        rationale: 'Conventional 1 oz (35 µm) subtractive etch cannot resolve 25/25 µm geometry cleanly.',
+        chapterTitle: 'Act 1 · 500× Acid Open Circuit & 72° Undercut (+9.6 Ω)',
+        rationale: '1 oz (35 µm) subtractive etch violates the 50 µm factory floor, collapsing top width to 2.3 µm and deflecting UV microvias in 2116 glass.',
         patch: {},
       },
       {
         id: 'eco-1',
         tag: 'ECO #1',
-        label: 'Switch Process -> mSAP',
-        tSec: 160,
-        chapterTitle: 'Act 4 · Step 1: 88° Vertical mSAP Seed Plating',
-        rationale: 'Transition outer/HDI layers to mSAP process with vertical resist-confined electroplating.',
+        label: '20 µm mSAP Seed Plating',
+        tSec: 137,
+        chapterTitle: 'Act 4 · ECO #1: 88° Vertical mSAP Walls (Glass WARN)',
+        rationale: 'Switching to 20 µm mSAP snaps walls to 88°, cuts Z0 drift to +3.8 Ω & triples escape to 3 tracks/ch — yet coarse 2116 glass still flags laser-via warning.',
         patch: { processNode: 'msap', copperThickUm: 20 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '15 µm Smooth Seed + 1037',
+        tSec: 173,
+        chapterTitle: 'Act 4 · ECO #2: 15 µm mSAP Smooth Seed (Kr 1.23x)',
+        rationale: 'Refining copper to 15 µm mSAP on spread 1037 glass shrinks Z0 drift to +1.9 Ω and saves ~4 dB vs subtractive 15 µm.',
+        patch: { processNode: 'msap', copperThickUm: 15, dielectricId: 'glass_1037' },
       },
       {
         id: 'rev-b',
         tag: 'Rev B',
-        label: 'mSAP 15 µm Cu (Verified)',
-        tSec: 195,
-        chapterTitle: 'Act 4 · 0.40 mm BGA Escape & 2000x Caliper PASS',
-        rationale: '15 µm mSAP copper holds crisp 25/25 µm impedance and Class 3 microvia capture margins.',
+        label: '15 µm mSAP + ABF GX92 (PASS)',
+        tSec: 189,
+        chapterTitle: 'Act 4 · Rev B: Glassless ABF GX92 & 50 µm UV Via PASS',
+        rationale: 'Glassless ABF GX92 + 15 µm mSAP delivers laser-straight 50 µm UV microvias, 8.10 dB loss, 3 tracks/ch (3L) & 0 warnings PASS.',
         useAfter: true,
       },
     ],

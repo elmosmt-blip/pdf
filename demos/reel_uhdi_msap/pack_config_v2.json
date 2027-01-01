@@ -1,0 +1,85 @@
+{
+  "master_mp4": "SMTInsider_UHDI_mSAP_vs_Subtractive_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_UHDI_mSAP_vs_Subtractive_v2_Shorts_62s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.00, 29.00],
+    [44.50, 58.20],
+    [188.60, 200.40],
+    [249.70, 255.40]
+  ],
+  "plates": [
+    "scenes/uhdi_s2_overetch_clean_msap.png",
+    "scenes/uhdi_s2_overetch_top_macro.png",
+    "scenes/uhdi_s2_trapezoid_cross_sec.png",
+    "scenes/uhdi_s4_msap_rect_cross_sec.png",
+    "scenes/uhdi_s3_trap2_rough_tooth_sem.png",
+    "scenes/uhdi_s3_trap2_smooth_msap_sem.png",
+    "scenes/uhdi_s3_trap3_uv_via_glass_sem.png",
+    "scenes/uhdi_s3_trap3_uv_via_abf_clean.png",
+    "scenes/uhdi_s5_hero_uhdi_substrate.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/uhdi_s2_overetch_clean_msap.png", "scenes/uhdi_s2_overetch_top_macro.png", 14.0],
+    ["scenes/uhdi_s2_trapezoid_cross_sec.png", "scenes/uhdi_s4_msap_rect_cross_sec.png", 10.0],
+    ["scenes/uhdi_s3_trap2_rough_tooth_sem.png", "scenes/uhdi_s3_trap2_smooth_msap_sem.png", 16.0],
+    ["scenes/uhdi_s3_trap3_uv_via_glass_sem.png", "scenes/uhdi_s3_trap3_uv_via_abf_clean.png", 16.0]
+  ],
+  "vo_schedule": [
+    [0.40,   29.90,  "audio_v2/vo_01_hook.wav"],
+    [30.50,  90.60,  "audio_v2/vo_02_physics.wav"],
+    [91.20,  136.40, "audio_v2/vo_03_traps.wav"],
+    [137.00, 212.70, "audio_v2/vo_04_fix.wav"],
+    [213.30, 249.70, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 29.90,  "act_tag": "ACT 1 · ETCH FAIL",  "title": "25 um ACID UNDERCUT OPEN!"},
+    {"t0": 29.90,  "t1": 69.20,  "act_tag": "ACT 2 · 1000x LAB",  "title": "TRAPEZOID ETCH VS 88 deg WALL"},
+    {"t0": 69.20,  "t1": 90.60,  "act_tag": "ACT 2 · 5000x SEM",  "title": "SKIN DEPTH VS FOIL TEETH"},
+    {"t0": 90.60,  "t1": 136.40, "act_tag": "ACT 3 · 3 TRAPS",    "title": "3 DEADLY ULTRA-HDI TRAPS"},
+    {"t0": 136.40, "t1": 200.60, "act_tag": "ACT 4 · 3 ECOs",     "title": "mSAP + SMOOTH Cu + ABF GX92"},
+    {"t0": 200.60, "t1": 212.70, "act_tag": "ACT 4 · PROOF",      "title": "1000x REAL X-SEC CALIPER"},
+    {"t0": 212.70, "t1": 249.70, "act_tag": "ACT 5 · CHEATSHEET", "title": "7 ULTRA-HDI mSAP RULES"}
+  ],
+  "captions": [
+    [0.40,   7.30,  "25/25 um traces pass every CAD DRC on 0.40 mm AI BGA..."],
+    [7.40,   19.60, "1 oz subtractive acid eats sideways -> OPENS +9.6 Ohm!"],
+    [19.80,  29.00, "Why etching fails below 50 um & how mSAP fixes it:"],
+    [30.50,  44.50, "Isotropic acid etches sideways as fast as downward!"],
+    [44.80,  57.80, "72 deg trapezoid shrinks top width from 25 -> 2.3 um!"],
+    [58.00,  68.80, "+9.6 Ohm Z0 drift · 16 GHz loss hits 10.63 dB / 4 in!"],
+    [69.20,  90.00, "5000x SEM: 0.54 um skin depth hits teeth -> Kr = 1.89x!"],
+    [91.20,  110.2, "TRAP #1 (500x): 25 um < 50 um subtractive floor -> OPENS!"],
+    [110.5,  121.0, "TRAP #2 (5000x SEM): Dendritic teeth double 16 GHz loss!"],
+    [121.3,  135.8, "TRAP #3 (1000x): Coarse 2116 glass deflects 355 nm UV via!"],
+    [137.0,  172.0, "ECO #1: 20 um mSAP -> 88 deg walls & 3 tracks/ch (glass WARN)!"],
+    [172.3,  188.4, "ECO #2: 15 um mSAP smooth seed -> Kr 1.23x (-3.96 dB)!"],
+    [188.7,  200.2, "REV B: Glassless ABF GX92 + 50 um UV via -> 8.10 dB PASS!"],
+    [200.8,  212.2, "72 deg Subtractive -> 88 deg mSAP · 3 trk/ch · 0 WARNS!"],
+    [213.3,  234.5, "mSAP <50 um · 15-20 um Cu · ABF GX92 · >=25 um ring!"],
+    [234.8,  249.0, "Simulate your mSAP BGA escape in Toolkit 3D v10 — CASE-21!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/uhdi_s2_trapezoid_cross_sec.png",
+    "plate_right": "scenes/uhdi_s4_msap_rect_cross_sec.png",
+    "kicker": "REEL #21 · IPC-6012F ULTRA-HDI LAB",
+    "hero_metric": "72 -> 88 deg!",
+    "headline_1": "ACID ETCH KILLS 25 um!",
+    "headline_2": "mSAP + ABF GX92 PASS",
+    "badge_left": "REV A: 72 deg ETCH",
+    "badge_right": "REV B: 88 deg mSAP",
+    "accent_col": [255, 76, 94]
+  },
+  "meta": {
+    "title": "25/25 um Ultra-HDI Subtractive Acid Undercut vs mSAP, 5000x SEM Roughness & ABF GX92 UV Microvias",
+    "yt_title": "Why Subtractive Etching DESTROYS 25 um Traces on 0.4 mm AI BGAs (1000x X-Sec, 5000x SEM & mSAP Fix)",
+    "shorts_title": "1000x Microscope: Why Acid Etching Kills 25 um Traces (Subtractive vs mSAP!) #pcbdesign",
+    "hook": "Your 25/25 um traces pass every CAD DRC on a 0.40 mm AI BGA — yet 1 oz subtractive etching chews sideways into a 72-degree trapezoid (2.3 um razor top!) causing open circuits and a +9.6 Ohm Z0 spike! Watch 500x AOI opens, 1000x polished cross-sections, 5000x FE-SEM copper teeth, and verified mSAP + ABF GX92 proof.",
+    "description": "100% photorealistic Real-Lab Ultra-HDI failure analysis (Cinema-Interactive v6.0): pixel-locked 500x AOI open circuits, 1000x IPC-TM-650 trapezoidal acid undercut vs 88-degree vertical mSAP walls paired with a live 20 GHz VNA S21(f) analyzer, 5000x FE-SEM copper roughness teeth (Kr 1.89x -> 1.23x), 1000x UV-laser microvia glass deflection vs clean glassless ABF GX92, synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-21 (?case=21).",
+    "toolkit_module": "Ultra-HDI mSAP Designer (ext-uhdi-msap)",
+    "reel_number": 21,
+    "preset_code": "CASE-21 — 25/25 um Ultra-HDI Subtractive vs mSAP",
+    "hashtags": ["#UHDI", "#mSAP", "#PCBDesign", "#HDI", "#BGA", "#IPC6012F", "#SMTInsider"]
+  }
+}
