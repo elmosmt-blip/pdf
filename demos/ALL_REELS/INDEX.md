@@ -1,13 +1,13 @@
 # SMTInsider Unified Video Library (`demos/ALL_REELS/` <-> Google Drive `SMTInsider_Video_Library`)
 
 - **Google Drive Master Folder:** [`SMTInsider_Video_Library`](https://drive.google.com/drive/folders/1n25dWD-KTWkmYyuWhcpKXtyALZrcPi6W) (`1n25dWD-KTWkmYyuWhcpKXtyALZrcPi6W`)
-  - `01_Reels_9x16_Masters`: `1uYxCWqcqN_4UvWW-DDUfaNBs-6N5wwsI` (25 active 9:16 Masters, numbered `01_`..`25_`)
+  - `01_Reels_9x16_Masters`: `1uYxCWqcqN_4UvWW-DDUfaNBs-6N5wwsI` (26 active 9:16 Masters, numbered `01_`..`26_`)
   - `02_Shorts_60s`: `1DeohbBmU6ZWAfpYt3Nrfvyclpr2QEFBt` (60-75s Viral Shorts cuts)
   - `03_Explainers_16x9`: `1IBPpBA7_50UsaMpf1MEIs7ml9gG-q_HZ` (10x 1080p horizontal explainers + 720p SPI promo)
   - `04_Thumbnails`: `1PTwoZHepOCrzcjOnja7GRxDETFH0ts2m` (9:16 & 16:9 covers)
   - `99_Archive_v1`: `1k2iOeGsNviWKszCQTpSIibYumL0u4hoB` (5 superseded v1 drafts including `#23 v1`, preserved safely)
 
-## Complete Audit of All 25 Master Reels (9:16)
+## Complete Audit of All 26 Master Reels (9:16)
 
 | # | Master File | Size | Quality Tier / Audit Status | Google Drive Link |
 |---|---|---:|---|---|
@@ -36,3 +36,4 @@
 | **#23** | `23_SMTInsider_DFM_Annular_Ring_Mask_Dam_v2_9x16.mp4` | 74.2 MiB | v6.0 Real-Lab v2 (3:15) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1SPQQKHPZfFTt_oiSY8fO_3M82h7dizI0/view) |
 | **#24** | `24_SMTInsider_Power_Plane_IR_Drop_Swiss_Cheese_v2_9x16.mp4` | 56.8 MiB | v5.7 Real-Lab v2 (5:28) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1dHC6xg1aFooEjQ9ntLzpyqrtbR5ugWGV/view) |
 | **#25** | `25_SMTInsider_SerDes_112G_PAM4_Channel_v2_9x16.mp4` | 76.4 MiB | v6.0 Real-Lab v2 (3:47) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1skZsXS_y5cfnOkimcY1MLduouiBPetcq/view) |
+| **#26** | `26_SMTInsider_2D_EM_Field_Solver_Impedance_v2_9x16.mp4` | 44.8 MiB | v6.0 Real-Lab v2 (4:04) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1VTyPMG2-zCuuK9fOhC6UyDMlbzWTvqhn/view) |

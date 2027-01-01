@@ -1,0 +1,68 @@
+1
+00:00:00,400 --> 00:00:08,800
+1D formula promises 51.6 Ohm (~100 Ohm diff, 0 DRC)...
+
+2
+00:00:09,000 --> 00:00:19,200
+Yet TDR coupon crashes to 74.2 Ohm (-26% FAIL!)
+
+3
+00:00:19,400 --> 00:00:28,000
+15% edge reflection! Why 1D fails vs 2D Laplace:
+
+4
+00:00:29,500 --> 00:00:43,000
+1D assumes bare rectangular copper in open air...
+
+5
+00:00:43,200 --> 00:00:57,500
+400x: 2.2 mil LPI (Er 4.2) floods the 4.5 mil valley!
+
+6
+00:00:57,800 --> 00:01:11,200
+C jumps +46% (170 pF/m) -> Zdiff plunges -15.3 Ohm!
+
+7
+00:01:11,500 --> 00:01:26,500
+500x: Acid etch carves 65-75 deg trapezoid (not 90)!
+
+8
+00:01:26,800 --> 00:01:39,000
+Only 2D div(eps grad V) = 0 matches real TDR scope!
+
+9
+00:01:40,500 --> 00:01:58,400
+TRAP #1 (400x): Thick LPI in gap adds +53 pF/m!
+
+10
+00:01:58,700 --> 00:02:10,600
+TRAP #2 (500x): 2 oz walls + trapezoid shift coupling!
+
+11
+00:02:10,900 --> 00:02:23,000
+TRAP #3 (TDR): 74.2 Ohm -> -14.8% step (RL 16.6 dB)!
+
+12
+00:02:24,400 --> 00:02:48,400
+ECO #1: 0.8 mil Low-Dk 3.3 LPI -> 82.2 Ohm (still FAIL!)
+
+13
+00:02:48,800 --> 00:03:05,600
+ECO #2: 72 deg + 6.5 mil gap -> 85.5 Ohm (still -14.5%!)
+
+14
+00:03:06,000 --> 00:03:16,600
+REV B: 1 oz + W=7.0 / S=6.5 -> 100.0 Ohm (RL 60 dB!)
+
+15
+00:03:16,900 --> 00:03:29,200
+74.2 -> 100.0 Ohm (-0.04%!) · 0.02% reflection PASS!
+
+16
+00:03:30,700 --> 00:03:44,000
+Model LPI + 70-75 deg trapezoid + 1 oz outer Cu in 2D!
+
+17
+00:03:44,300 --> 00:03:57,300
+Run the live 2D Laplace solver in Toolkit 3D — CASE-26!
+

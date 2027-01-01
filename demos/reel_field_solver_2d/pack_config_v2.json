@@ -1,0 +1,84 @@
+{
+  "master_mp4": "SMTInsider_2D_EM_Field_Solver_Impedance_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_2D_EM_Field_Solver_Impedance_v2_Shorts_62s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.00, 27.80],
+    [43.20, 58.20],
+    [185.80, 196.80],
+    [238.10, 243.80]
+  ],
+  "plates": [
+    "scenes/em_s1_bad_coupon_macro.png",
+    "scenes/em_s4_fixed_coupon_macro.png",
+    "scenes/em_s2a_bare_xsec.png",
+    "scenes/em_s2a_thick_mask_xsec.png",
+    "scenes/em_s2b_rect_heavy_xsec.png",
+    "scenes/em_s2b_trap_retuned_xsec.png",
+    "scenes/em_s3_tdr_probe_macro.png",
+    "scenes/em_s5_hero_em_pcb.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/em_s1_bad_coupon_macro.png", "scenes/em_s4_fixed_coupon_macro.png", 16.0],
+    ["scenes/em_s2a_bare_xsec.png", "scenes/em_s2a_thick_mask_xsec.png", 14.0],
+    ["scenes/em_s2b_rect_heavy_xsec.png", "scenes/em_s2b_trap_retuned_xsec.png", 12.0]
+  ],
+  "vo_schedule": [
+    [0.40,   28.90,  "audio_v2/vo_01_hook.wav"],
+    [29.50,  99.90,  "audio_v2/vo_02_physics.wav"],
+    [100.50, 143.80, "audio_v2/vo_03_traps.wav"],
+    [144.40, 210.10, "audio_v2/vo_04_fix.wav"],
+    [210.70, 238.10, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 28.90,  "act_tag": "ACT 1 · TDR FAIL",    "title": "100 OHM IN CAD — 74 OHM IN FAB?!"},
+    {"t0": 28.90,  "t1": 71.50,  "act_tag": "ACT 2 · 2D LAPLACE",  "title": "LPI MASK FLOODS THE GAP"},
+    {"t0": 71.50,  "t1": 99.90,  "act_tag": "ACT 2 · 500x ETCH",   "title": "TRAPEZOIDAL ETCH & TDR"},
+    {"t0": 99.90,  "t1": 143.80, "act_tag": "ACT 3 · 3 TRAPS",     "title": "3 SILENT IMPEDANCE TRAPS"},
+    {"t0": 143.80, "t1": 196.80, "act_tag": "ACT 4 · 3 ECOs",      "title": "2D LAPLACE RETUNE -> 100 OHM"},
+    {"t0": 196.80, "t1": 210.10, "act_tag": "ACT 4 · PROOF",       "title": "REAL COUPON SPLIT-CALIPER"},
+    {"t0": 210.10, "t1": 238.10, "act_tag": "ACT 5 · CHEATSHEET",  "title": "2D FIELD SOLVER RULES"}
+  ],
+  "captions": [
+    [0.40,   8.80,  "1D formula promises 51.6 Ohm (~100 Ohm diff, 0 DRC)..."],
+    [9.00,   19.20, "Yet TDR coupon crashes to 74.2 Ohm (-26% FAIL!)"],
+    [19.40,  28.00, "15% edge reflection! Why 1D fails vs 2D Laplace:"],
+    [29.50,  43.00, "1D assumes bare rectangular copper in open air..."],
+    [43.20,  57.50, "400x: 2.2 mil LPI (Er 4.2) floods the 4.5 mil valley!"],
+    [57.80,  71.20, "C jumps +46% (170 pF/m) -> Zdiff plunges -15.3 Ohm!"],
+    [71.50,  86.50, "500x: Acid etch carves 65-75 deg trapezoid (not 90)!"],
+    [86.80,  99.00, "Only 2D div(eps grad V) = 0 matches real TDR scope!"],
+    [100.5,  118.4, "TRAP #1 (400x): Thick LPI in gap adds +53 pF/m!"],
+    [118.7,  130.6, "TRAP #2 (500x): 2 oz walls + trapezoid shift coupling!"],
+    [130.9,  143.0, "TRAP #3 (TDR): 74.2 Ohm -> -14.8% step (RL 16.6 dB)!"],
+    [144.4,  168.4, "ECO #1: 0.8 mil Low-Dk 3.3 LPI -> 82.2 Ohm (still FAIL!)"],
+    [168.8,  185.6, "ECO #2: 72 deg + 6.5 mil gap -> 85.5 Ohm (still -14.5%!)"],
+    [186.0,  196.6, "REV B: 1 oz + W=7.0 / S=6.5 -> 100.0 Ohm (RL 60 dB!)"],
+    [196.9,  209.2, "74.2 -> 100.0 Ohm (-0.04%!) · 0.02% reflection PASS!"],
+    [210.7,  224.0, "Model LPI + 70-75 deg trapezoid + 1 oz outer Cu in 2D!"],
+    [224.3,  237.3, "Run the live 2D Laplace solver in Toolkit 3D — CASE-26!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/em_s2b_rect_heavy_xsec.png",
+    "plate_right": "scenes/em_s2b_trap_retuned_xsec.png",
+    "kicker": "REEL #26 · 2D EM FIELD SOLVER",
+    "hero_metric": "74.2 -> 100.0R!",
+    "headline_1": "100 OHM CAD -> 74 OHM FAB!",
+    "headline_2": "LPI MASK + TRAPEZOIDAL ETCH",
+    "badge_left": "REV A: 2.2 mil LPI",
+    "badge_right": "REV B: 75 deg PASS",
+    "accent_col": [255, 76, 94]
+  },
+  "meta": {
+    "title": "2D EM Field Solver — Trapezoidal Etch, LPI Solder Mask Drop & Real 100 Ohm TDR Impedance",
+    "yt_title": "Why 100 Ohm CAD Traces Crash to 74 Ohm on TDR (400x LPI Mask Valley, 500x Trapezoidal Etch & 2D Laplace Solver)",
+    "shorts_title": "100 Ohm in CAD... 74 Ohm on TDR?! (400x LPI Mask + 2D Laplace Solver) #pcbdesign",
+    "hook": "Your textbook 1D impedance formula promises 51.6 ohms single-ended (~100 ohms differential, zero DRC errors) — yet when the fab probes your TDR coupon, impedance crashes to 74.2 ohms (-25.8% FAIL, 14.8% edge reflection!). Watch 400x optical cross-sections of thick 2.2 mil LPI mask flooding a 4.5 mil gap paired with a live 2D Laplace |E(x,y)| field solver.",
+    "description": "100% photorealistic Real-Lab electromagnetic impedance investigation (Cinema-Interactive v6.0): 400x IPC-TM-650 polished vertical cross-section of bare vs 2.2 mil LPI solder mask flooding a narrow 4.5 mil differential valley paired with a live 2D Laplace PDE odd-mode electric energy map (+46% capacitance, -15.3 Ohm drop), 500x trapezoidal acid-etch metallography (2 oz heavy plating vs 75 deg 1 oz retuned trapezoid) paired with a live 40 GHz TDR Z_diff(t) oscilloscope, and a 3-step verified ECO synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-26 (?case=26).",
+    "toolkit_module": "2D EM Field Solver (ext-field-solver-2d)",
+    "reel_number": 26,
+    "preset_code": "CASE-26 — 100 Ohm TDR Failure (Thick LPI Mask + Heavy Cu Etch)",
+    "hashtags": ["#PCBDesign", "#SignalIntegrity", "#TDR", "#FieldSolver", "#ImpedanceControl", "#IPC6012", "#SMTInsider"]
+  }
+}

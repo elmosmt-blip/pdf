@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 23, 24, 25]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -476,6 +476,63 @@ const CASE_ENRICHMENT = {
         tSec: 175,
         chapterTitle: 'Act 4 · Rev B: 23.4 dB (+5.1 dB PASS) & Split-Caliper',
         rationale: 'Widen trace to 5.0 mil (100 Ω Zdiff) and tighten reach 10->8 in -> 23.4 dB (+5.1 dB margin, RL 24.3 dB, 12.2 in max reach PASS!).',
+        useAfter: true,
+      },
+    ],
+  },
+
+  26: {
+    title: '2D EM Field Solver — LPI Solder Mask Drop & Trapezoidal Etch TDR Failure',
+    role: 'Layout / SI-PI',
+    standard: 'IPC-6012F +/-10% · 2D Laplace PDE',
+    videoStatus: 'reallab',
+    localVideoFile: '26_SMTInsider_2D_EM_Field_Solver_Impedance_v2_9x16.mp4',
+    ticket: {
+      symptom: '1D handbook formula promises 51.6 Ω (~100 Ω diff, 0 DRC), yet fab TDR coupon crashes to 74.23 Ω (-25.8% FAIL, -14.8% reflection, RL 16.6 dB).',
+      rootCause: 'Thick 2.2 mil LPI solder mask (Er 4.2) floods the narrow 4.5 mil differential valley (+46% capacitance, -15.3 Ω drop) combined with tall 2.1 mil heavy outer copper sidewalls.',
+      criticalFields: [
+        { key: 'solderMaskMils', label: 'LPI Mask Thickness (mil)', hint: 'Thick >=2 mil mask floods tight gaps; target 0.6–0.9 mil uniform' },
+        { key: 'erSolderMask', label: 'LPI Mask Dk (Er)', hint: 'Standard epoxy ~4.0–4.2 vs Low-Dk LPI ~3.1–3.4' },
+        { key: 'etchAngleDeg', label: 'Trapezoidal Etch Angle (°)', hint: 'Acid etch produces 68–75° sidewalls (not ideal 90° rectangles)' },
+        { key: 'copperThickMils', label: 'Outer Copper Plating (mil)', hint: '2 oz (2.1 mil) boosts odd-mode coupling vs 1 oz (1.4 mil)' },
+        { key: 'widthMils', label: 'Base Trace Width W (mil)', hint: 'Retune W & S directly in the 2D Laplace PDE solver' },
+      ],
+    },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (2.2 mil LPI · 2 oz)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 100 Ω in CAD — 74.2 Ω TDR Coupon Crash!',
+        rationale: '8.6/4.5 mil pair, 2.1 mil outer Cu, 2.2 mil LPI mask (Er 4.2) floods the center valley -> 74.23 Ω (-25.8% FAIL, RL 16.6 dB).',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Thin 0.8 mil Low-Dk (3.3) LPI',
+        tSec: 145,
+        chapterTitle: 'Act 4 · ECO #1: 400x Thin 0.8 mil Low-Dk LPI (82.2 Ω FAIL)',
+        rationale: 'Tighten LPI mask spec to 0.8 mil Low-Dk 3.3 -> Er_eff drops 3.58->2.92 and Zdiff climbs +8.0 Ω to 82.24 Ω (still -17.8% FAIL!).',
+        patch: { solderMaskMils: 0.8, erSolderMask: 3.3 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '72° Trapezoid + 6.5 mil Gap',
+        tSec: 169,
+        chapterTitle: 'Act 4 · ECO #2: 500x 72° Etch + 6.5 mil Gap (85.5 Ω)',
+        rationale: 'Model real 72° trapezoidal etch and widen gap 4.5->6.5 mil -> odd-mode coupling kC drops in half (0.197->0.098), Zdiff hits 85.48 Ω.',
+        patch: { solderMaskMils: 0.8, erSolderMask: 3.3, etchAngleDeg: 72, spacingMils: 6.5 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '1 oz · W=7.0 · S=6.5 (100 Ω PASS)',
+        tSec: 186,
+        chapterTitle: 'Act 4 · Rev B: 100.0 Ω Bullseye (RL 60 dB) & Split-Caliper',
+        rationale: 'Switch outer layer to 1 oz (1.4 mil) Cu, slim width to 7.0 mil, hold 6.5 mil gap @ 75° -> 99.96 Ω (-0.04% PASS, RL 60.0 dB, 0.02% reflection!).',
         useAfter: true,
       },
     ],

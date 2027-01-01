@@ -94,11 +94,11 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
     }
   }
 
-  // Strictly enforce exact approved Real-Lab video set (#07, #18, #19, #20, #23, #24, #25)
+  // Strictly enforce exact approved Real-Lab video set (#07, #18, #19, #20, #23, #24, #25, #26)
   const approvedNums = CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo)
     .map((c) => c.reelNumber)
     .sort((a, b) => a - b);
-  assert.deepEqual(approvedNums, [7, 18, 19, 20, 23, 24, 25]);
+  assert.deepEqual(approvedNums, [7, 18, 19, 20, 23, 24, 25, 26]);
 });
 
 test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note generator work accurately', () => {
@@ -106,6 +106,7 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
   assert.equal(findCaseLabItem('CASE-24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('07')?.caseCode, 'CASE-07');
   assert.equal(findCaseLabItem('25')?.videoStatus, 'reallab');
+  assert.equal(findCaseLabItem('26')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('22')?.videoStatus, 'queued');
   assert.equal(findCaseLabItem(''), null);
 
@@ -136,8 +137,8 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
     }
   }
 
-  // Verify flagship CASE-24 & CASE-23 reach full green PASS in Rev B
-  for (const n of [24, 23, 7, 20, 25]) {
+  // Verify flagship Real-Lab cases reach full green PASS in Rev B
+  for (const n of [24, 23, 7, 20, 25, 26]) {
     const c = findCaseLabItem(String(n));
     const mod = MODULE_MAP[c.moduleId];
     const lastInp = { ...mod.defaultInputs, ...c.steps[c.steps.length - 1].inputs };
@@ -232,6 +233,12 @@ test('Case Lab UI components follow React Rules of Hooks across empty -> active 
     );
     assert.ok(htmlVid25.includes('/media/cases/25_SMTInsider_SerDes_112G_PAM4_Channel_v2_9x16.mp4'));
 
+    const c26 = findCaseLabItem('26');
+    const htmlVid26 = renderToStaticMarkup(
+      React.createElement(CaseVideoLabPane, { caseItem: c26, activeStepIndex: 0 })
+    );
+    assert.ok(htmlVid26.includes('/media/cases/26_SMTInsider_2D_EM_Field_Solver_Impedance_v2_9x16.mp4'));
+
     const c22 = findCaseLabItem('22');
     const htmlVid22 = renderToStaticMarkup(
       React.createElement(CaseVideoLabPane, { caseItem: c22, activeStepIndex: 0 })
@@ -253,6 +260,7 @@ test('Case Lab UI components follow React Rules of Hooks across empty -> active 
     assert.ok(htmlModal.includes('CASE-24'));
     assert.ok(htmlModal.includes('CASE-07'));
     assert.ok(htmlModal.includes('CASE-25'));
+    assert.ok(htmlModal.includes('CASE-26'));
   } finally {
     await vite.close();
   }

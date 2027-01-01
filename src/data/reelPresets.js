@@ -1013,7 +1013,7 @@ export const REEL_PRESETS = [
   },
 
   // =========================================================================
-  // FLAGSHIP v6.0 REAL-LAB REEL (#25 — 112G PAM4 SERDES CHANNEL)
+  // FLAGSHIP v6.0 REAL-LAB REELS (#25 SERDES & #26 2D EM FIELD SOLVER)
   // =========================================================================
   {
     id: 'reel-25-serdes-112g-pam4',
@@ -1023,7 +1023,9 @@ export const REEL_PRESETS = [
     domain: 'High-Speed SI',
     tier: 'v6.0 Real-Lab v2',
     duration: '3:47',
+    featured: true,
     videoUrl: driveFile('1skZsXS_y5cfnOkimcY1MLduouiBPetcq'),
+    shortsUrl: driveFile('1nf4LH0yMf_xpN9U8nMN3EvrJmwGRJkD0'),
     summary:
       '100G-CK / 112G PAM4 channel on standard FR-4 with 28 mil via stubs fails @ 54.5 dB IL (-26 dB); Backdrill + Megtron 7 + HVLP4 + 8 in route drops IL to 23.4 dB (+5.1 dB PASS).',
     failMetric: '54.5 dB IL (-26 dB) · 28 mil Stub · STD 1.4 µm FAIL',
@@ -1059,6 +1061,48 @@ export const REEL_PRESETS = [
       connectorCount: 1,
       pkgLossDb: 8,
       marginDb: 4,
+    },
+  },
+  {
+    id: 'reel-26-field-solver-2d',
+    reelNumber: 26,
+    presetCode: 'Reel #26 — 2D EM Field Solver (LPI Mask & Etch)',
+    moduleId: 'ext-field-solver-2d',
+    domain: 'High-Speed SI',
+    tier: 'v6.0 Real-Lab v2',
+    duration: '4:04',
+    featured: true,
+    videoUrl: driveFile('1VTyPMG2-zCuuK9fOhC6UyDMlbzWTvqhn'),
+    shortsUrl: driveFile('13iBJG_eMHIs9O-UHpctOODKWk6oIa5dz'),
+    summary:
+      '1D CAD formula promises ~100 Ohm diff, yet 2.2 mil LPI mask (Er 4.2) flooding a 4.5 mil gap + 2 oz plating crashes TDR coupon Zdiff to 74.2 Ohm (-25.8% FAIL); 2D Laplace retune locks 100.0 Ohm (RL 60 dB PASS).',
+    failMetric: '74.23 Ω (-25.8%) · 2.2 mil LPI · RL 16.6 dB FAIL',
+    fixedMetric: '99.96 Ω (-0.04%) · 75° 1 oz · 0.8 mil LPI · RL 60 dB PASS',
+    before: {
+      topology: 'Coated Microstrip',
+      pairMode: 'Differential Pair',
+      widthMils: 8.6,
+      spacingMils: 4.5,
+      copperThickMils: 2.1,
+      etchAngleDeg: 85,
+      h1Mils: 5.0,
+      er1: 4.2,
+      solderMaskMils: 2.2,
+      erSolderMask: 4.2,
+      gridQuality: 'Standard (96×56)',
+    },
+    after: {
+      topology: 'Coated Microstrip',
+      pairMode: 'Differential Pair',
+      widthMils: 7.0,
+      spacingMils: 6.5,
+      copperThickMils: 1.4,
+      etchAngleDeg: 75,
+      h1Mils: 5.0,
+      er1: 4.2,
+      solderMaskMils: 0.8,
+      erSolderMask: 3.3,
+      gridQuality: 'Standard (96×56)',
     },
   },
 ];
