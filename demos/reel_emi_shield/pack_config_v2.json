@@ -1,0 +1,85 @@
+{
+  "master_mp4": "SMTInsider_EMI_Shield_Can_Slots_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_EMI_Shield_Can_Slots_v2_Shorts_62s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.00, 28.40],
+    [43.80, 58.20],
+    [184.80, 195.00],
+    [238.70, 244.40]
+  ],
+  "plates": [
+    "scenes/emi_s1_solid_lid_macro.png",
+    "scenes/emi_s1_shield_can_macro.png",
+    "scenes/emi_s4_fixed_shield_can.png",
+    "scenes/emi_s4_waveguide_15mm.png",
+    "scenes/emi_s2_emc_chamber_probe.png",
+    "scenes/emi_s3_via_fence_cross_sec.png",
+    "scenes/emi_s3_via_fence_dense_xsec.png",
+    "scenes/emi_s3_ungrounded_clip_macro.png",
+    "scenes/emi_s5_hero_rf_module.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/emi_s1_solid_lid_macro.png", "scenes/emi_s1_shield_can_macro.png", 10.0],
+    ["scenes/emi_s1_shield_can_macro.png", "scenes/emi_s4_fixed_shield_can.png", 16.0],
+    ["scenes/emi_s4_fixed_shield_can.png", "scenes/emi_s4_waveguide_15mm.png", 10.0],
+    ["scenes/emi_s3_via_fence_cross_sec.png", "scenes/emi_s3_via_fence_dense_xsec.png", 12.0]
+  ],
+  "vo_schedule": [
+    [0.40,   29.20,  "audio_v2/vo_01_hook.wav"],
+    [29.80,  89.60,  "audio_v2/vo_02_physics.wav"],
+    [90.20,  134.60, "audio_v2/vo_03_traps.wav"],
+    [135.20, 206.40, "audio_v2/vo_04_fix.wav"],
+    [207.00, 238.70, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 29.20,  "act_tag": "ACT 1 · EMC FAIL",   "title": "ONE 30 mm SLOT KILLS SHIELD!"},
+    {"t0": 29.20,  "t1": 70.80,  "act_tag": "ACT 2 · 6 GHz LAB",  "title": "SLOTS ARE HALF-WAVE ANTENNAS"},
+    {"t0": 70.80,  "t1": 89.60,  "act_tag": "ACT 2 · H-PROBE",    "title": "ANECHOIC NEAR-FIELD HOTSPOT"},
+    {"t0": 89.60,  "t1": 134.60, "act_tag": "ACT 3 · 3 TRAPS",    "title": "3 DEADLY SHIELD CAN TRAPS"},
+    {"t0": 134.60, "t1": 194.20, "act_tag": "ACT 4 · 3 ECOs",     "title": "WAVEGUIDE VENTS + lam/20 VIAS"},
+    {"t0": 194.20, "t1": 206.40, "act_tag": "ACT 4 · PROOF",      "title": "REAL SHIELD SPLIT-CALIPER"},
+    {"t0": 206.40, "t1": 238.70, "act_tag": "ACT 5 · CHEATSHEET", "title": "7 EMI SHIELDING CAN RULES"}
+  ],
+  "captions": [
+    [0.40,   8.30,  "Solid 0.25 mm nickel-silver lid gives >600 dB SE..."],
+    [8.40,   19.60, "Cut ONE 30 mm cooling slot -> 0 dB SE @ 5 GHz (+46 dB!)"],
+    [19.80,  28.40, "How one vent turns a Faraday cage into a slot antenna:"],
+    [29.80,  44.00, "Leakage depends on LONGEST linear dimension (not area)!"],
+    [44.20,  57.50, "At 5 GHz, lam/2 = 30 mm -> eddy currents drive a dipole!"],
+    [57.80,  70.50, "SE collapses to 0.0 dB · Emissions surge to 99.9 dBuV/m!"],
+    [70.80,  89.00, "Gold H-probe: even a 0.1 mm x 30 mm seam radiates @ 5 GHz!"],
+    [90.20,  105.6, "TRAP #1: 30 mm lid slot = lam/2 @ 5 GHz (0 dB SE)!"],
+    [105.9,  121.4, "TRAP #2 (500x): FR-4 lam/20 = 1.4 mm — sparse vias leak!"],
+    [121.7,  134.0, "TRAP #3: Floating clips over traces = monopole antenna!"],
+    [135.2,  159.8, "ECO #1: 10x 3 mm vents -> SE 12.6 dB (92 dBuV/m FAIL!)"],
+    [160.1,  184.8, "ECO #2: 1.5 mm honeycomb + 10 nF cap -> SE 21.3 dB!"],
+    [185.1,  194.0, "REV B: 360 deg + 1.4 mm vias -> 42.7 dBuV/m (+11.3 dB!)"],
+    [194.3,  205.8, "99.9 -> 42.7 dBuV/m · CISPR 32 Class B PASS (+11.3 dB)!"],
+    [207.0,  223.5, "Slots <lam/20 · 1.5 mm vents · 360 deg · 1.4 mm via fence!"],
+    [223.8,  237.9, "Audit your shield can in Toolkit 3D v10.0 — CASE-22!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/emi_s1_shield_can_macro.png",
+    "plate_right": "scenes/emi_s4_waveguide_15mm.png",
+    "kicker": "REEL #22 · CISPR 32 EMI SHIELD LAB",
+    "hero_metric": "0 -> 21.3 dB SE!",
+    "headline_1": "ONE SLOT KILLS YOUR SHIELD!",
+    "headline_2": "1.5 mm VENTS + lam/20 VIAS",
+    "badge_left": "REV A: 30 mm SLOT",
+    "badge_right": "REV B: 1.5 mm PASS",
+    "accent_col": [255, 76, 94]
+  },
+  "meta": {
+    "title": "EMI Shield Can Slot Antenna Resonance @ 5 GHz, 1.5 mm Waveguide Vents & lam/20 Via Fence",
+    "yt_title": "Why ONE 30 mm Cooling Slot Destroys Your RF Shield Can at 5 GHz (Anechoic H-Probe, 500x Via Fence & CISPR 32 Fix)",
+    "shorts_title": "ONE 30 mm Slot Turns Your RF Shield Can Into a 5 GHz Antenna! (Anechoic H-Probe) #pcbdesign",
+    "hook": "A solid 0.25 mm nickel-silver shield gives >600 dB of theoretical RF attenuation — yet cut ONE 30 mm cooling slot and at 5 GHz shielding collapses straight to 0.0 dB (+45.9 dB over CISPR 32 Class B!). Watch real anechoic H-probe scans, 500x via-fence metallography, and pixel-locked 1.5 mm waveguide vent hardware proof.",
+    "description": "100% photorealistic Real-Lab EMC compliance investigation (Cinema-Interactive v6.0): pixel-locked solid nickel-silver shield vs 30 mm resonant slot paired with a live 6 GHz CISPR 32 spectrum analyzer, real anechoic chamber gold Near-Field H-probe scan, 500x IPC-TM-650 substrate via-fence cross-section (15 mm leaky gap vs 1.4 mm lam/20 stitched Faraday wall), and 3-step verified ECO synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-22 (?case=22).",
+    "toolkit_module": "EMI Shield Can & Slot Antenna (ext-emi-slot-shield)",
+    "reel_number": 22,
+    "preset_code": "CASE-22 — 30 mm EMI Shield Can Slot Resonance @ 5 GHz",
+    "hashtags": ["#EMC", "#EMI", "#PCBDesign", "#RFDesign", "#CISPR32", "#Shielding", "#SMTInsider"]
+  }
+}

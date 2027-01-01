@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -251,11 +251,11 @@ const CASE_ENRICHMENT = {
     title: '30 mm EMI Shield Can Vent Slot Resonance @ 5 GHz',
     role: 'EMC & HV Safety',
     standard: 'CISPR 32 Class B · Ott / Schelkunoff',
-    videoStatus: 'interactive',
-    localVideoFile: '22_SMTInsider_EMI_Shield_Can_Slots_9x16.mp4',
+    videoStatus: 'reallab',
+    localVideoFile: '22_SMTInsider_EMI_Shield_Can_Slots_v2_9x16.mp4',
     ticket: {
-      symptom: 'Board fails CISPR 32 Class B radiated emissions at 5 GHz even with a soldered nickel-silver RF shield can.',
-      rootCause: 'Single 30 mm rectangular cooling slot equals λ/2 at 5 GHz — acting as a resonant slot antenna (0 dB SE).',
+      symptom: 'Board fails CISPR 32 Class B radiated emissions at 5 GHz (99.9 dBµV/m, +45.9 dB over limit) even with a soldered nickel-silver RF shield can.',
+      rootCause: 'Single 30 mm rectangular cooling slot equals λ/2 at 5 GHz — acting as a resonant slot antenna (0.0 dB SE) while sparse perimeter vias leak beneath the wall.',
       criticalFields: [
         { key: 'evalFreqMhz', label: 'Emission Freq (MHz)', hint: 'Target harmonic or Wi-Fi/5G clock frequency' },
         { key: 'apertureShape', label: 'Aperture Geometry', hint: 'Long Rectangular Slot vs Circular Vent Array' },
@@ -269,26 +269,26 @@ const CASE_ENRICHMENT = {
         tag: 'Rev A',
         label: 'As-Built (30 mm Slot)',
         tSec: 0,
-        chapterTitle: 'Act 1 · 5 GHz Slot Antenna Failure (0 dB SE)',
-        rationale: 'One 30 mm rectangular vent slot + unbridged 30 mm split plane radiates directly through the shield.',
+        chapterTitle: 'Act 1 · 5 GHz Slot Antenna Failure (0 dB SE · 99.9 dBµV/m)',
+        rationale: 'One 30 mm rectangular vent slot + unbridged 30 mm split plane radiates +45.9 dB over CISPR 32 Class B.',
         patch: {},
       },
       {
         id: 'eco-1',
         tag: 'ECO #1',
         label: '10x 3 mm Circular Array',
-        tSec: 158,
-        chapterTitle: 'Act 4 · Fix #1: Break Slot into Sub-Wavelength Vents',
-        rationale: 'Replace the 30 mm slot with 10x 3 mm circular vent holes to push cutoff far above 5 GHz.',
+        tSec: 136,
+        chapterTitle: 'Act 4 · ECO #1: 10× 3 mm Circular Vents (SE 12.6 dB · FAIL)',
+        rationale: 'Replace the 30 mm slot with 10x 3 mm circular vents and trim split to 6 mm — cutoff jumps to 58.6 GHz, yet 92.0 dBµV/m still fails.',
         patch: { apertureShape: 'Circular Vent Hole', apertureMaxDimMm: 3, apertureCount: 10, slotLengthMm: 6 },
       },
       {
         id: 'eco-2',
         tag: 'ECO #2',
         label: '1.5 mm Waveguide + Stitch Cap',
-        tSec: 179,
-        chapterTitle: 'Act 4 · Fix #2: Waveguide-Below-Cutoff & Bridge Cap',
-        rationale: 'Shrink vent diameter to 1.5 mm and bridge plane seam with low-ESL 10 nF stitching capacitor.',
+        tSec: 160,
+        chapterTitle: 'Act 4 · ECO #2: 1.5 mm Waveguide Grid + 10 nF Cap (SE 21.3 dB)',
+        rationale: 'Shrink vent diameter to 1.5 mm (fc 117.2 GHz) and bridge 2 mm plane seam with low-ESL 10 nF stitching cap (split surge +0.5 dB).',
         patch: {
           apertureShape: 'Circular Vent Hole',
           apertureMaxDimMm: 1.5,
@@ -304,9 +304,9 @@ const CASE_ENRICHMENT = {
         id: 'rev-b',
         tag: 'Rev B',
         label: '360° Fence + CM Filter (PASS)',
-        tSec: 200,
-        chapterTitle: 'Act 4 · Fix #3: Continuous Perimeter & CISPR 32 PASS',
-        rationale: 'Continuous 360° frame + λ/20 via fence + cable CM suppression achieves >20 dB SE & CISPR 32 PASS.',
+        tSec: 185,
+        chapterTitle: 'Act 4 · Rev B: 360° Frame + 1.4 mm λ/20 Vias (+11.3 dB PASS)',
+        rationale: 'Continuous 360° frame + 1.4 mm λ/20 via fence + shielded return & CM choke drops emissions to 42.7 dBµV/m (+11.3 dB CISPR 32 PASS).',
         useAfter: true,
       },
     ],
