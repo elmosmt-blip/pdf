@@ -46,6 +46,7 @@ import ModuleSweepChart from './components/ModuleSweepChart.jsx';
 import ToolModals from './components/ToolModals.jsx';
 import {
   CASE_LAB_MAP,
+  UI_ONLY_INPUT_KEYS,
   buildEcoNoteText,
   findCaseLabItem,
   getCasesForModule,
@@ -221,16 +222,22 @@ export default function App() {
 
   const updateActiveInputs = useCallback(
     (keyOrPatch, maybeVal) => {
+      let changedKeys = [];
       if (typeof keyOrPatch === 'string') {
+        changedKeys = [keyOrPatch];
         updateModuleInputs(activeModule.id, { [keyOrPatch]: maybeVal });
       } else if (keyOrPatch && typeof keyOrPatch === 'object') {
+        changedKeys = Object.keys(keyOrPatch);
         updateModuleInputs(activeModule.id, keyOrPatch);
       }
-      setActiveCaseState((cur) =>
-        cur && CASE_LAB_MAP[cur.id]?.moduleId === activeModule.id
-          ? { ...cur, isCustomBoard: true }
-          : cur
-      );
+      const hasEngineeringEdit = changedKeys.some((k) => !UI_ONLY_INPUT_KEYS.has(k));
+      if (hasEngineeringEdit) {
+        setActiveCaseState((cur) =>
+          cur && CASE_LAB_MAP[cur.id]?.moduleId === activeModule.id
+            ? { ...cur, isCustomBoard: true }
+            : cur
+        );
+      }
     },
     [activeModule.id, updateModuleInputs]
   );

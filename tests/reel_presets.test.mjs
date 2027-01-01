@@ -114,6 +114,27 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
   assert.ok(deltas.some((d) => d.key === 'antipadDiamMm' && d.before === 0.77 && d.after === 0.45));
   assert.ok(deltas.some((d) => d.key === 'powerViaCount' && d.before === 8 && d.after === 40));
 
+  // Strict zero-undefined & UI-subtab isolation regression across ALL 25 cases (e.g. CASE-19 Cavities subtab!)
+  const c19 = findCaseLabItem('19');
+  const mod19 = MODULE_MAP[c19.moduleId];
+  const c19SubtabOnly = computeParameterDeltas(
+    c19.steps[0].inputs,
+    { ...mod19.defaultInputs, ...c19.steps[0].inputs, activeSubtab: 'Cavities' },
+    mod19.defaultInputs
+  );
+  assert.equal(c19SubtabOnly.length, 0, 'Switching activeSubtab must produce 0 engineering parameter deltas');
+  for (const c of CASE_LAB_ITEMS) {
+    const mod = MODULE_MAP[c.moduleId];
+    const revA = c.steps[0].inputs;
+    const revB = c.steps[c.steps.length - 1].inputs;
+    const dAll = computeParameterDeltas(revA, { ...mod.defaultInputs, ...revB }, mod.defaultInputs);
+    for (const d of dAll) {
+      assert.notEqual(d.before, undefined, `Undefined before value on ${c.caseCode}.${d.key}`);
+      assert.notEqual(d.after, undefined, `Undefined after value on ${c.caseCode}.${d.key}`);
+      assert.notEqual(d.key, 'activeSubtab', `UI key activeSubtab leaked into ${c.caseCode} deltas`);
+    }
+  }
+
   // Verify flagship CASE-24 & CASE-23 reach full green PASS in Rev B
   for (const n of [24, 23, 7, 20, 25]) {
     const c = findCaseLabItem(String(n));

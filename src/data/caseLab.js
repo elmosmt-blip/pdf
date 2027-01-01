@@ -15,8 +15,12 @@ import {
   REEL_PRESETS,
   findReelPreset,
 } from './reelPresets.js';
+import { MODULE_MAP } from '../registry/modules.js';
 
 export { DRIVE_LIBRARY_URL };
+
+/** UI navigation keys excluded from engineering parameter delta computation. */
+export const UI_ONLY_INPUT_KEYS = new Set(['activeSubtab', 'subtab', 'viewMode']);
 
 export const CASE_ROLES = [
   'All',
@@ -761,7 +765,7 @@ const CASE_ENRICHMENT = {
   },
 };
 
-function buildDefaultSteps(preset, enrich) {
+function buildDefaultSteps(preset, enrich, modDefaults = {}) {
   return [
     {
       id: 'rev-a',
@@ -770,7 +774,7 @@ function buildDefaultSteps(preset, enrich) {
       tSec: 0,
       chapterTitle: `Baseline · ${enrich?.ticket?.symptom?.slice(0, 56) || preset.failMetric}`,
       rationale: preset.failMetric,
-      inputs: { ...preset.before },
+      inputs: { ...modDefaults, ...preset.before },
     },
     {
       id: 'rev-b',
@@ -779,20 +783,21 @@ function buildDefaultSteps(preset, enrich) {
       tSec: 75,
       chapterTitle: `Verified Fix · ${preset.fixedMetric}`,
       rationale: preset.fixedMetric,
-      inputs: { ...preset.after },
+      inputs: { ...modDefaults, ...preset.after },
     },
   ];
 }
 
 function resolveSteps(preset, enrich) {
-  if (!enrich?.steps?.length) return buildDefaultSteps(preset, enrich);
+  const modDefaults = MODULE_MAP[preset.moduleId]?.defaultInputs || {};
+  if (!enrich?.steps?.length) return buildDefaultSteps(preset, enrich, modDefaults);
   return enrich.steps.map((st) => {
     if (st.useAfter) {
-      return { ...st, inputs: { ...preset.after } };
+      return { ...st, inputs: { ...modDefaults, ...preset.after } };
     }
     return {
       ...st,
-      inputs: { ...preset.before, ...(st.patch || {}) },
+      inputs: { ...modDefaults, ...preset.before, ...(st.patch || {}) },
     };
   });
 }
@@ -868,20 +873,28 @@ export function findCaseLabItem(query) {
 }
 
 /**
- * Computes transparent parameter diff between Rev A baseline and the active step/inputs.
+ * Computes transparent engineering parameter diff between Rev A baseline and active inputs.
+ * Ignores UI-only subtab keys and never emits undefined/null diffs.
  */
-export function computeParameterDeltas(baselineInputs = {}, currentInputs = {}) {
+export function computeParameterDeltas(baselineInputs = {}, currentInputs = {}, defaultInputs = {}) {
+  const base = { ...defaultInputs, ...baselineInputs };
+  const curr = { ...defaultInputs, ...currentInputs };
   const keys = new Set([
-    ...Object.keys(baselineInputs || {}),
-    ...Object.keys(currentInputs || {}),
+    ...Object.keys(base),
+    ...Object.keys(curr),
   ]);
   const deltas = [];
   for (const key of keys) {
-    const before = baselineInputs[key];
-    const after = currentInputs[key];
-    if (before === after) continue;
+    if (UI_ONLY_INPUT_KEYS.has(key)) continue;
+    const before = base[key];
+    const after = curr[key];
+    if (before === undefined || after === undefined || before === null || after === null) continue;
     if (typeof before === 'object' || typeof after === 'object') continue;
-    if (before === undefined && after === undefined) continue;
+    if (typeof before === 'number' && typeof after === 'number') {
+      if (Math.abs(before - after) <= 1e-6) continue;
+    } else if (before === after) {
+      continue;
+    }
     deltas.push({ key, before, after });
   }
   return deltas;
@@ -902,7 +915,7 @@ export function buildEcoNoteText({
   if (!caseItem) return '';
   const revA = caseItem.steps[0]?.inputs || caseItem.before || {};
   const step = caseItem.steps[stepIndex] || caseItem.steps[0];
-  const deltas = computeParameterDeltas(revA, activeInputs);
+  const deltas = computeParameterDeltas(revA, activeInputs, moduleMeta?.defaultInputs || {});
   const caseNum = String(caseItem.reelNumber).padStart(2, '0');
   const link = originUrl
     ? `${originUrl}?case=${caseNum}&step=${stepIndex}`

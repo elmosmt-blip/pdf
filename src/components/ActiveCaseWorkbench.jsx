@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon,
   ChevronDown,
@@ -16,19 +16,17 @@ import {
   formatTimecode,
   getCasesForModule,
 } from '../data/caseLab.js';
-import { formatEngineeringKey } from '../engine/projectState.js';
-
-function fmtDeltaVal(v) {
-  if (typeof v === 'boolean') return v ? 'ON' : 'OFF';
-  if (typeof v === 'number') return Number(v.toPrecision(4)).toString();
-  return String(v);
-}
+import {
+  formatEngineeringKey,
+  formatEngineeringValue,
+} from '../engine/projectState.js';
+import { MODULE_MAP } from '../registry/modules.js';
 
 /**
- * Ultra-compact sticky top engineering bar (42px collapsed) mounted above the active calculator.
- * Keeps the calculator inputs immediately visible at the top of the screen while keeping
- * ECO stage progression, Video Lab toggle, A/B Diff, and ECO Note export permanently accessible.
- * Detailed Failure Ticket, Parameter Delta table, and "Test My Board" checklist expand on demand.
+ * Ultra-compact sticky top engineering bar (~38px collapsed) mounted above the active calculator.
+ * Keeps calculator inputs immediately accessible while keeping ECO stage progression,
+ * Real-Lab v2 Video Lab toggle, A/B Diff, and ECO Note export one click away.
+ * The on-demand details drawer auto-collapses on tab switch and uses a clean tabular parameter diff.
  */
 export default function ActiveCaseWorkbench({
   moduleId,
@@ -46,29 +44,40 @@ export default function ActiveCaseWorkbench({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [showMyBoardChecklist, setShowMyBoardChecklist] = useState(false);
 
+  // Auto-collapse drawer whenever user switches calculator module
+  useEffect(() => {
+    setDetailsOpen(false);
+    setShowMyBoardChecklist(false);
+  }, [moduleId]);
+
   const current =
     matching.find((c) => c.id === activeCaseState?.id) || matching[0] || null;
   const isLoaded = Boolean(current && activeCaseState?.id === current.id);
   const activeStepIdx = isLoaded ? (activeCaseState.stepIndex ?? 0) : -1;
   const isCustom = isLoaded && Boolean(activeCaseState.isCustomBoard);
 
-  const revAInputs = useMemo(
-    () => (current ? current.steps[0]?.inputs || current.before || {} : {}),
+  const modDefaults = useMemo(
+    () => (current ? MODULE_MAP[current.moduleId]?.defaultInputs || {} : {}),
     [current]
+  );
+
+  const revAInputs = useMemo(
+    () => (current ? { ...modDefaults, ...(current.steps[0]?.inputs || current.before || {}) } : {}),
+    [current, modDefaults]
   );
 
   const liveDeltas = useMemo(() => {
     if (!isLoaded || !current) return [];
-    return computeParameterDeltas(revAInputs, activeInputs);
-  }, [isLoaded, current, revAInputs, activeInputs]);
+    return computeParameterDeltas(revAInputs, activeInputs, modDefaults);
+  }, [isLoaded, current, revAInputs, activeInputs, modDefaults]);
 
   if (!current) return null;
 
   const isVideoActive = rightPaneMode === 'video' && Boolean(current.hasApprovedVideo);
 
   return (
-    <div className="no-print shrink-0 sticky top-0 z-20 -mt-1 mb-1 rounded-xl bg-[#0e1520]/95 backdrop-blur-md border border-[rgba(221,187,131,0.32)] shadow-[0_8px_24px_rgba(0,0,0,0.38)] overflow-hidden">
-      {/* Compact 1-Row Control Strip (~40px) */}
+    <div className="no-print shrink-0 sticky top-0 z-20 -mt-1 mb-1 rounded-xl bg-[#0e1520]/95 backdrop-blur-md border border-[rgba(221,187,131,0.3)] shadow-[0_8px_24px_rgba(0,0,0,0.38)] overflow-hidden">
+      {/* Compact 1-Row Control Strip (~38px) */}
       <div className="px-2.5 py-1.5 flex flex-wrap items-center gap-2 justify-between">
         {/* Left: Case Selector + Segmented ECO Stepper */}
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
@@ -129,9 +138,9 @@ export default function ActiveCaseWorkbench({
             })}
           </div>
 
-          {isCustom && (
-            <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50">
-              My Board
+          {isCustom && liveDeltas.length > 0 && (
+            <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/18 text-amber-200 border border-amber-400/45">
+              Custom ({liveDeltas.length})
             </span>
           )}
         </div>
@@ -146,7 +155,7 @@ export default function ActiveCaseWorkbench({
                 ? 'bg-[#1a2535] border-[#53d1cc]/50 text-white'
                 : 'bg-[#0a1018] border-[rgba(146,165,185,0.22)] text-slate-300 hover:text-white'
             }`}
-            title="Show Failure Ticket, Parameter Deltas & Test My Board checklist"
+            title="Show Failure Ticket, Parameter Diff Table & Test My Board"
           >
             <span>{liveDeltas.length > 0 ? `Δ ${liveDeltas.length}` : 'Ticket'}</span>
             {detailsOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -190,24 +199,24 @@ export default function ActiveCaseWorkbench({
         </div>
       </div>
 
-      {/* On-Demand Expandable Drawer: Failure Ticket + Human-Readable Deltas + Check My Board */}
+      {/* Compact Bounded Drawer (max-h-240px so calculator inputs ALWAYS remain visible) */}
       {detailsOpen && (
-        <div className="px-3 py-2.5 bg-[#0a1018] border-t border-[rgba(146,165,185,0.16)] space-y-2.5">
+        <div className="max-h-[240px] overflow-y-auto px-3 py-2.5 bg-[#0a1018] border-t border-[rgba(146,165,185,0.16)] space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[12px] font-bold text-white leading-snug">
+            <div className="text-[11.5px] font-bold text-white leading-snug min-w-0">
               {current.title}{' '}
               <span className="font-mono text-[10px] font-normal text-slate-400 ml-1">
-                ({current.standard})
+                · {current.standard}
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
-                  setShowMyBoardChecklist(true);
+                  setShowMyBoardChecklist((v) => !v);
                   onStartCheckMyBoard?.(current);
                 }}
-                className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/14 hover:bg-amber-500/24 border border-amber-400/40 text-amber-200 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Sliders className="w-3 h-3" />
                 Test My Board
@@ -215,27 +224,27 @@ export default function ActiveCaseWorkbench({
               <button
                 type="button"
                 onClick={onOpenCaseCatalog}
-                className="px-2 py-0.5 rounded text-[10.5px] font-mono bg-[#111924] border border-[rgba(146,165,185,0.22)] text-slate-300 hover:text-white cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#111924] border border-[rgba(146,165,185,0.22)] text-slate-300 hover:text-white cursor-pointer"
               >
                 All {CASE_LAB_ITEMS.length} Cases
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
-            <div className="rounded-lg bg-[#f44336]/[0.07] border border-[#f44336]/25 px-2.5 py-1.5 flex items-start gap-2">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[10.5px]">
+            <div className="rounded-lg bg-[#f44336]/[0.06] border border-[#f44336]/22 px-2.5 py-1.5 flex items-start gap-2">
               <AlertOctagon className="w-3.5 h-3.5 text-[#f87171] shrink-0 mt-0.5" />
               <div className="text-slate-200 leading-snug">
-                <span className="font-mono text-[9.5px] font-bold uppercase text-[#fca5a5] mr-1">
+                <span className="font-mono text-[9px] font-bold uppercase text-[#fca5a5] mr-1">
                   Symptom:
                 </span>
                 {current.ticket.symptom}
               </div>
             </div>
-            <div className="rounded-lg bg-[#ddbb83]/[0.06] border border-[#ddbb83]/25 px-2.5 py-1.5 flex items-start gap-2">
+            <div className="rounded-lg bg-[#ddbb83]/[0.05] border border-[#ddbb83]/22 px-2.5 py-1.5 flex items-start gap-2">
               <Wrench className="w-3.5 h-3.5 text-[#ddbb83] shrink-0 mt-0.5" />
               <div className="text-slate-200 leading-snug">
-                <span className="font-mono text-[9.5px] font-bold uppercase text-[#f2d69f] mr-1">
+                <span className="font-mono text-[9px] font-bold uppercase text-[#f2d69f] mr-1">
                   Root Cause:
                 </span>
                 {current.ticket.rootCause}
@@ -243,11 +252,12 @@ export default function ActiveCaseWorkbench({
             </div>
           </div>
 
+          {/* Clean Tabular Engineering Parameter Diff (Zero raw camelCase, Zero undefined) */}
           {liveDeltas.length > 0 && (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[9.5px] font-mono">
+            <div className="rounded-lg border border-[rgba(146,165,185,0.18)] bg-[#0d141f] overflow-hidden">
+              <div className="px-2.5 py-1 bg-[#111a27] border-b border-[rgba(146,165,185,0.14)] flex items-center justify-between text-[9.5px] font-mono">
                 <span className="uppercase tracking-wider text-[#53d1cc] font-bold">
-                  Changed Parameters vs Rev A ({liveDeltas.length})
+                  Parameter Diff vs Rev A ({liveDeltas.length})
                 </span>
                 <button
                   type="button"
@@ -258,28 +268,37 @@ export default function ActiveCaseWorkbench({
                   Reset Rev A
                 </button>
               </div>
-              <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                {liveDeltas.map((d) => (
-                  <span
-                    key={d.key}
-                    className="px-2 py-0.5 rounded bg-[#111924] border border-[rgba(146,165,185,0.2)] text-slate-200 inline-flex items-center gap-1"
-                  >
-                    <span className="text-slate-400">{formatEngineeringKey(d.key)}:</span>
-                    <span className="text-[#fca5a5] line-through opacity-80">
-                      {fmtDeltaVal(d.before)}
-                    </span>
-                    <span className="text-slate-500">→</span>
-                    <span className="text-[#86efac] font-bold">{fmtDeltaVal(d.after)}</span>
-                  </span>
-                ))}
-              </div>
+              <table className="w-full text-left border-collapse font-mono text-[10px]">
+                <thead>
+                  <tr className="text-slate-500 border-b border-[rgba(146,165,185,0.1)]">
+                    <th className="py-1 px-2.5 font-medium">Parameter</th>
+                    <th className="py-1 px-2.5 font-medium text-right">Rev A</th>
+                    <th className="py-1 px-2.5 font-medium text-right">Current</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[rgba(146,165,185,0.08)]">
+                  {liveDeltas.map((d) => (
+                    <tr key={d.key} className="hover:bg-white/[0.02]">
+                      <td className="py-1 px-2.5 text-slate-300 font-sans text-[10.5px]">
+                        {formatEngineeringKey(d.key)}
+                      </td>
+                      <td className="py-1 px-2.5 text-right text-[#fca5a5]/85 tabular-nums">
+                        {formatEngineeringValue(d.before)}
+                      </td>
+                      <td className="py-1 px-2.5 text-right text-[#86efac] font-semibold tabular-nums">
+                        {formatEngineeringValue(d.after)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
           {showMyBoardChecklist && current.ticket.criticalFields?.length > 0 && (
-            <div className="rounded-lg bg-amber-500/[0.06] border border-amber-400/35 px-2.5 py-2 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-mono text-amber-200 font-bold uppercase">
-                <span>Check Your Own PCB — Key Inputs to Enter Below (Rev A Pinned as Design A)</span>
+            <div className="rounded-lg bg-amber-500/[0.06] border border-amber-400/30 px-2.5 py-2 space-y-1.5">
+              <div className="flex items-center justify-between text-[9.5px] font-mono text-amber-200 font-bold uppercase">
+                <span>Check Your Own PCB — Key Inputs Below (Rev A Pinned as Design A)</span>
                 <button
                   type="button"
                   onClick={() => setShowMyBoardChecklist(false)}
@@ -288,19 +307,19 @@ export default function ActiveCaseWorkbench({
                   Hide
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10.5px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10px]">
                 {current.ticket.criticalFields.map((f) => (
                   <div
                     key={f.key}
-                    className="rounded bg-[#0d141f] border border-[rgba(146,165,185,0.2)] px-2 py-1"
+                    className="rounded bg-[#0d141f] border border-[rgba(146,165,185,0.18)] px-2 py-1"
                   >
                     <div className="flex items-center justify-between font-mono text-[10px]">
                       <span className="text-[#53d1cc] font-semibold">{f.label}</span>
                       <span className="text-white font-bold">
-                        {activeInputs[f.key] !== undefined ? fmtDeltaVal(activeInputs[f.key]) : '—'}
+                        {formatEngineeringValue(activeInputs[f.key])}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-400 leading-snug">{f.hint}</div>
+                    <div className="text-[9.5px] text-slate-400 leading-snug">{f.hint}</div>
                   </div>
                 ))}
               </div>

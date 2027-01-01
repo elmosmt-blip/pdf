@@ -218,7 +218,87 @@ const KNOWN_ENGINEERING_LABELS = {
   adhesiveMode: 'Bondline System',
   glassStyle: 'Glass Weave Style',
   routeAngleDeg: 'Routing Angle (°)',
+  selectedLaminateId: 'Laminate Spec',
+  istRFinalOhms: 'IST Final R (Ω)',
+  istRInitOhms: 'IST Initial R (Ω)',
+  reflowRFinalOhms: 'Reflow Final R (Ω)',
+  reflowRInitOhms: 'Reflow Initial R (Ω)',
+  halogenFreeRequired: 'Halogen-Free',
+  cavityType: 'Cavity Class',
+  cavityMethod: 'Cavity Process',
+  cavityDepthMils: 'Cavity Depth (mil)',
+  cavityLengthMils: 'Cavity Length (mil)',
+  cavityWidthMils: 'Cavity Width (mil)',
+  cornerRadiusMils: 'Corner Radius (mil)',
+  traceKeepoutMils: 'Trace Keepout (mil)',
+  pthKeepoutMils: 'PTH Keepout (mil)',
+  hasImpedanceControl: 'Impedance Control',
+  hasHighSpeedLoss: 'High-Speed Loss',
+  hasHdiMicrovia: 'HDI Microvia',
+  tdrTargetOhm: 'TDR Target (Ω)',
+  tdrMeasuredOhm: 'TDR Measured (Ω)',
+  boardThicknessMils: 'Board Thickness (mil)',
+  ipcClass: 'IPC Class',
+  holeFeature: 'Hole Type',
+  laminateCteZppm: 'Laminate Z-CTE (ppm/°C)',
+  viaArrangement: 'Microvia Architecture',
+  fillType: 'Microvia Fill',
+  processNode: 'Fab Process Node',
+  traceWidthUm: 'Trace Width (µm)',
+  traceSpaceUm: 'Trace Space (µm)',
+  copperThicknessUm: 'Copper Thickness (µm)',
+  rqUm: 'Copper Roughness Rq (µm)',
+  tanD: 'Dielectric tanD',
+  workingVoltageVrms: 'Working Voltage (Vrms)',
+  conductorGapMm: 'Conductor Gap (mm)',
+  materialGroup: 'CTI Material Group',
+  barrierType: 'Isolation Barrier',
+  thermalViaCount: 'Thermal Vias (N)',
+  viaDrillMils: 'Via Drill Ø (mil)',
+  powerWatts: 'Power Dissipation (W)',
+  stitchCount: 'GND Return Vias (N)',
+  stitchRadiusMils: 'Return Via Distance (mil)',
+  backdrillEnabled: 'Via Backdrill',
+  stubLengthMils: 'Via Stub Length (mil)',
+  backdrillResidualMils: 'Backdrill Residual (mil)',
+  prepregHeightMils: 'Prepreg Height (mil)',
+  targetImpedance: 'Target Impedance (Ω)',
+  densityLevel: 'IPC-7351 Density',
+  fabTolMm: 'Fab Tolerance (mm)',
 };
+
+const ACRONYM_FIXES = [
+  [/\bIst\b/g, 'IST'],
+  [/\bPth\b/g, 'PTH'],
+  [/\bHdi\b/g, 'HDI'],
+  [/\bTdr\b/g, 'TDR'],
+  [/\bPcb\b/g, 'PCB'],
+  [/\bLpi\b/g, 'LPI'],
+  [/\bQfn\b/g, 'QFN'],
+  [/\bBga\b/g, 'BGA'],
+  [/\bEmi\b/g, 'EMI'],
+  [/\bEmc\b/g, 'EMC'],
+  [/\bPdn\b/g, 'PDN'],
+  [/\bMlcc\b/g, 'MLCC'],
+  [/\bIpc\b/g, 'IPC'],
+  [/\bEsd\b/g, 'ESD'],
+  [/\bTvs\b/g, 'TVS'],
+  [/\bCti\b/g, 'CTI'],
+  [/\bRf\b/g, 'RF'],
+  [/\bHv\b/g, 'HV'],
+  [/\bDc\b/g, 'DC'],
+  [/\bAc\b/g, 'AC'],
+  [/\bCte\b/g, 'CTE'],
+  [/\bSpi\b/g, 'SPI'],
+  [/\bLdi\b/g, 'LDI'],
+  [/\bUhdi\b/g, 'UHDI'],
+  [/\bMsap\b/g, 'mSAP'],
+  [/\bPam4\b/g, 'PAM4'],
+  [/\bSmd\b/g, 'SMD'],
+  [/\bGnd\b/g, 'GND'],
+  [/\bEsl\b/g, 'ESL'],
+  [/\bEsr\b/g, 'ESR'],
+];
 
 /**
  * Formats internal camelCase calculator keys into readable engineering labels with units.
@@ -229,7 +309,7 @@ export function formatEngineeringKey(key = '') {
   const unitSuffixes = [
     [/MohmSq$/, ' (mΩ/□)'],
     [/Mohm$/, ' (mΩ)'],
-    [/Ohm$/, ' (Ω)'],
+    [/Ohms?$/, ' (Ω)'],
     [/Mhz$|MHz$/, ' (MHz)'],
     [/Ghz$|GHz$/, ' (GHz)'],
     [/Khz$|kHz$/, ' (kHz)'],
@@ -250,14 +330,15 @@ export function formatEngineeringKey(key = '') {
     [/Ns$/, ' (ns)'],
     [/In$/, ' (in)'],
     [/Amps$|A$/, ' (A)'],
-    [/W$/, ' (W)'],
+    [/Watts$|W$/, ' (W)'],
+    [/Vrms$/, ' (Vrms)'],
     [/V$/, ' (V)'],
     [/C$/, ' (°C)'],
   ];
-  let base = key;
+  let base = key.replace(/^has(?=[A-Z])/, '').replace(/Id$/, '');
   let unit = '';
   for (const [re, u] of unitSuffixes) {
-    if (re.test(base) && base.length > u.length - 3) {
+    if (re.test(base) && base.length > 2) {
       base = base.replace(re, '');
       unit = u;
       break;
@@ -265,8 +346,33 @@ export function formatEngineeringKey(key = '') {
   }
   const words = base
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .replace(/_/g, ' ')
     .trim();
-  const titled = words.charAt(0).toUpperCase() + words.slice(1);
+  let titled = words
+    .split(/\s+/)
+    .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
+    .join(' ');
+  for (const [re, rep] of ACRONYM_FIXES) {
+    titled = titled.replace(re, rep);
+  }
   return `${titled}${unit}`;
+}
+
+/**
+ * Formats scalar engineering parameter values for crisp UI display (never emits 'undefined').
+ */
+export function formatEngineeringValue(val) {
+  if (val === undefined || val === null || val === '') return '—';
+  if (typeof val === 'boolean') return val ? 'Enabled' : 'Disabled';
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val)) return '—';
+    return Number(val.toPrecision(4)).toString();
+  }
+  const s = String(val);
+  const ipcMatch = s.match(/^ipc(\d+)-(\w+)$/i);
+  if (ipcMatch) return `IPC-${ipcMatch[1]}/${ipcMatch[2].toUpperCase()}`;
+  const rogersMatch = s.match(/^rogers-([a-z0-9]+)$/i);
+  if (rogersMatch) return `Rogers ${rogersMatch[1].toUpperCase()}`;
+  return s;
 }
