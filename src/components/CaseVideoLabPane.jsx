@@ -110,13 +110,14 @@ export default function CaseVideoLabPane({
   }
 
   const isSpecOnly =
+    !caseItem.hasApprovedVideo ||
     caseItem.videoStatus === 'spec' ||
     (!caseItem.localVideoUrl && !caseItem.drivePreviewUrl);
   const effectiveSource =
     !isSpecOnly && sourceMode === 'local' && caseItem.localVideoUrl && !localFailed
       ? 'local'
       : 'drive';
-  const statusMeta = VIDEO_STATUS_META[caseItem.videoStatus] || VIDEO_STATUS_META.companion;
+  const statusMeta = VIDEO_STATUS_META[caseItem.videoStatus] || VIDEO_STATUS_META.queued;
 
   return (
     <div className="h-full w-full bg-[#090e15] flex flex-col md:flex-row overflow-hidden">

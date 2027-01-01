@@ -37,13 +37,13 @@ function roleBadgeStyle(role) {
 }
 
 function statusPillStyle(videoStatus) {
-  if (videoStatus === 'interactive') {
+  if (videoStatus === 'reallab') {
     return 'bg-[#53d1cc]/16 text-[#6edcd8] border-[#53d1cc]/50';
   }
   if (videoStatus === 'spec') {
     return 'bg-purple-500/16 text-purple-200 border-purple-400/45';
   }
-  return 'bg-[#ddbb83]/14 text-[#f2d69f] border-[#ddbb83]/45';
+  return 'bg-slate-500/14 text-slate-300 border-slate-500/35';
 }
 
 export default function CaseLabModal({
@@ -71,7 +71,7 @@ export default function CaseLabModal({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return CASE_LAB_ITEMS.filter((item) => {
-      if (interactiveOnly && item.videoStatus !== 'interactive') return false;
+      if (interactiveOnly && !item.hasApprovedVideo) return false;
       if (role !== 'All' && item.role !== role) return false;
       if (!q) return true;
       const mod = MODULE_MAP[item.moduleId];
@@ -93,7 +93,7 @@ export default function CaseLabModal({
   }, [query, role, interactiveOnly]);
 
   const interactiveCount = useMemo(
-    () => CASE_LAB_ITEMS.filter((c) => c.videoStatus === 'interactive').length,
+    () => CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo).length,
     []
   );
 
@@ -117,7 +117,7 @@ export default function CaseLabModal({
                   SMTInsider Engineering Case Lab
                 </h2>
                 <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#53d1cc]/15 text-[#6edcd8] border border-[#53d1cc]/40">
-                  {CASE_LAB_ITEMS.length} Failure Cases · {interactiveCount} Interactive Video Labs
+                  {CASE_LAB_ITEMS.length} Failure Cases · {interactiveCount} Real-Lab v2 Videos
                 </span>
               </div>
               <p className="text-[11.5px] text-slate-400 truncate">
@@ -172,7 +172,7 @@ export default function CaseLabModal({
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Interactive Video Labs ({interactiveCount})
+              Real-Lab v2 Videos ({interactiveCount})
             </button>
 
             <span className="font-mono text-[10.5px] text-slate-400 ml-auto">
@@ -209,8 +209,8 @@ export default function CaseLabModal({
           {filtered.map((item) => {
             const mod = MODULE_MAP[item.moduleId];
             const isLoaded = activeCaseState?.id === item.id;
-            const statusMeta = VIDEO_STATUS_META[item.videoStatus] || VIDEO_STATUS_META.companion;
-            const isSpec = item.videoStatus === 'spec';
+            const statusMeta = VIDEO_STATUS_META[item.videoStatus] || VIDEO_STATUS_META.queued;
+            const hasVideo = Boolean(item.hasApprovedVideo);
 
             return (
               <div
@@ -241,13 +241,13 @@ export default function CaseLabModal({
                         )}`}
                         title={statusMeta.description}
                       >
-                        {isSpec ? (
-                          <FlaskConical className="w-2.5 h-2.5" />
-                        ) : (
+                        {hasVideo ? (
                           <Film className="w-2.5 h-2.5" />
+                        ) : (
+                          <FlaskConical className="w-2.5 h-2.5" />
                         )}
                         {statusMeta.label}
-                        {!isSpec && item.duration ? ` · ${item.duration}` : ''}
+                        {hasVideo && item.duration ? ` · ${item.duration}` : ''}
                       </span>
                     </div>
 
@@ -296,24 +296,38 @@ export default function CaseLabModal({
 
                 {/* Action Footer */}
                 <div className="flex items-center flex-wrap gap-1.5 pt-2.5 border-t border-[rgba(146,165,185,0.14)]">
-                  <button
-                    type="button"
-                    onClick={() => onOpenCaseWithVideo(item)}
-                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#53d1cc]/18 hover:bg-[#53d1cc]/28 border border-[#53d1cc]/55 text-[#8cf0ec] inline-flex items-center gap-1.5 transition cursor-pointer"
-                    title="Open case in Split View: Docked Video Lab + Live 3D Calculator + ECO Stepper"
-                  >
-                    <Play className="w-3 h-3" />
-                    {isSpec ? 'Open Spec Case' : 'Watch & Simulate'}
-                  </button>
+                  {hasVideo ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onOpenCaseWithVideo(item)}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#53d1cc]/18 hover:bg-[#53d1cc]/28 border border-[#53d1cc]/55 text-[#8cf0ec] inline-flex items-center gap-1.5 transition cursor-pointer"
+                        title="Open 100% photorealistic Real-Lab v2 Video Lab synced with ECO chapters"
+                      >
+                        <Play className="w-3 h-3" />
+                        Watch &amp; Simulate
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenCase(item, 0)}
-                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#131d2b] hover:bg-[#1a283b] border border-[rgba(146,165,185,0.28)] text-slate-200 hover:text-white inline-flex items-center gap-1 transition cursor-pointer"
-                    title="Load Rev A (As-Built Defect) into the 3D Workbench without opening video"
-                  >
-                    Simulate Rev A
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenCase(item, 0)}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#131d2b] hover:bg-[#1a283b] border border-[rgba(146,165,185,0.28)] text-slate-200 hover:text-white inline-flex items-center gap-1 transition cursor-pointer"
+                        title="Load Rev A (As-Built Defect) into the 3D Workbench without opening video"
+                      >
+                        Simulate Rev A
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCase(item, 0)}
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#53d1cc]/14 hover:bg-[#53d1cc]/24 border border-[#53d1cc]/45 text-[#8cf0ec] inline-flex items-center gap-1.5 transition cursor-pointer"
+                      title="Open 3D Workbench & Step-by-Step ECO simulation (Real-Lab v2 video remake queued)"
+                    >
+                      <FlaskConical className="w-3 h-3" />
+                      Open 3D + ECO
+                    </button>
+                  )}
 
                   <button
                     type="button"

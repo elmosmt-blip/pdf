@@ -1,0 +1,72 @@
+1
+00:00:00,400 --> 00:00:09,600
+0 DRC in CAD — yet 28% of QFN boards short in reflow!
+
+2
+00:00:10,100 --> 00:00:17,800
+4.5 mil CNC wander rips right through 10/16 mil vias!
+
+3
+00:00:17,800 --> 00:00:23,600
+White mask on Film collapses to 2 mil -> 4x bridges!
+
+4
+00:00:25,000 --> 00:00:37,600
+500x: 10/16 mil gives 3.0 mil AR (-3.5 mil Class 3 FAIL)!
+
+5
+00:00:38,000 --> 00:00:47,200
++4.5 mil wander -> 131 deg breakout right at trace neck!
+
+6
+00:00:47,400 --> 00:00:56,300
+Grow pad to 26 mil + teardrops -> 8.0 mil AR (0 deg PASS)!
+
+7
+00:00:56,600 --> 00:01:04,600
+400x IPC-TM-650 slice: Mask Dam = Gap - 2 x Expansion!
+
+8
+00:01:04,800 --> 00:01:11,400
+Green LPI cures straight under 365 nm UV -> 4.0 mil wall!
+
+9
+00:01:11,600 --> 00:01:21,000
+White TiO2 scatters UV sideways -> base collapses (<7 mil)!
+
+10
+00:01:22,400 --> 00:01:35,000
+TRAP #1 (500x): Breakout at neck cracks under thermal cycle!
+
+11
+00:01:35,300 --> 00:01:44,600
+TRAP #2 (300x): <4 mil mask sliver peels onto ENIG pads!
+
+12
+00:01:44,900 --> 00:01:58,200
+TRAP #3 (200x): 2 mil web washes out -> SAC305 bridges!
+
+13
+00:01:59,600 --> 00:02:17,000
+ECO #1: 26 mil pad + teardrop -> 8.0 mil AR PASS (still 47% short)!
+
+14
+00:02:17,400 --> 00:02:29,600
+ECO #2: LDI laser + 1.5 mil exp -> 5.0 mil (White still FAIL)!
+
+15
+00:02:29,900 --> 00:02:37,200
+REV B: Green LPI + 10 mil gap + 4% 0402 -> 7.0 mil PASS!
+
+16
+00:02:37,600 --> 00:02:47,600
+7.0 mil dams · Bridging 47%->10% · Tombstone 20%->3%!
+
+17
+00:02:49,000 --> 00:02:59,200
+26 mil Class 3 pads · LDI 1.5 mil · Green LPI · <=5% pads!
+
+18
+00:02:59,200 --> 00:03:09,200
+Audit your PCB in Toolkit 3D v10.0 — CASE-23!
+

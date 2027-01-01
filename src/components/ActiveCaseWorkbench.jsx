@@ -64,10 +64,10 @@ export default function ActiveCaseWorkbench({
 
   if (!current) return null;
 
-  const isVideoActive = rightPaneMode === 'video';
+  const isVideoActive = rightPaneMode === 'video' && Boolean(current.hasApprovedVideo);
 
   return (
-    <div className="no-print sticky top-0 z-20 -mt-1 mb-1 rounded-xl bg-[#0e1520]/95 backdrop-blur-md border border-[rgba(221,187,131,0.32)] shadow-[0_8px_24px_rgba(0,0,0,0.38)] overflow-hidden">
+    <div className="no-print shrink-0 sticky top-0 z-20 -mt-1 mb-1 rounded-xl bg-[#0e1520]/95 backdrop-blur-md border border-[rgba(221,187,131,0.32)] shadow-[0_8px_24px_rgba(0,0,0,0.38)] overflow-hidden">
       {/* Compact 1-Row Control Strip (~40px) */}
       <div className="px-2.5 py-1.5 flex flex-wrap items-center gap-2 justify-between">
         {/* Left: Case Selector + Segmented ECO Stepper */}
@@ -121,7 +121,7 @@ export default function ActiveCaseWorkbench({
                       ? activeCls
                       : 'border-transparent text-slate-400 hover:text-white hover:bg-white/[0.04]'
                   }`}
-                  title={`${step.tag}: ${step.label} — ${step.rationale}${current.videoStatus !== 'spec' ? ` (Video @ ${formatTimecode(step.tSec)})` : ''}`}
+                  title={`${step.tag}: ${step.label} — ${step.rationale}${current.hasApprovedVideo ? ` (Real-Lab v2 Video @ ${formatTimecode(step.tSec)})` : ''}`}
                 >
                   {step.tag}
                 </button>
@@ -162,19 +162,21 @@ export default function ActiveCaseWorkbench({
             <span className="hidden sm:inline">A/B</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onToggleVideoLab?.(current)}
-            className={`px-2 py-1 rounded-md text-[10.5px] font-semibold border inline-flex items-center gap-1 transition cursor-pointer ${
-              isVideoActive && isLoaded
-                ? 'bg-[#ddbb83]/22 border-[#ddbb83] text-white'
-                : 'bg-[#53d1cc]/12 border-[#53d1cc]/45 text-[#6edcd8] hover:bg-[#53d1cc]/22'
-            }`}
-            title="Switch right studio panel between full 3D Studio and full Video Lab (never crushes 3D)"
-          >
-            <Film className="w-3 h-3" />
-            <span>{isVideoActive && isLoaded ? '3D View' : 'Video Lab'}</span>
-          </button>
+          {current.hasApprovedVideo && (
+            <button
+              type="button"
+              onClick={() => onToggleVideoLab?.(current)}
+              className={`px-2 py-1 rounded-md text-[10.5px] font-semibold border inline-flex items-center gap-1 transition cursor-pointer ${
+                isVideoActive && isLoaded
+                  ? 'bg-[#ddbb83]/22 border-[#ddbb83] text-white'
+                  : 'bg-[#53d1cc]/12 border-[#53d1cc]/45 text-[#6edcd8] hover:bg-[#53d1cc]/22'
+              }`}
+              title="Switch right studio panel between full 3D Studio and Real-Lab v2 Video Lab"
+            >
+              <Film className="w-3 h-3" />
+              <span>{isVideoActive && isLoaded ? '3D View' : 'Video Lab'}</span>
+            </button>
+          )}
 
           <button
             type="button"

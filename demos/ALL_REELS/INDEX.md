@@ -5,7 +5,7 @@
   - `02_Shorts_60s`: `1DeohbBmU6ZWAfpYt3Nrfvyclpr2QEFBt` (60-75s Viral Shorts cuts)
   - `03_Explainers_16x9`: `1IBPpBA7_50UsaMpf1MEIs7ml9gG-q_HZ` (10x 1080p horizontal explainers + 720p SPI promo)
   - `04_Thumbnails`: `1PTwoZHepOCrzcjOnja7GRxDETFH0ts2m` (9:16 & 16:9 covers)
-  - `99_Archive_v1`: `1k2iOeGsNviWKszCQTpSIibYumL0u4hoB` (4 superseded v1 drafts, preserved safely)
+  - `99_Archive_v1`: `1k2iOeGsNviWKszCQTpSIibYumL0u4hoB` (5 superseded v1 drafts including `#23 v1`, preserved safely)
 
 ## Complete Audit of All 24 Master Reels (9:16)
 
@@ -33,5 +33,5 @@
 | **#20** | `20_SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4` | 88.5 MiB | v5.6 SEM/SPI (4:08) | [Open on Drive](https://drive.google.com/file/d/1dOesZtSGSww41YvAJbgI6FZVu6Hvay-E/view) |
 | **#21** | `21_SMTInsider_UHDI_mSAP_vs_Subtractive_v2_9x16.mp4` | 85.0 MiB | v5.7 Ultra v2 (4:25) | [Open on Drive](https://drive.google.com/file/d/1UrPDHyQ0GERCnkeRV3CjPYlFLUKgfoyF/view) |
 | **#22** | `22_SMTInsider_EMI_Shield_Can_Slots_9x16.mp4` | 98.3 MiB | v5.7 Ultra (4:41) | [Open on Drive](https://drive.google.com/file/d/1KsrwJqHKkzGTSt_vU3LDxp7Cc8dSktNn/view) |
-| **#23** | `23_SMTInsider_DFM_Annular_Ring_Mask_Dam_9x16.mp4` | 36.4 MiB | v5.7 Ultra (4:50) | [Open on Drive](https://drive.google.com/file/d/1oxMym9dWdFULj8vzCxS9xVxnQtSRitB8/view) |
+| **#23** | `23_SMTInsider_DFM_Annular_Ring_Mask_Dam_v2_9x16.mp4` | 74.2 MiB | v6.0 Real-Lab v2 (3:15) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1SPQQKHPZfFTt_oiSY8fO_3M82h7dizI0/view) |
 | **#24** | `24_SMTInsider_Power_Plane_IR_Drop_Swiss_Cheese_v2_9x16.mp4` | 56.8 MiB | v5.7 Real-Lab v2 (5:28) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1dHC6xg1aFooEjQ9ntLzpyqrtbR5ugWGV/view) |

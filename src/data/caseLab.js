@@ -27,24 +27,32 @@ export const CASE_ROLES = [
   'Reliability / FA',
 ];
 
+/**
+ * Strict Real-Lab v2 Video Gate:
+ * Only 100% photorealistic Real-Lab v2 masters (zero 2D cartoon diagrams) are playable
+ * inside the Toolkit Video Lab. Legacy v1 reels stay archived on Drive and remain queued
+ * for v2 remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
+ */
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 23, 24]);
+
 export const VIDEO_STATUS_META = {
-  interactive: {
-    id: 'interactive',
-    label: 'Interactive Video Lab',
-    shortLabel: 'Video Lab',
-    description: 'Synchronized ECO chapter timestamps + local HD / Drive embedded playback',
+  reallab: {
+    id: 'reallab',
+    label: 'Real-Lab v2 Video',
+    shortLabel: 'Real-Lab v2',
+    description: '100% photorealistic Real-Lab v2 master synced to ECO chapter timestamps',
   },
-  companion: {
-    id: 'companion',
-    label: 'Companion Video',
-    shortLabel: 'Video',
-    description: 'Embedded engineering breakdown video + Rev A / ECO / Rev B simulation',
+  queued: {
+    id: 'queued',
+    label: 'v2 Remake Queued',
+    shortLabel: 'v2 Queued',
+    description: 'Full 3D + ECO + A/B Diff active now — legacy v1 excluded until v2 Real-Lab remake',
   },
   spec: {
     id: 'spec',
     label: 'Spec Case (Video Next)',
     shortLabel: 'Spec Only',
-    description: 'Verified physics & ECO model ready for board checks (companion video in production)',
+    description: 'Verified physics & ECO model ready for board checks (v2 Real-Lab video planned)',
   },
 };
 
@@ -182,8 +190,8 @@ const CASE_ENRICHMENT = {
     title: '10/16 mil PTH Drill Breakout & White Solder Mask Dam Loss',
     role: 'PCB Fab / DFM',
     standard: 'IPC-6012F Class 3 · IPC-2222',
-    videoStatus: 'interactive',
-    localVideoFile: '23_SMTInsider_DFM_Annular_Ring_Mask_Dam_9x16.mp4',
+    videoStatus: 'reallab',
+    localVideoFile: '23_SMTInsider_DFM_Annular_Ring_Mask_Dam_v2_9x16.mp4',
     ticket: {
       symptom: 'Fab EQ hold / 28% assembly solder bridging: 131° via breakout & peeling solder mask slivers between fine-pitch pads.',
       rootCause: '10/16 mil PTH cannot survive ±4.5 mil CNC drill wander + White TiO2 LPI on Film (±2.5 mil) collapses the 4 mil dam.',
@@ -209,27 +217,27 @@ const CASE_ENRICHMENT = {
         id: 'eco-1',
         tag: 'ECO #1',
         label: 'Grow Pad -> 26 mil (Class 3)',
-        tSec: 165,
-        chapterTitle: 'Act 4 · Fix #1: Restore Positive Finished Annular Ring',
-        rationale: 'Enlarge 10 mil PTH pad to 26 mil so worst-case CNC drill wander retains full Class 3 annular ring margin.',
+        tSec: 120,
+        chapterTitle: 'Act 4 · ECO #1: 500x Pad 16 -> 26 mil + Copper Teardrops',
+        rationale: 'Enlarge 10 mil PTH pad to 26 mil + teardrops so worst-case CNC drill wander retains full Class 3 annular ring margin (8.0 mil AR, 0 deg breakout).',
         patch: { padMils: 26 },
       },
       {
         id: 'eco-2',
         tag: 'ECO #2',
         label: 'Switch Film -> LDI (1.5 mil)',
-        tSec: 186,
-        chapterTitle: 'Act 4 · Fix #2: Laser Direct Imaging Registration',
-        rationale: 'Specify LDI (±1.0 mil registration) and reduce mask expansion from 3.0 to 1.5 mil to save mask web.',
+        tSec: 138,
+        chapterTitle: 'Act 4 · ECO #2: 365 nm LDI Laser (±1.0 mil) + 1.5 mil Exp',
+        rationale: 'Specify LDI (±1.0 mil registration) and reduce mask expansion from 3.0 to 1.5 mil — recovers web to 5.0 mil (still below White TiO2 7.0 mil floor).',
         patch: { padMils: 26, maskImaging: 'LDI', maskExpansionMils: 1.5 },
       },
       {
         id: 'rev-b',
         tag: 'Rev B',
         label: 'Green LPI + Balanced Pads',
-        tSec: 208,
-        chapterTitle: 'Act 4 · Fix #3: Green LPI Dam + 0402 Balance PASS',
-        rationale: 'Switch fine-pitch mask to Green LPI + 10 mil pad gap + <=5% 0402 pad imbalance -> full DFM PASS.',
+        tSec: 150,
+        chapterTitle: 'Act 4 · Rev B: Green LPI 7.0 mil Dams & Split-Caliper Proof',
+        rationale: 'Switch fine-pitch mask to Green LPI + 10 mil pad gap + 4% 0402 balance -> 7.0 mil dams, bridging 47%->10%, tombstone 20%->3% (PASS).',
         useAfter: true,
       },
     ],
@@ -791,7 +799,14 @@ function resolveSteps(preset, enrich) {
 
 export const CASE_LAB_ITEMS = REEL_PRESETS.map((preset) => {
   const enrich = CASE_ENRICHMENT[preset.reelNumber] || {};
-  const driveFileId = extractDriveId(preset.videoUrl);
+  const isApprovedRealLab = APPROVED_REALLAB_VIDEO_REELS.has(preset.reelNumber);
+  const driveFileId = isApprovedRealLab ? extractDriveId(preset.videoUrl) : null;
+  const approvedLocalFile = isApprovedRealLab ? (enrich.localVideoFile || null) : null;
+  const videoStatus = isApprovedRealLab
+    ? 'reallab'
+    : enrich.videoStatus === 'spec'
+    ? 'spec'
+    : 'queued';
   const steps = resolveSteps(preset, enrich);
   const caseNumStr = String(preset.reelNumber).padStart(2, '0');
 
@@ -801,10 +816,11 @@ export const CASE_LAB_ITEMS = REEL_PRESETS.map((preset) => {
     title: enrich.title || preset.presetCode,
     role: enrich.role || 'Layout / SI-PI',
     standard: enrich.standard || 'IPC / IEEE Engineering Standard',
-    videoStatus: enrich.videoStatus || 'companion',
-    localVideoFile: enrich.localVideoFile || null,
-    localVideoUrl: enrich.localVideoFile
-      ? `/media/cases/${encodeURIComponent(enrich.localVideoFile)}`
+    hasApprovedVideo: isApprovedRealLab,
+    videoStatus,
+    localVideoFile: approvedLocalFile,
+    localVideoUrl: approvedLocalFile
+      ? `/media/cases/${encodeURIComponent(approvedLocalFile)}`
       : null,
     driveFileId,
     drivePreviewUrl: driveFileId

@@ -1,0 +1,90 @@
+{
+  "master_mp4": "SMTInsider_DFM_Annular_Ring_Mask_Dam_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_DFM_Annular_Ring_Mask_Dam_v2_Shorts_62s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.00, 23.40],
+    [38.00, 56.20],
+    [71.60, 80.80],
+    [157.50, 167.50],
+    [189.80, 195.30]
+  ],
+  "plates": [
+    "scenes/dfm_s1_qfn_bridge_macro.png",
+    "scenes/dfm_s4_fixed_qfn_macro.png",
+    "scenes/dfm_v2_s2a_centered_16mil.png",
+    "scenes/dfm_s3_breakout_micro.png",
+    "scenes/dfm_v2_s2a_class3_26mil.png",
+    "scenes/dfm_v2_s2b_xsec_green_ldi.png",
+    "scenes/dfm_v2_s2b_xsec_white_undercut.png",
+    "scenes/dfm_s3_mask_sliver_macro.png",
+    "scenes/dfm_v2_s4_qfn_ldi_green_dams.png",
+    "scenes/dfm_s3_qfn_reflow_bridge.png",
+    "scenes/dfm_s5_hero_class3_pcb.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/dfm_s1_qfn_bridge_macro.png", "scenes/dfm_s4_fixed_qfn_macro.png", 9.0],
+    ["scenes/dfm_v2_s2a_centered_16mil.png", "scenes/dfm_s3_breakout_micro.png", 14.0],
+    ["scenes/dfm_s3_breakout_micro.png", "scenes/dfm_v2_s2a_class3_26mil.png", 16.0],
+    ["scenes/dfm_v2_s2b_xsec_green_ldi.png", "scenes/dfm_v2_s2b_xsec_white_undercut.png", 20.0]
+  ],
+  "vo_schedule": [
+    [0.40, 24.40, "audio_v2/vo_01_hook.wav"],
+    [25.00, 81.80, "audio_v2/vo_02_physics.wav"],
+    [82.40, 119.00, "audio_v2/vo_03_traps.wav"],
+    [119.60, 168.40, "audio_v2/vo_04_fix.wav"],
+    [169.00, 189.80, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.0,   "t1": 24.4,  "act_tag": "ACT 1 · FAB HOLD",   "title": "0 DRC IN CAD — 28% SHORT IN FAB?!"},
+    {"t0": 24.4,  "t1": 56.5,  "act_tag": "ACT 2 · 500x DRILL", "title": "CNC DRILL WANDER & BREAKOUT"},
+    {"t0": 56.5,  "t1": 81.8,  "act_tag": "ACT 2 · 400x UV",    "title": "LPI COLOR CHANGES UV PHYSICS"},
+    {"t0": 81.8,  "t1": 119.0, "act_tag": "ACT 3 · 3 TRAPS",    "title": "3 DEADLY FAB DFM TRAPS"},
+    {"t0": 119.0, "t1": 157.4, "act_tag": "ACT 4 · 3 ECOs",     "title": "26 mil PAD + LDI + GREEN LPI"},
+    {"t0": 157.4, "t1": 168.4, "act_tag": "ACT 4 · PROOF",      "title": "REAL HARDWARE SPLIT-CALIPER"},
+    {"t0": 168.4, "t1": 189.8, "act_tag": "ACT 5 · CHEATSHEET", "title": "IPC-6012F CLASS 3 DFM RULES"}
+  ],
+  "captions": [
+    [0.40,   9.60, "0 DRC in CAD — yet 28% of QFN boards short in reflow!"],
+    [10.10, 17.80, "4.5 mil CNC wander rips right through 10/16 mil vias!"],
+    [17.80, 23.60, "White mask on Film collapses to 2 mil -> 4x bridges!"],
+    [25.00, 37.60, "500x: 10/16 mil gives 3.0 mil AR (-3.5 mil Class 3 FAIL)!"],
+    [38.00, 47.20, "+4.5 mil wander -> 131 deg breakout right at trace neck!"],
+    [47.40, 56.30, "Grow pad to 26 mil + teardrops -> 8.0 mil AR (0 deg PASS)!"],
+    [56.60, 64.60, "400x IPC-TM-650 slice: Mask Dam = Gap - 2 x Expansion!"],
+    [64.80, 71.40, "Green LPI cures straight under 365 nm UV -> 4.0 mil wall!"],
+    [71.60, 81.00, "White TiO2 scatters UV sideways -> base collapses (<7 mil)!"],
+    [82.40, 95.00, "TRAP #1 (500x): Breakout at neck cracks under thermal cycle!"],
+    [95.30, 104.60, "TRAP #2 (300x): <4 mil mask sliver peels onto ENIG pads!"],
+    [104.90, 118.20, "TRAP #3 (200x): 2 mil web washes out -> SAC305 bridges!"],
+    [119.60, 137.00, "ECO #1: 26 mil pad + teardrop -> 8.0 mil AR PASS (still 47% short)!"],
+    [137.40, 149.60, "ECO #2: LDI laser + 1.5 mil exp -> 5.0 mil (White still FAIL)!"],
+    [149.90, 157.20, "REV B: Green LPI + 10 mil gap + 4% 0402 -> 7.0 mil PASS!"],
+    [157.60, 167.60, "7.0 mil dams · Bridging 47%->10% · Tombstone 20%->3%!"],
+    [169.00, 179.20, "26 mil Class 3 pads · LDI 1.5 mil · Green LPI · <=5% pads!"],
+    [179.20, 189.20, "Audit your PCB in Toolkit 3D v10.0 — CASE-23!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/dfm_s3_breakout_micro.png",
+    "plate_right": "scenes/dfm_v2_s2a_class3_26mil.png",
+    "kicker": "REEL #23 v2 · IPC-6012F DFM",
+    "hero_metric": "131° BREAKOUT!",
+    "headline_1": "0 DRC IN CAD — 28% SHORT IN FAB",
+    "headline_2": "26 mil PAD + LDI 1.5 mil + GREEN LPI",
+    "badge_left": "BEFORE: 10/16 FAIL",
+    "badge_right": "AFTER: 26 mil PASS",
+    "accent_col": [255, 76, 94]
+  },
+  "meta": {
+    "title": "PCB Annular Ring Breakout & White Solder Mask Dam Failure — IPC-6012F Class 3 Fix",
+    "yt_title": "Why 0 DRC Gerbers Still Fail 28% in Reflow (500x CNC Breakout, 400x White UV Mask & LDI Fix)",
+    "shorts_title": "0 DRC Errors... Yet 28% of QFN Boards Short Out in Reflow! (500x Real Lab) #pcbdesign",
+    "hook": "Zero DRC errors in CAD — yet 28% of QFN boards bridge in reflow and the fab puts you on EQ hold. Watch 500x real optical metallography of CNC drill breakout and 400x white TiO2 UV undercut.",
+    "description": "100% photorealistic Real-Lab hardware DFM investigation (Cinema-Interactive v6.0): 500x optical metallography of 10/16 mil PTH tangential breakout (131 deg) vs 26 mil Class 3 pad + copper teardrops (0 deg), 400x IPC-TM-650 polished vertical cross-section comparing Green LPI straight 365 nm UV cure vs White TiO2 lateral scatter undercut, 3-step verified ECO surgery synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-23 (?case=23).",
+    "toolkit_module": "Solder Mask & Annular Ring DFM (ext-dfm-mask-ring)",
+    "reel_number": 23,
+    "preset_code": "CASE-23 — 10/16 mil PTH Breakout & White Mask Dam Loss",
+    "hashtags": ["#PCBDesign", "#DFM", "#IPC6012F", "#SMT", "#HardwareEngineering", "#SolderMask", "#SMTInsider"]
+  }
+}

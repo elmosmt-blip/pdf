@@ -10,6 +10,7 @@ import {
   getPresetsForModule,
 } from '../src/data/reelPresets.js';
 import {
+  APPROVED_REALLAB_VIDEO_REELS,
   CASE_LAB_ITEMS,
   CASE_LAB_MAP,
   CASE_ROLES,
@@ -77,12 +78,27 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
       `Final Rev B still critical red for ${item.caseCode}: ${finalKpi.release.note}`
     );
 
-    // Every case with localVideoFile must resolve to a real MP4 master in demos/ALL_REELS/01_Reels_9x16_Masters
-    if (item.localVideoFile) {
+    // Every approved Real-Lab v2 case must resolve to a real *_v2_9x16.mp4 master;
+    // unapproved/legacy cases must NEVER expose video streams in Video Lab
+    if (APPROVED_REALLAB_VIDEO_REELS.has(item.reelNumber)) {
+      assert.equal(item.hasApprovedVideo, true, `Expected hasApprovedVideo=true for ${item.caseCode}`);
+      assert.equal(item.videoStatus, 'reallab', `Expected videoStatus='reallab' for ${item.caseCode}`);
+      assert.ok(item.localVideoFile && item.localVideoFile.includes('_v2_9x16.mp4'), `Expected v2 MP4 for ${item.caseCode}`);
       const absPath = path.resolve('demos/ALL_REELS/01_Reels_9x16_Masters', item.localVideoFile);
       assert.ok(fs.existsSync(absPath), `Missing local MP4 master for ${item.caseCode}: ${absPath}`);
+    } else {
+      assert.equal(item.hasApprovedVideo, false, `Legacy/unapproved ${item.caseCode} must not expose Video Lab`);
+      assert.equal(item.localVideoFile, null, `Legacy ${item.caseCode} must not set localVideoFile`);
+      assert.equal(item.localVideoUrl, null, `Legacy ${item.caseCode} must not set localVideoUrl`);
+      assert.equal(item.drivePreviewUrl, null, `Legacy ${item.caseCode} must not set drivePreviewUrl`);
     }
   }
+
+  // Strictly enforce exact approved Real-Lab v2 video set (#07, #23, #24)
+  const approvedNums = CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo)
+    .map((c) => c.reelNumber)
+    .sort((a, b) => a - b);
+  assert.deepEqual(approvedNums, [7, 23, 24]);
 });
 
 test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note generator work accurately', () => {
@@ -145,8 +161,12 @@ test('Case Lab UI components follow React Rules of Hooks across empty -> active 
     const { default: CaseVideoLabPane } = await vite.ssrLoadModule('/src/components/CaseVideoLabPane.jsx');
     const { default: CaseLabModal } = await vite.ssrLoadModule('/src/components/CaseLabModal.jsx');
 
-    // Verify ActiveCaseWorkbench executes exact same hook count whether module has 0 cases or >=1 cases
+    // Verify ActiveCaseWorkbench root sticky bar includes shrink-0 & follows React Rules of Hooks
     const src = fs.readFileSync('src/components/ActiveCaseWorkbench.jsx', 'utf8');
+    assert.ok(
+      src.includes('no-print shrink-0 sticky top-0'),
+      'ActiveCaseWorkbench sticky bar must include shrink-0 to prevent flexbox height collapse'
+    );
     const returnNullIdx = src.indexOf('if (!current) return null;');
     assert.ok(returnNullIdx > 0, 'Expected early return guard in ActiveCaseWorkbench');
     const afterEarlyReturn = src.slice(returnNullIdx);

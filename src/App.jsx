@@ -153,7 +153,7 @@ export default function App() {
           setModuleInputs((prev) => ({ ...prev, [caseItem.moduleId]: targetInputs }));
           setActiveModuleId(caseItem.moduleId);
           setActiveCaseState({ id: caseItem.id, stepIndex: targetStepIdx, isCustomBoard: false });
-          if (videoParam === '1' || videoParam === 'true') {
+          if ((videoParam === '1' || videoParam === 'true') && caseItem.hasApprovedVideo) {
             setRightPaneMode('video');
             setVideoSeekRequest({ tSec: stepObj?.tSec || 0, autoPlay: false, seq: Date.now() });
           }
@@ -607,11 +607,14 @@ export default function App() {
       setActiveModal(null);
       setSolvePulse((p) => p + 1);
 
-      if (opts.openVideo) {
+      const allowVideo = Boolean(caseItem.hasApprovedVideo);
+      if (opts.openVideo && allowVideo) {
         setRightPaneMode('video');
         setPipVideoState(null);
+      } else if (!allowVideo) {
+        setRightPaneMode('3d');
       }
-      if (opts.seekVideo || opts.openVideo) {
+      if (allowVideo && (opts.seekVideo || opts.openVideo)) {
         setVideoSeekRequest({
           tSec: stepObj?.tSec || 0,
           autoPlay: Boolean(opts.autoPlay),
@@ -620,7 +623,7 @@ export default function App() {
       }
       try {
         const caseTag = String(caseItem.reelNumber).padStart(2, '0');
-        const vidQ = opts.openVideo || rightPaneMode === 'video' ? '&video=1' : '';
+        const vidQ = allowVideo && (opts.openVideo || rightPaneMode === 'video') ? '&video=1' : '';
         window.history.replaceState(
           null,
           '',
@@ -732,7 +735,7 @@ export default function App() {
 
   const handleToggleVideoLab = useCallback(
     (caseItem) => {
-      if (!caseItem) return;
+      if (!caseItem || !caseItem.hasApprovedVideo) return;
       const isSameCase = activeCaseState?.id === caseItem.id;
       if (isSameCase && rightPaneMode === 'video') {
         setRightPaneMode('3d');
@@ -782,27 +785,35 @@ export default function App() {
     (caseItem) => {
       if (!caseItem) return;
       const caseTag = String(caseItem.reelNumber).padStart(2, '0');
-      const url = `${window.location.origin}${window.location.pathname}?case=${caseTag}&video=1`;
+      const vidSuffix = caseItem.hasApprovedVideo ? '&video=1' : '';
+      const url = `${window.location.origin}${window.location.pathname}?case=${caseTag}${vidSuffix}`;
       if (navigator.clipboard?.writeText) {
         navigator.clipboard
           .writeText(url)
-          .then(() => showToast(`Copied shareable link ?case=${caseTag}&video=1`))
-          .catch(() => showToast(`Case link: ?case=${caseTag}&video=1`));
+          .then(() => showToast(`Copied shareable link ?case=${caseTag}${vidSuffix}`))
+          .catch(() => showToast(`Case link: ?case=${caseTag}${vidSuffix}`));
       } else {
-        showToast(`Case link: ?case=${caseTag}&video=1`);
+        showToast(`Case link: ?case=${caseTag}${vidSuffix}`);
       }
     },
     [showToast]
   );
 
-  // Active case shown in the right-hand Video Lab pane (explicitly loaded case or first companion case for this module)
+  // Active case shown in the right-hand Video Lab pane (scoped to current module, strictly gated to Real-Lab v2)
   const moduleCases = useMemo(() => getCasesForModule(activeModule.id), [activeModule.id]);
   const videoPaneCase = useMemo(() => {
-    if (activeCaseState?.id && CASE_LAB_MAP[activeCaseState.id]) {
+    if (
+      activeCaseState?.id &&
+      CASE_LAB_MAP[activeCaseState.id] &&
+      CASE_LAB_MAP[activeCaseState.id].moduleId === activeModule.id
+    ) {
       return CASE_LAB_MAP[activeCaseState.id];
     }
-    return moduleCases[0] || null;
-  }, [activeCaseState, moduleCases]);
+    return moduleCases.find((c) => c.hasApprovedVideo) || moduleCases[0] || null;
+  }, [activeCaseState, activeModule.id, moduleCases]);
+  const hasApprovedVideoForPane = Boolean(videoPaneCase?.hasApprovedVideo);
+  const effectiveRightPaneMode =
+    rightPaneMode === 'video' && hasApprovedVideoForPane ? 'video' : '3d';
 
   const totalCu = getTotalCopperMils(globalOpts);
   const totalCuDisp = globalOpts.units === 'Metric' ? milsToMm(totalCu) : totalCu;
@@ -859,7 +870,7 @@ export default function App() {
               moduleId={activeModule.id}
               activeCaseState={activeCaseState}
               activeInputs={activeInputs}
-              rightPaneMode={rightPaneMode}
+              rightPaneMode={effectiveRightPaneMode}
               onSelectCaseStep={handleSelectCaseStep}
               onStartCheckMyBoard={handleStartCheckMyBoard}
               onOpenAbCompare={handleOpenCaseAbDiff}
@@ -907,15 +918,15 @@ export default function App() {
             className="w-full lg:w-[var(--vp-pct)] lg:h-full shrink-0 flex flex-col border-t lg:border-t-0 border-[rgba(146,165,185,0.18)] min-w-0 lg:min-w-[420px] bg-[#0b1119] overflow-hidden"
             style={{ '--vp-pct': `${viewportPct}%` }}
           >
-            {/* Clean 2-Mode Studio Bar (3D Studio | Video Lab — 3D is NEVER squeezed) */}
-            {(videoPaneCase || rightPaneMode !== '3d') && (
+            {/* Clean 2-Mode Studio Bar (3D Studio | Video Lab — strictly gated to approved Real-Lab v2 cases) */}
+            {hasApprovedVideoForPane && (
               <div className="no-print shrink-0 px-2.5 py-1.5 bg-[#0d131d] border-b border-[rgba(146,165,185,0.18)] flex items-center justify-between gap-2">
                 <div className="inline-flex items-center rounded-lg bg-[#080d14] border border-[rgba(146,165,185,0.2)] p-0.5 gap-0.5">
                   <button
                     type="button"
                     onClick={() => setRightPaneMode('3d')}
                     className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                      rightPaneMode === '3d'
+                      effectiveRightPaneMode === '3d'
                         ? 'bg-[#53d1cc]/20 text-[#6edcd8] border border-[#53d1cc]/45'
                         : 'text-slate-400 hover:text-white border border-transparent'
                     }`}
@@ -931,7 +942,7 @@ export default function App() {
                       setRightPaneMode('video');
                     }}
                     className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                      rightPaneMode === 'video'
+                      effectiveRightPaneMode === 'video'
                         ? 'bg-[#ddbb83]/20 text-[#f4d9a6] border border-[#ddbb83]/50'
                         : 'text-slate-400 hover:text-white border border-transparent'
                     }`}
@@ -943,7 +954,7 @@ export default function App() {
 
                 {videoPaneCase && (
                   <span className="font-mono text-[10px] text-slate-400 truncate">
-                    {videoPaneCase.caseCode} · {videoPaneCase.standard}
+                    {videoPaneCase.caseCode} · Real-Lab v2 · {videoPaneCase.standard}
                   </span>
                 )}
               </div>
@@ -951,7 +962,7 @@ export default function App() {
 
             {/* TOP-RIGHT: flex-1 gives 100% full width to either 3D Studio OR Video Lab */}
             <div className="flex-1 min-h-[340px] w-full overflow-hidden">
-              {rightPaneMode === '3d' ? (
+              {effectiveRightPaneMode === '3d' ? (
                 <Viewport3D
                   activeModule={activeModule}
                   inputs={activeInputs}
