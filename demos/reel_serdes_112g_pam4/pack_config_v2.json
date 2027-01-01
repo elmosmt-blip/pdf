@@ -1,0 +1,84 @@
+{
+  "master_mp4": "SMTInsider_SerDes_112G_PAM4_Channel_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_SerDes_112G_PAM4_Channel_v2_Shorts_62s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.00, 26.20],
+    [45.50, 58.50],
+    [74.50, 88.80],
+    [183.80, 194.20],
+    [221.80, 227.30]
+  ],
+  "plates": [
+    "scenes/serdes_s1_bad_macro.png",
+    "scenes/serdes_s4_fixed_macro.png",
+    "scenes/serdes_s2a_stub_28mil.png",
+    "scenes/serdes_s2a_backdrill_6mil.png",
+    "scenes/serdes_s2b_std_fr4_sem.png",
+    "scenes/serdes_s2b_meg7_hvlp4_sem.png",
+    "scenes/serdes_s3_vna_probe_macro.png",
+    "scenes/serdes_s5_hero_112g_pcb.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/serdes_s1_bad_macro.png", "scenes/serdes_s4_fixed_macro.png", 16.0],
+    ["scenes/serdes_s2a_stub_28mil.png", "scenes/serdes_s2a_backdrill_6mil.png", 10.0],
+    ["scenes/serdes_s2b_std_fr4_sem.png", "scenes/serdes_s2b_meg7_hvlp4_sem.png", 12.0]
+  ],
+  "vo_schedule": [
+    [0.40, 26.80, "audio_v2/vo_01_hook.wav"],
+    [27.40, 90.00, "audio_v2/vo_02_physics.wav"],
+    [90.60, 130.90, "audio_v2/vo_03_traps.wav"],
+    [131.50, 197.20, "audio_v2/vo_04_fix.wav"],
+    [197.80, 221.80, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.0,   "t1": 26.8,  "act_tag": "ACT 1 · 112G PAM4",  "title": "100 OHM IN CAD — EYE SHUT?!"},
+    {"t0": 26.8,  "t1": 58.8,  "act_tag": "ACT 2 · 400x VNA",   "title": "VIA STUBS & 1/4-WAVE NOTCH"},
+    {"t0": 58.8,  "t1": 90.0,  "act_tag": "ACT 2 · 1000x SEM",  "title": "SKIN DEPTH & HURAY LOSS"},
+    {"t0": 90.0,  "t1": 130.9, "act_tag": "ACT 3 · 3 TRAPS",    "title": "3 DEADLY 112G PAM4 TRAPS"},
+    {"t0": 130.9, "t1": 183.5, "act_tag": "ACT 4 · 3 ECOs",     "title": "BACKDRILL + MEG7 + HVLP4"},
+    {"t0": 183.5, "t1": 197.2, "act_tag": "ACT 4 · PROOF",      "title": "REAL HARDWARE SPLIT-CALIPER"},
+    {"t0": 197.2, "t1": 221.8, "act_tag": "ACT 5 · CHEATSHEET", "title": "112G PAM4 CHANNEL RULES"}
+  ],
+  "captions": [
+    [0.40,   7.80,  "100 Ohm Zdiff in CAD — 0 DRC errors on 112G PAM4..."],
+    [7.90,   17.50, "Yet on 40 GHz VNA, the 4-level eye slams shut!"],
+    [17.60,  25.80, "54.5 dB IL @ 26.6 GHz — 26 dB past IEEE 802.3ck!"],
+    [27.40,  46.20, "400x X-sec: 28 mil stub = 1/4-wave notch (-1.72 dB)!"],
+    [46.50,  58.50, "Backdrill to 6 mil -> via loss drops 66% (0.59 dB)!"],
+    [59.00,  75.50, "1000x SEM: 0.4 um skin climbs 1.4 um teeth (K=2.25x)!"],
+    [75.80,  89.20, "FR-4 causal loss = 3.87 dB/in -> max reach 3.3 in!"],
+    [90.60,  104.0, "TRAP #1 (400x): 28 mil stub creates notch & RL loss!"],
+    [104.2,  115.2, "TRAP #2 (1000x): STD foil teeth double conductor IL!"],
+    [115.5,  129.8, "TRAP #3 (40G GSG): FR-4 saturates 20 dB CTLE!"],
+    [131.5,  150.2, "ECO #1: Backdrill 28->6 mil (FR-4 still 53.3 dB FAIL!)"],
+    [150.5,  174.2, "ECO #2: Megtron + HVLP4 -> 28.9 dB (-0.4 dB short!)"],
+    [174.5,  183.4, "REV B: 5 mil trace + 8 in -> 23.4 dB (+5.1 dB PASS!)"],
+    [183.6,  196.4, "54.5->23.4 dB · RL 24.3 dB · Wide-open 3-eye PAM4!"],
+    [197.8,  209.5, "Stub <=8 mil · tanD <=0.002 · HVLP4 · Touchstone!"],
+    [209.8,  221.0, "Run your 112G budget in Toolkit 3D v10.0 — CASE-25!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/serdes_s2a_stub_28mil.png",
+    "plate_right": "scenes/serdes_s2a_backdrill_6mil.png",
+    "kicker": "REEL #25 · IEEE 802.3ck 112G PAM4",
+    "hero_metric": "54.5 -> 23.4 dB!",
+    "headline_1": "100 OHM IN CAD — EYE SHUT!",
+    "headline_2": "BACKDRILL + MEGTRON 7 + HVLP4",
+    "badge_left": "REV A: 28 mil STUB",
+    "badge_right": "REV B: 6 mil PASS",
+    "accent_col": [255, 76, 94]
+  },
+  "meta": {
+    "title": "112G PAM4 SerDes Channel Loss, Via Stub Backdrill & Huray Roughness — IEEE 802.3ck Fix",
+    "yt_title": "Why 100 Ohm CAD Diff Pairs Slam 112G PAM4 Eyes Shut (400x Backdrill, 1000x HVLP4 SEM & 40 GHz VNA)",
+    "shorts_title": "100 Ohm in CAD... Yet 112G PAM4 Eye Slams Shut! (400x Backdrill + 1000x SEM) #pcbdesign",
+    "hook": "100 ohms differential and zero DRC errors in CAD — yet on the 40 GHz VNA, the 112G PAM4 four-level eye slams completely shut at 54.5 dB insertion loss. Watch 400x optical metallography of a 28 mil via stub vs 6 mil backdrill and 1000x SEM of STD vs HVLP4 copper foil.",
+    "description": "100% photorealistic Real-Lab high-speed signal-integrity investigation (Cinema-Interactive v6.0): 400x IPC-TM-650 polished vertical cross-section of a 28 mil unused PTH stub vs 6 mil controlled-depth backdrill paired with live 40 GHz VNA SDD21(f), 1000x metallurgical SEM of 1.4 um STD pyramidal copper teeth (Huray K=2.25x) vs 0.30 um HVLP4 smooth foil paired with live 112G PAM4 3-eye sampling oscilloscope, and 3-step verified ECO surgery synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-25 (?case=25).",
+    "toolkit_module": "SerDes Channel & Touchstone (ext-serdes-channel)",
+    "reel_number": 25,
+    "preset_code": "CASE-25 — 112G PAM4 Channel Failure (FR-4 + 28 mil Via Stub)",
+    "hashtags": ["#112GPAM4", "#SerDes", "#SignalIntegrity", "#PCBDesign", "#IEEE8023ck", "#Backdrill", "#SMTInsider"]
+  }
+}

@@ -78,12 +78,12 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
       `Final Rev B still critical red for ${item.caseCode}: ${finalKpi.release.note}`
     );
 
-    // Every approved Real-Lab v2 case must resolve to a real *_v2_9x16.mp4 master;
+    // Every approved Real-Lab case must resolve to a real 9:16 MP4 master;
     // unapproved/legacy cases must NEVER expose video streams in Video Lab
     if (APPROVED_REALLAB_VIDEO_REELS.has(item.reelNumber)) {
       assert.equal(item.hasApprovedVideo, true, `Expected hasApprovedVideo=true for ${item.caseCode}`);
       assert.equal(item.videoStatus, 'reallab', `Expected videoStatus='reallab' for ${item.caseCode}`);
-      assert.ok(item.localVideoFile && item.localVideoFile.includes('_v2_9x16.mp4'), `Expected v2 MP4 for ${item.caseCode}`);
+      assert.ok(item.localVideoFile && item.localVideoFile.endsWith('_9x16.mp4'), `Expected 9x16 MP4 for ${item.caseCode}`);
       const absPath = path.resolve('demos/ALL_REELS/01_Reels_9x16_Masters', item.localVideoFile);
       assert.ok(fs.existsSync(absPath), `Missing local MP4 master for ${item.caseCode}: ${absPath}`);
     } else {
@@ -94,18 +94,19 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
     }
   }
 
-  // Strictly enforce exact approved Real-Lab v2 video set (#07, #23, #24)
+  // Strictly enforce exact approved Real-Lab video set (#07, #18, #19, #20, #23, #24, #25)
   const approvedNums = CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo)
     .map((c) => c.reelNumber)
     .sort((a, b) => a - b);
-  assert.deepEqual(approvedNums, [7, 23, 24]);
+  assert.deepEqual(approvedNums, [7, 18, 19, 20, 23, 24, 25]);
 });
 
 test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note generator work accurately', () => {
   assert.equal(findReelPreset('24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('CASE-24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('07')?.caseCode, 'CASE-07');
-  assert.equal(findCaseLabItem('25')?.videoStatus, 'spec');
+  assert.equal(findCaseLabItem('25')?.videoStatus, 'reallab');
+  assert.equal(findCaseLabItem('22')?.videoStatus, 'queued');
   assert.equal(findCaseLabItem(''), null);
 
   const c24 = findCaseLabItem('24');
@@ -229,7 +230,13 @@ test('Case Lab UI components follow React Rules of Hooks across empty -> active 
     const htmlVid25 = renderToStaticMarkup(
       React.createElement(CaseVideoLabPane, { caseItem: c25, activeStepIndex: 0 })
     );
-    assert.ok(htmlVid25.includes('Spec Case'));
+    assert.ok(htmlVid25.includes('/media/cases/25_SMTInsider_SerDes_112G_PAM4_Channel_v2_9x16.mp4'));
+
+    const c22 = findCaseLabItem('22');
+    const htmlVid22 = renderToStaticMarkup(
+      React.createElement(CaseVideoLabPane, { caseItem: c22, activeStepIndex: 0 })
+    );
+    assert.ok(!htmlVid22.includes('<video'));
 
     // Render CaseLabModal
     const htmlModal = renderToStaticMarkup(

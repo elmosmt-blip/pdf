@@ -1,0 +1,64 @@
+1
+00:00:00,400 --> 00:00:07,800
+100 Ohm Zdiff in CAD — 0 DRC errors on 112G PAM4...
+
+2
+00:00:07,900 --> 00:00:17,500
+Yet on 40 GHz VNA, the 4-level eye slams shut!
+
+3
+00:00:17,600 --> 00:00:25,800
+54.5 dB IL @ 26.6 GHz — 26 dB past IEEE 802.3ck!
+
+4
+00:00:27,400 --> 00:00:46,200
+400x X-sec: 28 mil stub = 1/4-wave notch (-1.72 dB)!
+
+5
+00:00:46,500 --> 00:00:58,500
+Backdrill to 6 mil -> via loss drops 66% (0.59 dB)!
+
+6
+00:00:59,000 --> 00:01:15,500
+1000x SEM: 0.4 um skin climbs 1.4 um teeth (K=2.25x)!
+
+7
+00:01:15,800 --> 00:01:29,200
+FR-4 causal loss = 3.87 dB/in -> max reach 3.3 in!
+
+8
+00:01:30,600 --> 00:01:44,000
+TRAP #1 (400x): 28 mil stub creates notch & RL loss!
+
+9
+00:01:44,200 --> 00:01:55,200
+TRAP #2 (1000x): STD foil teeth double conductor IL!
+
+10
+00:01:55,500 --> 00:02:09,800
+TRAP #3 (40G GSG): FR-4 saturates 20 dB CTLE!
+
+11
+00:02:11,500 --> 00:02:30,200
+ECO #1: Backdrill 28->6 mil (FR-4 still 53.3 dB FAIL!)
+
+12
+00:02:30,500 --> 00:02:54,200
+ECO #2: Megtron + HVLP4 -> 28.9 dB (-0.4 dB short!)
+
+13
+00:02:54,500 --> 00:03:03,400
+REV B: 5 mil trace + 8 in -> 23.4 dB (+5.1 dB PASS!)
+
+14
+00:03:03,600 --> 00:03:16,400
+54.5->23.4 dB · RL 24.3 dB · Wide-open 3-eye PAM4!
+
+15
+00:03:17,800 --> 00:03:29,500
+Stub <=8 mil · tanD <=0.002 · HVLP4 · Touchstone!
+
+16
+00:03:29,800 --> 00:03:41,000
+Run your 112G budget in Toolkit 3D v10.0 — CASE-25!
+

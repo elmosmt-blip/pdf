@@ -32,12 +32,12 @@ export const CASE_ROLES = [
 ];
 
 /**
- * Strict Real-Lab v2 Video Gate:
- * Only 100% photorealistic Real-Lab v2 masters (zero 2D cartoon diagrams) are playable
- * inside the Toolkit Video Lab. Legacy v1 reels stay archived on Drive and remain queued
- * for v2 remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
+ * Strict Real-Lab Video Gate:
+ * Only 100% photorealistic Real-Lab masters (zero 2D cartoon diagrams in Act 2/4) are playable
+ * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
+ * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 23, 24]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 23, 24, 25]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -343,8 +343,8 @@ const CASE_ENRICHMENT = {
         id: 'eco-1',
         tag: 'ECO #1',
         label: '0.10 mm Foil + Rounded Rect',
-        tSec: 135,
-        chapterTitle: 'Act 4 · Step 1: Restore Area Ratio >= 0.66',
+        tSec: 142,
+        chapterTitle: 'Act 4 · Step 1: 100 µm Foil + Nano-Coating (AR >= 0.66)',
         rationale: 'Step foil down to 0.10 mm and add 0.05 mm corner radius to eliminate paste clogging in corners.',
         patch: { stencilThicknessMm: 0.1, apertureShape: 'Rounded Rectangle', cornerRadiusMm: 0.05, apertureWidthMm: 0.21, apertureLengthMm: 0.62 },
       },
@@ -352,7 +352,7 @@ const CASE_ENRICHMENT = {
         id: 'eco-2',
         tag: 'ECO #2',
         label: 'Electroformed Ni + Auto T4/T5',
-        tSec: 155,
+        tSec: 163,
         chapterTitle: 'Act 4 · Step 2: 5-Ball Powder Rule & Smooth Walls',
         rationale: 'Upgrade stencil to Electroformed Nickel & match fine solder powder (Type 4/5) for >=85% transfer efficiency.',
         patch: {
@@ -369,8 +369,8 @@ const CASE_ENRICHMENT = {
         id: 'rev-b',
         tag: 'Rev B',
         label: '3x3 Window-Pane 62% (PASS)',
-        tSec: 175,
-        chapterTitle: 'Act 4 · Step 3: QFN Outgassing Channels & SPI PASS',
+        tSec: 183,
+        chapterTitle: 'Act 4 · Step 3: QFN Outgassing Channels & 200x SPI Caliper',
         rationale: 'Segment QFN thermal pad into 3x3 window-pane at 62% coverage -> eliminates component float & cuts voids <10%.',
         useAfter: true,
       },
@@ -428,15 +428,15 @@ const CASE_ENRICHMENT = {
     title: '112G PAM4 SerDes Channel Budget, Laminate Loss & Via Stub Notch',
     role: 'Layout / SI-PI',
     standard: 'IEEE 802.3ck · OIF CEI-112G',
-    videoStatus: 'spec',
-    localVideoFile: null,
+    videoStatus: 'reallab',
+    localVideoFile: '25_SMTInsider_SerDes_112G_PAM4_Channel_v2_9x16.mp4',
     ticket: {
-      symptom: '112G PAM4 receiver eye completely closed at 28 GHz Nyquist; VNA SDD21 shows -34 dB insertion loss + deep stub notch.',
-      rootCause: 'Standard FR-4 (tanD 0.015), rough STD foil (Rq 1.4 µm), 28 mil un-backdrilled via stubs & 92 Ω Zdiff mismatch.',
+      symptom: '112G PAM4 4-level receiver eye completely closed @ 26.56 GHz Nyquist; 40 GHz VNA shows 54.5 dB IL (-26.0 dB over limit).',
+      rootCause: 'Standard FR-4 (tanD 0.015), rough STD foil (Rq 1.4 µm, Huray K=2.25x), 28 mil un-backdrilled via stubs & 10 in reach.',
       criticalFields: [
         { key: 'protocolId', label: 'SerDes Standard', hint: '100G-CK (112G PAM4), PCIe Gen6, PCIe Gen5' },
         { key: 'tanDRef', label: 'Laminate Df (tanD)', hint: 'FR-4 ~0.015 vs Megtron 7/8 ~0.002' },
-        { key: 'backdrilled', label: 'Via Backdrill', hint: 'Remove unused PTH stub to push λ/4 notch >50 GHz' },
+        { key: 'backdrilled', label: 'Via Backdrill', hint: 'Remove unused PTH stub to push 1/4-wave notch >50 GHz' },
         { key: 'viaStubMils', label: 'Via Stub Length (mil)', hint: 'Target <=6–8 mil residual stub for 112G PAM4' },
         { key: 'hurayRoughnessUm', label: 'Copper Roughness Rq (µm)', hint: 'STD 1.4 µm vs HVLP4 0.30 µm' },
       ],
@@ -447,35 +447,35 @@ const CASE_ENRICHMENT = {
         tag: 'Rev A',
         label: 'As-Built (FR-4 + 28 mil Stub)',
         tSec: 0,
-        chapterTitle: 'Baseline · Closed 112G PAM4 Eye (-34 dB IL)',
-        rationale: 'Standard FR-4 (tanD 0.015), 10 in route, STD foil (1.4 µm), un-backdrilled 28 mil stubs, 92 Ω Zdiff.',
+        chapterTitle: 'Act 1 · 100 Ω in CAD — 54.5 dB VNA Eye Slammed Shut',
+        rationale: 'Standard FR-4 (tanD 0.015), 10 in route, STD foil (1.4 µm, K=2.25x), un-backdrilled 28 mil stubs -> 54.5 dB (-26.0 dB FAIL).',
         patch: {},
       },
       {
         id: 'eco-1',
         tag: 'ECO #1',
         label: 'Backdrill Vias -> 6 mil Stub',
-        tSec: 125,
-        chapterTitle: 'ECO #1 · Eliminate 28 GHz λ/4 Via Stub Notch',
-        rationale: 'Enable precision backdrilling (6 mil residual stub) to push resonant suck-out well above Nyquist.',
+        tSec: 132,
+        chapterTitle: 'Act 4 · ECO #1: 400x Backdrill 28 -> 6 mil (53.3 dB FAIL)',
+        rationale: 'Controlled-depth backdrilling removes the unused copper stub -> via loss drops 66% (1.72->0.59 dB), yet FR-4 still fails at 53.3 dB.',
         patch: { backdrilled: true, viaStubMils: 6 },
       },
       {
         id: 'eco-2',
         tag: 'ECO #2',
         label: 'Megtron-Class + HVLP4 Foil',
-        tSec: 150,
-        chapterTitle: 'ECO #2 · Ultra-Low-Loss Dk 3.35 / tanD 0.002 + HVLP4',
-        rationale: 'Upgrade laminate to Dk 3.35 / tanD 0.002 and HVLP4 foil (0.30 µm) to cut dielectric + Huray loss.',
+        tSec: 151,
+        chapterTitle: 'Act 4 · ECO #2: 1000x Megtron 7 + HVLP4 (28.9 dB, -0.4 dB!)',
+        rationale: 'Upgrade to Dk 3.35 / tanD 0.002 + smooth HVLP4 foil (0.30 µm, K=1.35x) -> slashes -24.4 dB to 28.9 dB (-0.4 dB short at 10 in!).',
         patch: { backdrilled: true, viaStubMils: 6, erRef: 3.35, tanDRef: 0.002, hurayRoughnessUm: 0.3 },
       },
       {
         id: 'rev-b',
         tag: 'Rev B',
-        label: '100 Ω Zdiff · 8 in (PASS)',
+        label: '5 mil · 8 in · 100 Ω (PASS)',
         tSec: 175,
-        chapterTitle: 'Rev B · Open 4-Level PAM4 Eye with Margin',
-        rationale: 'Trim trace length to 8 in and hit 100 Ω differential impedance -> full IEEE 802.3ck channel PASS.',
+        chapterTitle: 'Act 4 · Rev B: 23.4 dB (+5.1 dB PASS) & Split-Caliper',
+        rationale: 'Widen trace to 5.0 mil (100 Ω Zdiff) and tighten reach 10->8 in -> 23.4 dB (+5.1 dB margin, RL 24.3 dB, 12.2 in max reach PASS!).',
         useAfter: true,
       },
     ],
@@ -485,7 +485,7 @@ const CASE_ENRICHMENT = {
     title: 'Low-Tg FR-4 Z-Axis CTE Via Barrel Cracking During 260 °C Reflow',
     role: 'Reliability / FA',
     standard: 'IPC-4101/126 · IPC-TM-650 IST',
-    videoStatus: 'companion',
+    videoStatus: 'reallab',
     localVideoFile: '19_SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4',
     ticket: {
       symptom: 'Intermittent open nets after 260 °C lead-free reflow; IST resistance jumps +14% (barrel fracture).',
@@ -496,12 +496,32 @@ const CASE_ENRICHMENT = {
         { key: 'reflowTempC', label: 'Peak Reflow Temp (°C)', hint: 'SAC305 lead-free peak is typically 250–260 °C' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (Std FR-4 /21)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 1000x Via Barrel Open @ 260 °C Reflow',
+        rationale: 'Standard Tg 130 °C FR-4 (/21) hits 4.63% Z-expansion across 93 mil thickness -> +14% IST barrel crack.',
+        patch: {},
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'High-Tg /126 (180 °C PASS)',
+        tSec: 141,
+        chapterTitle: 'Act 4 · 1000x IPC-TM-650 High-Tg /126 & Class 3 Caliper',
+        rationale: 'Upgrade to IPC-4101/126 High-Tg 180 °C -> Z-expansion drops to 2.54% & IST drift stays <=2.0% PASS.',
+        useAfter: true,
+      },
+    ],
   },
   18: {
     title: 'Dynamic Flex Circuit Copper Fatigue (ED vs RA Foil & Bend Radius)',
     role: 'Reliability / FA',
     standard: 'IPC-2223F · IPC-6013E',
-    videoStatus: 'companion',
+    videoStatus: 'reallab',
     localVideoFile: '18_SMTInsider_Flex_RigidFlex_Fatigue_v2_9x16.mp4',
     ticket: {
       symptom: 'Dynamic hinge flex cracks open after ~400 fold cycles in product life test.',
@@ -512,6 +532,35 @@ const CASE_ENRICHMENT = {
         { key: 'adhesiveMode', label: 'Bondline System', hint: 'Adhesiveless polyimide minimizes thickness & strain' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (2L ED Acrylic)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 2L ED Copper Snaps Open in Dynamic Bend Rig',
+        rationale: 'Brittle vertical columnar ED copper grains + 2L acrylic adhesive at R=1.5 mm crack under cyclic tension.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Switch ED -> RA Copper Foil',
+        tSec: 112,
+        chapterTitle: 'Act 4 · Step 1: 2000x Rolled-Annealed Horizontal Grain Foil',
+        rationale: 'Replace ED copper with Rolled-Annealed (RA) horizontal-grain foil (3.5x higher ductility).',
+        patch: { copperFoilType: 'RA' },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '1L Adhesiveless + R=5 mm PASS',
+        tSec: 136,
+        chapterTitle: 'Act 4 · Neutral Axis 1L Stackup + 2000x ED vs RA Caliper',
+        rationale: 'Move copper onto the neutral axis (1L adhesiveless polyimide) and relax bend radius to R >= 5 mm -> >1M cycles PASS.',
+        useAfter: true,
+      },
+    ],
   },
   17: {
     title: '1080 E-Glass Fiber Weave Intra-Pair Skew on PCIe Gen5 / PAM4',

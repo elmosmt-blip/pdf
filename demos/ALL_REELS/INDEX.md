@@ -1,13 +1,13 @@
 # SMTInsider Unified Video Library (`demos/ALL_REELS/` <-> Google Drive `SMTInsider_Video_Library`)
 
 - **Google Drive Master Folder:** [`SMTInsider_Video_Library`](https://drive.google.com/drive/folders/1n25dWD-KTWkmYyuWhcpKXtyALZrcPi6W) (`1n25dWD-KTWkmYyuWhcpKXtyALZrcPi6W`)
-  - `01_Reels_9x16_Masters`: `1uYxCWqcqN_4UvWW-DDUfaNBs-6N5wwsI` (24 active 9:16 Masters, numbered `01_`..`24_`)
+  - `01_Reels_9x16_Masters`: `1uYxCWqcqN_4UvWW-DDUfaNBs-6N5wwsI` (25 active 9:16 Masters, numbered `01_`..`25_`)
   - `02_Shorts_60s`: `1DeohbBmU6ZWAfpYt3Nrfvyclpr2QEFBt` (60-75s Viral Shorts cuts)
   - `03_Explainers_16x9`: `1IBPpBA7_50UsaMpf1MEIs7ml9gG-q_HZ` (10x 1080p horizontal explainers + 720p SPI promo)
   - `04_Thumbnails`: `1PTwoZHepOCrzcjOnja7GRxDETFH0ts2m` (9:16 & 16:9 covers)
   - `99_Archive_v1`: `1k2iOeGsNviWKszCQTpSIibYumL0u4hoB` (5 superseded v1 drafts including `#23 v1`, preserved safely)
 
-## Complete Audit of All 24 Master Reels (9:16)
+## Complete Audit of All 25 Master Reels (9:16)
 
 | # | Master File | Size | Quality Tier / Audit Status | Google Drive Link |
 |---|---|---:|---|---|
@@ -28,10 +28,11 @@
 | **#15** | `15_SMTInsider_BGA_Head_in_Pillow_v2_9x16.mp4` | 41.6 MiB | v5.6 PBR v2 (2:39) | [Open on Drive](https://drive.google.com/file/d/15o9yDwWMvZqHgrtN8yDuVlrwUu_IcA6u/view) |
 | **#16** | `16_SMTInsider_Signal_Via_Return_Vias_9x16.mp4` | 52.5 MiB | v5.6 PBR (3:03) | [Open on Drive](https://drive.google.com/file/d/1Rmyf5oRJsj-X0P3QqvBQokSZwtfNML9K/view) |
 | **#17** | `17_SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4` | 67.7 MiB | v5.6 PBR (3:00) | [Open on Drive](https://drive.google.com/file/d/1eBXWRzpAgDB5uJ00VeXU7bjV8uQfilzD/view) |
-| **#18** | `18_SMTInsider_Flex_RigidFlex_Fatigue_v2_9x16.mp4` | 97.9 MiB | v5.6 Macro v2 (3:03) | [Open on Drive](https://drive.google.com/file/d/1Byh3i9sXX4-sAbN9wObXNutEtULxPTEx/view) |
-| **#19** | `19_SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4` | 93.0 MiB | v5.6 Metallography (4:05) | [Open on Drive](https://drive.google.com/file/d/1UJUC6Y23N9RvxGxHC7QKi2wFoTEEDEif/view) |
-| **#20** | `20_SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4` | 88.5 MiB | v5.6 SEM/SPI (4:08) | [Open on Drive](https://drive.google.com/file/d/1dOesZtSGSww41YvAJbgI6FZVu6Hvay-E/view) |
+| **#18** | `18_SMTInsider_Flex_RigidFlex_Fatigue_v2_9x16.mp4` | 97.9 MiB | Real-Lab Macro v2 (3:03) ★ ACTIVE | [Open on Drive](https://drive.google.com/file/d/1Byh3i9sXX4-sAbN9wObXNutEtULxPTEx/view) |
+| **#19** | `19_SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4` | 93.0 MiB | Real-Lab Metallography (4:05) ★ ACTIVE | [Open on Drive](https://drive.google.com/file/d/1UJUC6Y23N9RvxGxHC7QKi2wFoTEEDEif/view) |
+| **#20** | `20_SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4` | 88.5 MiB | Real-Lab SEM/SPI (4:08) ★ ACTIVE | [Open on Drive](https://drive.google.com/file/d/1dOesZtSGSww41YvAJbgI6FZVu6Hvay-E/view) |
 | **#21** | `21_SMTInsider_UHDI_mSAP_vs_Subtractive_v2_9x16.mp4` | 85.0 MiB | v5.7 Ultra v2 (4:25) | [Open on Drive](https://drive.google.com/file/d/1UrPDHyQ0GERCnkeRV3CjPYlFLUKgfoyF/view) |
 | **#22** | `22_SMTInsider_EMI_Shield_Can_Slots_9x16.mp4` | 98.3 MiB | v5.7 Ultra (4:41) | [Open on Drive](https://drive.google.com/file/d/1KsrwJqHKkzGTSt_vU3LDxp7Cc8dSktNn/view) |
 | **#23** | `23_SMTInsider_DFM_Annular_Ring_Mask_Dam_v2_9x16.mp4` | 74.2 MiB | v6.0 Real-Lab v2 (3:15) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1SPQQKHPZfFTt_oiSY8fO_3M82h7dizI0/view) |
 | **#24** | `24_SMTInsider_Power_Plane_IR_Drop_Swiss_Cheese_v2_9x16.mp4` | 56.8 MiB | v5.7 Real-Lab v2 (5:28) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1dHC6xg1aFooEjQ9ntLzpyqrtbR5ugWGV/view) |
+| **#25** | `25_SMTInsider_SerDes_112G_PAM4_Channel_v2_9x16.mp4` | 76.4 MiB | v6.0 Real-Lab v2 (3:47) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1skZsXS_y5cfnOkimcY1MLduouiBPetcq/view) |

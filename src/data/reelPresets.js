@@ -1013,7 +1013,7 @@ export const REEL_PRESETS = [
   },
 
   // =========================================================================
-  // UPCOMING v6.0 REAL-LAB TEMPLATE PRESET (#25 — 112G PAM4 SERDES)
+  // FLAGSHIP v6.0 REAL-LAB REEL (#25 — 112G PAM4 SERDES CHANNEL)
   // =========================================================================
   {
     id: 'reel-25-serdes-112g-pam4',
@@ -1021,13 +1021,13 @@ export const REEL_PRESETS = [
     presetCode: 'Reel #25 — 112G PAM4 SerDes Channel',
     moduleId: 'ext-serdes-channel',
     domain: 'High-Speed SI',
-    tier: 'Upcoming v6.0',
-    duration: '3:30 (Next)',
-    videoUrl: DRIVE_LIBRARY_URL,
+    tier: 'v6.0 Real-Lab v2',
+    duration: '3:47',
+    videoUrl: driveFile('1skZsXS_y5cfnOkimcY1MLduouiBPetcq'),
     summary:
-      '100G-CK / 112G PAM4 channel on standard FR-4 with 28 mil via stubs fails Nyquist IL budget; Megtron-class tanD + backdrill opens the 4-level eye.',
-    failMetric: 'tanD 0.015 + 28 mil Stubs -> Eye Collapsed FAIL',
-    fixedMetric: 'tanD 0.002 + Backdrilled Vias -> Margin PASS',
+      '100G-CK / 112G PAM4 channel on standard FR-4 with 28 mil via stubs fails @ 54.5 dB IL (-26 dB); Backdrill + Megtron 7 + HVLP4 + 8 in route drops IL to 23.4 dB (+5.1 dB PASS).',
+    failMetric: '54.5 dB IL (-26 dB) · 28 mil Stub · STD 1.4 µm FAIL',
+    fixedMetric: '23.4 dB IL (+5.1 dB) · 6 mil Backdrill · HVLP4 PASS',
     before: {
       protocolId: '100g-ck',
       erRef: 4.1,
