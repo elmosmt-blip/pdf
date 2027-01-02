@@ -98,13 +98,14 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
   const approvedNums = CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo)
     .map((c) => c.reelNumber)
     .sort((a, b) => a - b);
-  assert.deepEqual(approvedNums, [7, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+  assert.deepEqual(approvedNums, [7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 });
 
 test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note generator work accurately', () => {
   assert.equal(findReelPreset('24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('CASE-24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('07')?.caseCode, 'CASE-07');
+  assert.equal(findCaseLabItem('08')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('11')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('14')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('15')?.videoStatus, 'reallab');

@@ -18,7 +18,7 @@
 | **#05** | `05_SMTInsider_PDN_Decoupling_9x16.mp4` | 49.4 MiB | v1 Legacy (1:34) | [Open on Drive](https://drive.google.com/file/d/1s6O1-ihYCjMwzee7iQpoGnPzmzxFXsrc/view) |
 | **#06** | `06_SMTInsider_Thermal_Pad_9x16.mp4` | 57.6 MiB | v1 Legacy (1:24) — TOP #3 v2 UPGRADE | [Open on Drive](https://drive.google.com/file/d/1ApjoArskGHoTzHvRbsmUHEphGRemkaLK/view) |
 | **#07** | `07_SMTInsider_Buck_HotLoop_v2_9x16.mp4` | 78.7 MiB | v6.0 Real-Lab v2 (3:31) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/16lqgcc33R3PYGDdk_zlm8QREhZ3svNVA/view) |
-| **#08** | `08_SMTInsider_HV_Creepage_9x16.mp4` | 58.3 MiB | v1 Legacy (1:48) — TOP #2 v2 UPGRADE | [Open on Drive](https://drive.google.com/file/d/1JdtrIBuxivHgwvwoSvsZ066N-ndfb-Rg/view) |
+| **#08** | `08_SMTInsider_HV_Creepage_v2_9x16.mp4` | 74.7 MiB | v6.0 Real-Lab v2 (6:33) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1PmsA3uBFhzNYLN8-pkpWrPcgPh0ljxvk/view) |
 | **#09** | `09_SMTInsider_BGA_VIPPO_9x16.mp4` | 55.3 MiB | v1 Legacy (1:52) | [Open on Drive](https://drive.google.com/file/d/1a-IUELZyVPgKDnS2XxMS4iRiMSp5aSdz/view) |
 | **#10** | `10_SMTInsider_ESD_TVS_Stub_9x16.mp4` | 45.1 MiB | v1 Legacy (2:00) | [Open on Drive](https://drive.google.com/file/d/1Om52TJb-p-VGz37hZawA5MsjxqHuOBgf/view) |
 | **#11** | `11_SMTInsider_Tombstoning_Thermal_Relief_v2_9x16.mp4` | 66.5 MiB | v6.0 Real-Lab v2 (5:56) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1e4KFqRt7KLID3sRCZfMd5nZthMjns8UC/view) |

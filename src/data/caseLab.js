@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -960,18 +960,57 @@ const CASE_ENRICHMENT = {
     title: '400 Vrms High-Voltage Creepage Breakdown & Milled Air Slots',
     role: 'EMC & HV Safety',
     standard: 'IEC 60664-1 · IEC 62368-1',
-    videoStatus: 'companion',
-    localVideoFile: '08_SMTInsider_HV_Creepage_9x16.mp4',
+    videoStatus: 'reallab',
+    localVideoFile: '08_SMTInsider_HV_Creepage_v2_9x16.mp4',
+    videoDurationSec: 393,
     ticket: {
-      symptom: 'Hi-Pot / safety certification fails surface tracking test on 400 Vrms reinforced isolation barrier.',
-      rootCause: '4.0 mm bare gap on Group IIIa FR-4 violates IEC 60664-1 (requires 8.0 mm unless milled air slot + high-CTI / PD1 coat).',
+      symptom: '400 Vrms Reinforced barrier passes 4.0 mm Air Clearance (>3.0 mm) yet flashes over with carbonized surface tracking during the 4.0 kV UL/TÜV Hi-Pot test.',
+      rootCause: 'Standard Group IIIa FR-4 (CTI 175–399 V) requires 8.00 mm Reinforced Creepage (2× Basic) under IEC 60664-1 PD2, and standard LPI solder mask earns 0 mm credit.',
       criticalFields: [
         { key: 'workingVoltageVrms', label: 'Working Voltage (Vrms)', hint: 'Continuous RMS working voltage across barrier' },
-        { key: 'conductorGapMm', label: 'Copper-to-Copper Gap (mm)', hint: 'Physical surface creepage distance' },
-        { key: 'materialGroup', label: 'CTI Material Group', hint: 'Group IIIa (FR-4) vs Group I (CTI >= 600)' },
-        { key: 'barrierType', label: 'Physical Barrier', hint: 'Air Slot (Through-Cutout) >=1.5 mm forces longer path' },
+        { key: 'conductorGapMm', label: 'Copper-to-Copper Gap (mm)', hint: 'Widening to 6.5 mm also clears 5000 m altitude (4.44 mm req)' },
+        { key: 'materialGroup', label: 'CTI Material Group', hint: 'Group I (CTI >= 600) halves required creepage (8.0 -> 4.0 mm)' },
+        { key: 'barrierType', label: 'Physical Barrier', hint: 'Air Slot >= 1.5–2.0 mm (> IEC X) detours creepage to 12.97 mm' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: '4.0 mm Bare FR-4 Group IIIa (-50% FAIL)',
+        tSec: 0,
+        chapterTitle: 'Act 1–3 · 4 kV Hi-Pot Arc + 300× CTI Tracking + 3 HV Traps',
+        rationale: '4.00 mm bare gap on Group IIIa FR-4 passes Air Clearance (4.00 / 3.00 mm) at 2000 m, but fails Reinforced Surface Creepage by -50% (4.00 / 8.00 mm) because LPI solder mask adds 0 mm IEC credit.',
+        useBefore: true,
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: '+ 2.0×16 mm CNC Air Slot (Crp 12.20 mm)',
+        tSec: 228,
+        chapterTitle: 'Act 4 · ECO #1: 2.0×16 mm CNC Air Slot (+8.20 mm Creepage)',
+        rationale: 'Milling a 2.0 mm wide air slot (> IEC PD2 dimension X = 1.0 mm) extending 5 mm past pad ends forces surface tracking to detour around the slot, raising creepage 4.00 -> 12.20 mm (PASS @ 2000 m, but 4.00 mm Clearance still fails 4.44 mm @ 5000 m).',
+        overrides: { barrierType: 'Air Slot (Through-Cutout)', slotWidthMm: 2.0, slotLengthMm: 16 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '6.5 mm Gap + Group I CTI >= 600 (5000 m OK)',
+        tSec: 260,
+        chapterTitle: 'Act 4 · ECO #2: 6.5 mm Gap + Group I Laminate (Req 8 -> 4 mm)',
+        rationale: 'Widening physical gap to 6.5 mm clears even 5000 m altitude (6.50 / 4.44 mm, k_alt=1.48x), while upgrading to Group I (CTI >= 600) cuts required creepage in half (8.00 -> 4.00 mm) with 12.97 mm actual creepage.',
+        overrides: { materialGroup: 'I', conductorGapMm: 6.5, barrierType: 'Air Slot (Through-Cutout)', slotWidthMm: 2.0, slotLengthMm: 16 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '+ IEC 60664-3 Conformal Coat PD1 (+332% PASS)',
+        tSec: 282,
+        chapterTitle: 'Act 4 · Rev B + 100× Split-Caliper Proof (12.97 / 3.00 mm PASS)',
+        rationale: 'Adding qualified IEC 60664-3 conformal coating drops microenvironment to PD1 (clamped at 3.00 mm clearance floor), delivering 6.50 mm Clearance (+117%) and 12.97 mm Creepage (+332% CERTIFIED PASS, 0 warnings).',
+        useAfter: true,
+      },
+    ],
   },
   6: {
     title: '4.5W QFN32 Over-Temperature & Thermal Via Array Sizing',

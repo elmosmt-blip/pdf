@@ -1,0 +1,88 @@
+1
+00:00:00,500 --> 00:00:12,000
+400 Vrms PSU passes 4.0 mm Clearance (>3.0 mm) — every DRC is green.
+
+2
+00:00:12,200 --> 00:00:19,000
+Then the UL / TUV lab applies a 4.0 kV Reinforced Hi-Pot test...
+
+3
+00:00:19,200 --> 00:00:35,500
+Violet plasma arcs across the blue mask, burning a carbon highway!
+
+4
+00:00:35,800 --> 00:00:55,000
+IEC 60664-1 demands 8.0 mm Creepage on FR-4 — LPI mask gives 0 mm!
+
+5
+00:00:57,100 --> 00:01:14,000
+300x IPC-TM-650 slice: two totally different breakdown mechanisms!
+
+6
+00:01:14,200 --> 00:01:32,500
+Air Clearance follows 4.0 kV peak surges (3.0 mm up to 2000 m).
+
+7
+00:01:32,800 --> 00:01:48,500
+Surface Creepage hugs FR-4 — moisture pyrolyzes epoxy into carbon!
+
+8
+00:01:48,800 --> 00:02:03,500
+Standard Group IIIa FR-4 (CTI 175-399 V) requires 8.0 mm Reinforced!
+
+9
+00:02:05,600 --> 00:02:31,000
+Trap 1: 20 um LPI solder mask = 0 mm credit (only IEC 60664-3 = PD1)!
+
+10
+00:02:31,500 --> 00:02:53,000
+Trap 2: 0.8 mm slot < IEC X (1.0 mm) -> dust bridges it (+0 mm gain)!
+
+11
+00:02:53,500 --> 00:03:08,500
+Trap 3: At 5000 m altitude, Table A.2 multiplies Clearance by 1.48x!
+
+12
+00:03:08,800 --> 00:03:20,500
+Required Clearance jumps to 4.44 mm — air slots add 0 mm Clearance!
+
+13
+00:03:22,100 --> 00:03:47,800
+Rev A (4.0 mm Bare IIIa): Clr 4.00/3.00 OK, Crp 4.00/8.00 (-50% FAIL).
+
+14
+00:03:48,300 --> 00:04:19,800
+ECO #1 (+2x16 mm CNC Slot): Crp jumps to 12.20 mm (+8.20 mm PASS)!
+
+15
+00:04:20,300 --> 00:04:41,600
+ECO #2 (6.5 mm + Group I CTI>=600): Req drops to 4.00, 5000 m PASS!
+
+16
+00:04:42,000 --> 00:04:55,800
+Rev B (+IEC 60664-3 PD1 Coat): Crp 12.97/3.00 mm (+332% PASS)!
+
+17
+00:04:56,100 --> 00:05:09,800
+100x Caliper: charred 4.0 mm tracking vs spotless 6.5 mm CNC slot!
+
+18
+00:05:12,600 --> 00:05:17,800
+Save these 7 HV PCB isolation rules before your next safety lab test.
+
+19
+00:05:18,100 --> 00:05:34,800
+Rule 1-2: Separate Clearance vs Creepage; Reinforced = 2x & +1 step.
+
+20
+00:05:35,100 --> 00:05:55,800
+Rule 3-4: LPI mask = 0 mm; mill slots >=1.5-2.0 mm past pad ends.
+
+21
+00:05:56,100 --> 00:06:14,500
+Rule 5-6: Slots add 0 Clearance; scale by 1.48x at 5000 m altitude.
+
+22
+00:06:14,800 --> 00:06:27,000
+Rule 7: Verify IEC 60664-1 / 62368-1 live in Toolkit 3D v10 -> CASE-08!
+
