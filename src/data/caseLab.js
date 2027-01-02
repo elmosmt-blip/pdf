@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -907,16 +907,55 @@ const CASE_ENRICHMENT = {
     title: 'MLCC Class-II X5R/X7R DC Bias Capacitance Derating (-80% Loss)',
     role: 'Layout / SI-PI',
     standard: 'EIA Class II Dielectric Physics',
-    videoStatus: 'companion',
-    localVideoFile: '12_SMTInsider_MLCC_DC_Bias_Derating_9x16.mp4',
+    videoStatus: 'reallab',
+    localVideoFile: '12_SMTInsider_MLCC_DC_Bias_Derating_v2_9x16.mp4',
+    videoDurationSec: 384,
     ticket: {
-      symptom: '5V rail ripple is 5x higher than SPICE predicted despite populating nominal 10 µF 0402 X5R capacitors.',
-      rootCause: 'High electric field across thin 6.3V 0402 BaTiO3 dielectric collapses effective capacitance from 10 µF to 2.0 µF.',
+      symptom: '5.0V buck output ripple explodes to 149.1 mVpp (6.8x higher than SPICE predicted 22 mVpp) despite populating a nominal 10 µF 0402 X5R capacitor.',
+      rootCause: '5.0V DC across ultra-thin 1.0 µm 0402 BaTiO₃ ceramic creates a 5.0 MV/m electric field that locks 80% of ferroelectric dipoles rigid, collapsing C_eff from 10.0 to 2.0 µF and spiking |Z(1 MHz)| 6.8x to 74.55 mΩ.',
       criticalFields: [
-        { key: 'capVal', label: 'Effective Capacitance (µF)', hint: 'Use manufacturer DC-bias curve at actual rail voltage' },
-        { key: 'indVal', label: 'Mounting ESL (nH)', hint: 'Minimize pad-to-via loop inductance' },
+        { key: 'capVal', label: 'Effective Capacitance (µF)', hint: 'Read manufacturer C(V_DC) bias curve at actual rail voltage — upsize case volume (0402 -> 0805) first!' },
+        { key: 'indVal', label: 'Mounting ESL (nH)', hint: 'Use twin adjacent GND vias directly beside pads to cut ESL (0.8 -> 0.5 nH)' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: '0402 10µF 6.3V X5R (2.0 µF FAIL)',
+        tSec: 0,
+        chapterTitle: 'Act 1–3 · 149 mVpp Scope + 500x BaTiO3 Dipole Lock + 3 Traps',
+        rationale: 'Under 5V bias, 0402 10 µF 6.3V X5R retains only 2.0 µF (-80%) with 0.8 nH ESL -> Xc = 79.58 mΩ, |Z(1 MHz)| = 74.55 mΩ (6.8x over SPICE), f0 = 3.98 MHz, 149.1 mVpp FAIL.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Trap: 0402 10µF 16V X5R (2.8 µF)',
+        tSec: 228,
+        chapterTitle: 'Act 4 · ECO #1 Trap: Higher V-Rating in Same 0402 Case Still Fails!',
+        rationale: 'Bumping rated voltage 6.3V -> 16V inside the SAME tiny 0402 case barely nudges C_eff to 2.8 µF (-72%) -> Xc = 56.84 mΩ, |Z| = 51.81 mΩ, 103.6 mVpp STILL FAIL (volume sets E-field, not label!).',
+        patch: { capVal: 2.8, indVal: 0.8 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Upsize: 0805 10µF 16V X7R (7.8 µF)',
+        tSec: 244,
+        chapterTitle: 'Act 4 · ECO #2: 6x Case Volume Cuts E-Field 3x (-79% |Z|!)',
+        rationale: 'Upsizing physical case to 0805 10 µF 16V X7R (6x dielectric volume, ~3x thicker layers) jumps real C_eff nearly 4x to 7.8 µF (0.7 nH ESL) -> |Z| plunges 79% to 16.01 mΩ (32.0 mVpp).',
+        patch: { capVal: 7.8, indVal: 0.7 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '0805 22µF 16V X7R + 2x Via (PASS)',
+        tSec: 265,
+        chapterTitle: 'Act 4 · Rev B PASS (-11.5x |Z|) & 500x Split-Caliper Proof',
+        rationale: '0805 22 µF 16V X7R soft-termination + twin low-ESL ground vias delivers 16.5 µF effective @ 5V & 0.5 nH ESL -> Xc = 9.65 mΩ, |Z| = 6.50 mΩ (11.5x drop!), 13.0 mVpp PASS.',
+        useAfter: true,
+      },
+    ],
   },
   11: {
     title: '0402 / 0201 Chip Tombstoning & IPC-7351B Land Pattern Balance',

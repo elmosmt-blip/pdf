@@ -1,0 +1,82 @@
+{
+  "master_mp4": "SMTInsider_MLCC_DC_Bias_Derating_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_MLCC_DC_Bias_Derating_v2_Shorts_60s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [22.00,  34.00],
+    [98.00, 110.00],
+    [138.00, 150.00],
+    [266.00, 278.00],
+    [293.00, 305.00]
+  ],
+  "plates": [
+    "scenes_v2/mlcc_v2_s1_rail_macro.png",
+    "scenes_v2/mlcc_v2_s1_rail_thermal.png",
+    "scenes_v2/mlcc_v2_s2_xsec_0402_thin.png",
+    "scenes_v2/mlcc_v2_s3_flex_crack.png",
+    "scenes_v2/mlcc_v2_s4_xsec_0805_thick.png",
+    "scenes_v2/mlcc_v2_s5_hero_pdn.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes_v2/mlcc_v2_s1_rail_macro.png", "scenes_v2/mlcc_v2_s1_rail_thermal.png", 10.0],
+    ["scenes_v2/mlcc_v2_s2_xsec_0402_thin.png", "scenes_v2/mlcc_v2_s4_xsec_0805_thick.png", 10.0]
+  ],
+  "vo_schedule": [
+    [0.50,   59.50, "audio_v2/vo_01_hook.wav"],
+    [60.50, 131.50, "audio_v2/vo_02_physics.wav"],
+    [132.50,207.50, "audio_v2/vo_03_traps.wav"],
+    [208.50,309.50, "audio_v2/vo_04_fix.wav"],
+    [310.50,384.00, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 59.50,  "act_tag": "ACT 1 · 5V SCOPE",    "title": "10 uF PAPER vs 2.0 uF REAL"},
+    {"t0": 59.50,  "t1": 131.50, "act_tag": "ACT 2 · 500x X-SEC",  "title": "5V / 1um = 5 MV/m DIPOLES"},
+    {"t0": 131.50, "t1": 207.50, "act_tag": "ACT 3 · 3 TRAPS",     "title": "V-MYTH + STACK + 45d CRACK"},
+    {"t0": 207.50, "t1": 287.50, "act_tag": "ACT 4 · 4-STEP ECO",  "title": "0402 -> 0805 X7R (11.5x)"},
+    {"t0": 287.50, "t1": 309.50, "act_tag": "ACT 4 · 500x PROOF",  "title": "1 um THIN vs 3 um SOFT-TERM"},
+    {"t0": 309.50, "t1": 378.50, "act_tag": "ACT 5 · CHEATSHEET",  "title": "7 MLCC SURVIVAL RULES"},
+    {"t0": 378.50, "t1": 384.00, "act_tag": "OUTRO · CASE-12",     "title": "SMTINSIDER TOOLKIT 3D v10"}
+  ],
+  "captions": [
+    [0.5,   11.0, "Schematic says 10 uF on 5V — SPICE predicts whisper-quiet 22 mV ripple."],
+    [11.3,  22.0, "Touch a spring-ground scope probe to the 0402 cap -> 149 mVpp explodes!"],
+    [22.3,  38.5, "Under 5V DC bias, a Class-II 0402 X5R cap silently loses -80% capacitance!"],
+    [38.8,  57.2, "Only 2.0 uF remains — 1 MHz Xc rockets 5x from 15.92 to 79.58 mOhm!"],
+    [60.5,  79.0, "500x metallography: 0402 packs hundreds of Ni plates separated by 1 um BaTiO3."],
+    [79.3,  98.5, "5V / 1 um unleashes a violent 5.0 MV/m electric field inside the ceramic!"],
+    [98.8, 129.5, "80% of ferroelectric dipoles lock rigid -> |Z| jumps 6.8x to 74.55 mOhm!"],
+    [132.5, 156.0, "Trap 1: Raising 6.3V -> 16V in the SAME 0402 case STILL loses -72% (2.8 uF)!"],
+    [156.3, 180.5, "Trap 2: DC bias + 85C X5R heat + tol + aging -> barely 1.4 uF (14%) left!"],
+    [180.8, 205.5, "Trap 3: Board flex snaps a 45-deg crack across Ni plates -> dead 5V short!"],
+    [208.5, 227.5, "Toolkit 3D Rev A (0402 10uF 6.3V X5R): 2.0 uF, |Z| = 74.55 mOhm, 149 mVpp FAIL."],
+    [227.8, 244.0, "ECO #1 Trap (0402 10uF 16V X5R): 2.8 uF, |Z| = 51.81 mOhm -> STILL FAIL!"],
+    [244.3, 265.0, "ECO #2 (0805 10uF 16V X7R · 6x vol): 7.8 uF, |Z| drops 79% to 16.01 mOhm!"],
+    [265.3, 287.5, "Rev B PASS (0805 22uF 16V X7R + 2x via): 16.5 uF, |Z| = 6.50 mOhm (11.5x!), 13 mV!"],
+    [287.8, 307.0, "500x Split-Caliper: 1 um 0402 chokes under 5V; thick 3 um 0805 stays linear!"],
+    [310.5, 345.0, "Rules 1-4: Read DC bias curves, upsize case first, pick X7R, derate >= 50%."],
+    [345.3, 380.6, "Rules 5-7: C0G for PLL/audio, soft-term parallel to V-score, check Case 12!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes_v2/mlcc_v2_s2_xsec_0402_thin.png",
+    "plate_right": "scenes_v2/mlcc_v2_s4_xsec_0805_thick.png",
+    "kicker": "REEL #12 · 500x MLCC DC BIAS",
+    "hero_metric": "11.5x DROP!",
+    "headline_1": "10 uF -> 2.0 uF (-80%)!",
+    "headline_2": "0402 X5R (74.6 mOhm) vs 0805 X7R (6.5 mOhm)",
+    "badge_left": "REV A: 0402 1um X5R",
+    "badge_right": "REV B: 0805 3um X7R",
+    "accent_col": [38, 226, 150]
+  },
+  "meta": {
+    "title": "MLCC DC Bias Derating (-80%): Why Your 10 uF 0402 Cap Is Really 2.0 uF (500x Metallography, Flex-Crack Autopsy & Split-Caliper)",
+    "yt_title": "Why Your 10 uF 0402 MLCC Is Really 2.0 uF (-80% DC Bias Derating at 500x Microscopy!)",
+    "shorts_title": "500x Microscope: Why Your 10 uF 0402 Ceramic Cap Loses -80% Under 5V Bias & How 0805 X7R Cuts |Z| 11.5x! #pcbdesign",
+    "hook": "Your schematic says 10 uF on the 5V rail predicting 22 mV ripple — yet the real oscilloscope explodes to 149 mVpp (6.8x worse)! Under 5V bias, a tiny 0402 X5R capacitor loses -80% of its capacitance down to 2.0 uF. Upsizing physical case volume to 0805 X7R + twin ground vias cuts 1 MHz |Z| 11.5x (74.55 -> 6.50 mOhm)!",
+    "description": "100% photorealistic Real-Lab power delivery physics (Cinema-Interactive v6.0): coaxial spring-ground oscilloscope bench macro & pixel-locked E-field stress glow (border MAD 0.00), 500x IPC-TM-650 brightfield optical metallography of ultra-thin 1 um 0402 X5R dielectric vs pixel-locked 3 um thick 0805 X7R soft-termination companion (border MAD 0.00), live BaTiO3 ferroelectric crystal dipole saturation simulator, 300x forensic 45-deg shear flex-crack autopsy, verified 4-stage calcXlXc ECO (74.55 -> 51.81 -> 16.01 -> 6.50 mOhm @ 1 MHz, ripple 149 -> 13 mVpp), and 500x split-caliper synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-12 (?case=12).",
+    "toolkit_module": "Inductive & Capacitive Reactance / LC Resonance (xl-xc)",
+    "reel_number": 12,
+    "preset_code": "CASE-12 — MLCC Class-II X5R/X7R DC Bias Capacitance Derating (-80%)",
+    "hashtags": ["#PCBDesign", "#PowerElectronics", "#MLCC", "#PDN", "#HardwareEngineering", "#DCBias", "#SMTInsider"]
+  }
+}

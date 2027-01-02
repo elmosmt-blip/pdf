@@ -1,0 +1,68 @@
+1
+00:00:00,500 --> 00:00:11,000
+Schematic says 10 uF on 5V — SPICE predicts whisper-quiet 22 mV ripple.
+
+2
+00:00:11,300 --> 00:00:22,000
+Touch a spring-ground scope probe to the 0402 cap -> 149 mVpp explodes!
+
+3
+00:00:22,300 --> 00:00:38,500
+Under 5V DC bias, a Class-II 0402 X5R cap silently loses -80% capacitance!
+
+4
+00:00:38,800 --> 00:00:57,200
+Only 2.0 uF remains — 1 MHz Xc rockets 5x from 15.92 to 79.58 mOhm!
+
+5
+00:01:00,500 --> 00:01:19,000
+500x metallography: 0402 packs hundreds of Ni plates separated by 1 um BaTiO3.
+
+6
+00:01:19,300 --> 00:01:38,500
+5V / 1 um unleashes a violent 5.0 MV/m electric field inside the ceramic!
+
+7
+00:01:38,800 --> 00:02:09,500
+80% of ferroelectric dipoles lock rigid -> |Z| jumps 6.8x to 74.55 mOhm!
+
+8
+00:02:12,500 --> 00:02:36,000
+Trap 1: Raising 6.3V -> 16V in the SAME 0402 case STILL loses -72% (2.8 uF)!
+
+9
+00:02:36,300 --> 00:03:00,500
+Trap 2: DC bias + 85C X5R heat + tol + aging -> barely 1.4 uF (14%) left!
+
+10
+00:03:00,800 --> 00:03:25,500
+Trap 3: Board flex snaps a 45-deg crack across Ni plates -> dead 5V short!
+
+11
+00:03:28,500 --> 00:03:47,500
+Toolkit 3D Rev A (0402 10uF 6.3V X5R): 2.0 uF, |Z| = 74.55 mOhm, 149 mVpp FAIL.
+
+12
+00:03:47,800 --> 00:04:04,000
+ECO #1 Trap (0402 10uF 16V X5R): 2.8 uF, |Z| = 51.81 mOhm -> STILL FAIL!
+
+13
+00:04:04,300 --> 00:04:25,000
+ECO #2 (0805 10uF 16V X7R · 6x vol): 7.8 uF, |Z| drops 79% to 16.01 mOhm!
+
+14
+00:04:25,300 --> 00:04:47,500
+Rev B PASS (0805 22uF 16V X7R + 2x via): 16.5 uF, |Z| = 6.50 mOhm (11.5x!), 13 mV!
+
+15
+00:04:47,800 --> 00:05:07,000
+500x Split-Caliper: 1 um 0402 chokes under 5V; thick 3 um 0805 stays linear!
+
+16
+00:05:10,500 --> 00:05:45,000
+Rules 1-4: Read DC bias curves, upsize case first, pick X7R, derate >= 50%.
+
+17
+00:05:45,300 --> 00:06:20,600
+Rules 5-7: C0G for PLL/audio, soft-term parallel to V-score, check Case 12!
+
