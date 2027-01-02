@@ -1,0 +1,80 @@
+1
+00:00:00,500 --> 00:00:12,400
+Your 16-layer 93 mil backplane passes every CAD DRC & open/short test...
+
+2
+00:00:12,600 --> 00:00:19,000
+Yet land 40 GHz GSG probes & your 28 Gbps SerDes eye collapses!
+
+3
+00:00:19,200 --> 00:00:36,800
+VNA Scan: -15 dB S21 suckout notch erupts right at 22.19 GHz!
+
+4
+00:00:37,100 --> 00:00:53,200
+62 mils of unused copper via barrel act like a lambda/4 stub antenna!
+
+5
+00:00:55,100 --> 00:01:13,000
+200x IPC-TM-650 polish: signal exits L4 (31m), leaving 62m dead stub!
+
+6
+00:01:13,300 --> 00:01:36,500
+Open stub reflects 180 deg out of phase at f_stub = v / (4 x L_stub)!
+
+7
+00:01:36,800 --> 00:01:54,900
+At Er=4.6, 62m resonates at 22.19 GHz — crushing 14 GHz Nyquist!
+
+8
+00:01:56,600 --> 00:02:23,500
+Trap 1: +/-2 mil Z-tol + 130 deg cone leave 6-10 mil residual stub!
+
+9
+00:02:23,800 --> 00:02:44,500
+Trap 2: 8 mil via needs 18 mil bit -> AP < 38 mil clips GND planes!
+
+10
+00:02:44,800 --> 00:03:00,300
+Trap 3: +4 mil Z-depth over-drill severs active L4 trace -> OPEN!
+
+11
+00:03:02,100 --> 00:03:35,500
+Rev A (62m stub, AP 32m, 2 vias): 22.19 GHz notch & 0.273 nH FAIL.
+
+12
+00:03:35,800 --> 00:03:55,800
+ECO #1 (20m backdrill): f_stub -> 68.8 GHz, but AP 32 < 38 mil FAIL!
+
+13
+00:03:56,100 --> 00:04:11,300
+ECO #2 (8m backdrill + AP 38m): 172 GHz & DFM OK, stitch > lam/10!
+
+14
+00:04:11,600 --> 00:04:33,800
+Rev B (+4 GND vias @ 19.6m <= lam/20): L_ret -45% (7.18R) PASS!
+
+15
+00:04:34,100 --> 00:04:49,800
+200x Caliper: 62 mil dead barrel vs surgical 8 mil CNC backdrill!
+
+16
+00:04:52,100 --> 00:04:58,400
+Save these 7 backdrilling & high-speed via rules before fab release.
+
+17
+00:04:58,700 --> 00:05:16,800
+Rule 1-2: Stub <= 10 mil (f > 2.5x Nyq) & route HS on lower layers.
+
+18
+00:05:17,100 --> 00:05:36,500
+Rule 3-4: AP >= bit + 20 mil (>=38m) & specify Must-Not-Cut layer.
+
+19
+00:05:36,800 --> 00:05:52,500
+Rule 5-6: Add 2-4 GND vias <= lam/20 & epoxy plug near BGA pads.
+
+20
+00:05:52,800 --> 00:06:03,200
+Rule 7: Verify f_stub, DFM & L_ret live in Toolkit 3D v10 -> CASE-03!
+

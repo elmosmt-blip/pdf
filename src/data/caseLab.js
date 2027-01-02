@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -1063,17 +1063,57 @@ const CASE_ENRICHMENT = {
     title: '62 mil Un-Backdrilled PTH Via Stub λ/4 Resonance Notch',
     role: 'Layout / SI-PI',
     standard: 'High-Speed SI · IPC-6012F Backdrill',
-    videoStatus: 'companion',
-    localVideoFile: '03_SMTInsider_Via_Stubs_Backdrilling_9x16.mp4',
+    videoStatus: 'interactive',
+    localVideoFile: '03_v2_SMTInsider_Via_Stubs_Backdrilling_v2_9x16.mp4',
     ticket: {
-      symptom: '28 Gbps SerDes channel fails compliance with a sharp -15 dB S21 resonance notch inside the signal band.',
-      rootCause: '62 mil unused PTH barrel acts as an open-circuited quarter-wave resonant stub reflecting energy at ~22 GHz.',
+      symptom: '0 CAD DRC errors on 93 mil 16-layer backplane, yet 28 Gbps SerDes eye collapses with a sharp -15 dB S21 suckout notch at 22.19 GHz.',
+      rootCause: '62 mil unused copper via barrel below L4 acts as a λ/4 stub resonator; naive backdrilling with 32 mil anti-pads fails 18 mil bit clearance (<38 mil) and distant return vias leave 0.273 nH inductance.',
       criticalFields: [
-        { key: 'stubLengthMils', label: 'Unused Stub Length (mil)', hint: 'Distance from signal exit layer to opposite board surface' },
-        { key: 'backdrillEnabled', label: 'Enable Backdrill', hint: 'Controlled-depth drill removes unused copper barrel' },
-        { key: 'backdrillResidualMils', label: 'Residual Stub (mil)', hint: 'Fab capability typically 6–10 mil residual' },
+        { key: 'stubLengthMils', label: 'Unused Stub Length (mil)', hint: 'Distance from active L4 exit layer to L16 opposite board surface' },
+        { key: 'backdrillEnabled', label: 'Enable Backdrill', hint: 'Controlled-depth CNC drill mills away unused copper barrel' },
+        { key: 'backdrillResidualMils', label: 'Residual Stub (mil)', hint: 'Must-not-cut margin: 6–10 mil residual prevents L4 over-drill' },
+        { key: 'antiPadMils', label: 'Anti-Pad Dia (mil)', hint: 'Must clear oversized backdrill bit + 20 mil (>= 38 mil for 8 mil via)' },
+        { key: 'stitchRadiusMils', label: 'GND Return Via Radius (mil)', hint: 'Keep <= λ/20 (19.65 mil @ 14 GHz) with 4 symmetrical return vias' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: '62 mil Full Stub (FAIL)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 22.19 GHz (-15 dB) S21 Notch & 40 GHz VNA Scan',
+        rationale: 'Un-backdrilled 62 mil stub (8 mil hole, 32 mil anti-pad, 2 vias @ 42 mil) resonates right at 22.19 GHz, fails DFM clearance, and hits 0.273 nH return inductance (ΔZ = 11.99 Ω).',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Rough 20 mil Backdrill',
+        tSec: 216,
+        chapterTitle: 'Act 4 · ECO #1: 20 mil Backdrill (f_stub -> 68.8 GHz, AP FAIL!)',
+        rationale: 'Rough 20 mil backdrill moves stub resonance out to 68.79 GHz, but 32 mil anti-pads still fail the 38 mil minimum needed to clear an 18 mil backdrill bit.',
+        patch: { backdrillEnabled: true, backdrillResidualMils: 20 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '8 mil Backdrill + 38 mil AP',
+        tSec: 236,
+        chapterTitle: 'Act 4 · ECO #2: 8 mil Residual & 38 mil Anti-Pad (DFM PASS)',
+        rationale: 'Controlled-depth 8 mil residual pushes f_stub to 171.97 GHz (7.75× higher) and widening anti-pads to 38 mil clears the 18 mil bit cleanly (IPC-6012F DFM PASS), while 2 distant vias still exceed λ/10.',
+        patch: { backdrillEnabled: true, backdrillResidualMils: 8, antiPadMils: 38 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '4 GND Vias <= λ/20 (PASS)',
+        tSec: 252,
+        chapterTitle: 'Act 4 · Rev B: 4 Tight GND Vias @ 19.6 mil & 200× Split-Caliper',
+        rationale: 'Adding 4 symmetrical GND return vias at 19.6 mil (<= λ/20 = 19.65 mil) cuts L_ret by -45% to 0.163 nH (ΔZ = 7.18 Ω) -> full green SI + DFM PASS!',
+        useAfter: true,
+      },
+    ],
   },
   2: {
     title: 'High-Speed Clock Crossing a 25 mm Ground Plane Split (EMI)',
