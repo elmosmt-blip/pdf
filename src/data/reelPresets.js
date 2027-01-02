@@ -686,7 +686,7 @@ export const REEL_PRESETS = [
     moduleId: 'conductor-impedance',
     domain: 'EMC & EMI',
     tier: 'v6.0 Real-Lab v2',
-    duration: '7:04',
+    duration: '3:38',
     featured: true,
     videoUrl: driveFile('1V2Jp9DTmMNqwtg3tfdJ59glhj8eo3on6'),
     summary:

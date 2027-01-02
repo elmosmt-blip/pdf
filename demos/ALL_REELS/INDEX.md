@@ -20,7 +20,7 @@
 | **#07** | `07_SMTInsider_Buck_HotLoop_v2_9x16.mp4` | 78.7 MiB | v6.0 Real-Lab v2 (3:31) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/16lqgcc33R3PYGDdk_zlm8QREhZ3svNVA/view) |
 | **#08** | `08_SMTInsider_HV_Creepage_v2_9x16.mp4` | 74.7 MiB | v6.0 Real-Lab v2 (6:33) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1PmsA3uBFhzNYLN8-pkpWrPcgPh0ljxvk/view) |
 | **#09** | `09_SMTInsider_BGA_VIPPO_9x16.mp4` | 55.3 MiB | v1 Legacy (1:52) | [Open on Drive](https://drive.google.com/file/d/1a-IUELZyVPgKDnS2XxMS4iRiMSp5aSdz/view) |
-| **#10** | `10_SMTInsider_ESD_TVS_Stub_v2_9x16.mp4` | 52.1 MiB | v6.0 Real-Lab v2 (7:04) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1V2Jp9DTmMNqwtg3tfdJ59glhj8eo3on6/view) |
+| **#10** | `10_SMTInsider_ESD_TVS_Stub_v2_9x16.mp4` | 44.2 MiB | v6.0 Real-Lab Interactive (3:38) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1V2Jp9DTmMNqwtg3tfdJ59glhj8eo3on6/view) |
 | **#11** | `11_SMTInsider_Tombstoning_Thermal_Relief_v2_9x16.mp4` | 66.5 MiB | v6.0 Real-Lab v2 (5:56) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1e4KFqRt7KLID3sRCZfMd5nZthMjns8UC/view) |
 | **#12** | `12_SMTInsider_MLCC_DC_Bias_Derating_v2_9x16.mp4` | 52.6 MiB | v6.0 Real-Lab v2 (6:24) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1LndTI_eatYAVTngv6XlPYNIFDv1h7__q/view) |
 | **#13** | `13_v2_SMTInsider_Crosstalk_3W_vs_3H_v2_9x16.mp4` | 51.4 MiB | v6.0 Real-Lab v2 (6:28) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1Str0cSWoNcdt54MivkBndixg7AZetzS8/view) |

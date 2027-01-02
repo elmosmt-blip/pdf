@@ -1,60 +1,152 @@
 1
-00:00:00,500 --> 00:00:14,000
-5V ESD TVS on schematic — yet 8 kV contact strike kills your PHY instantly!
+00:00:00,400 --> 00:00:04,800
+0 DRC errors & a 5V ESD TVS right on your schematic...
 
 2
-00:00:14,300 --> 00:00:34,000
-30 A in 0.8 ns = 37.5 A/ns slamming across a 10 mm T-stub (7.47 nH)!
+00:00:04,900 --> 00:00:09,600
+Yet an 8 kV contact strike KILLS your USB PHY first zap!
 
 3
-00:00:34,300 --> 00:00:59,500
-L*dI/dt adds +280.3 V -> 292.3 V blasts straight through 25 V silicon!
+00:00:09,700 --> 00:00:14,800
+Watch the arc scan: 30 A in 0.8 ns = 37.5 A/ns!
 
 4
-00:01:03,000 --> 00:01:36,000
-100x macro: 6m trace @ H=18m has 0.582 nH/mm -> 10mm stub = 5.82 nH!
+00:00:14,900 --> 00:00:20,100
+292.3 V blasts past your diode into 25 V silicon!
 
 5
-00:01:36,300 --> 00:02:21,000
-Add 1.2 nH via + 0.45 nH SOT-23 = 7.47 nH -> +280.3 V before TVS clamps!
+00:00:22,200 --> 00:00:27,200
+30 A rising in 0.8 ns = 37.5 amps per nanosecond!
 
 6
-00:02:24,000 --> 00:02:49,000
-5000x SEM crater! Trap 1: Connector FIRST -> TVS SECOND -> PHY LAST!
+00:00:27,300 --> 00:00:32,500
+Any copper branch to your TVS sits DIRECTLY in series!
 
 7
-00:02:49,300 --> 00:03:15,000
-Trap 2: Single skinny GND via adds 1.2 nH (+45 V) even with 0 mm stub!
+00:00:32,600 --> 00:00:37,800
+6m trace on H=18m has 0.582 nH/mm -> 10mm stub = 5.82 nH!
 
 8
-00:03:15,300 --> 00:03:38,300
-Trap 3: 15 pF power TVS destroys 5 Gbps USB eyes -> use <= 0.3 pF DFN!
+00:00:37,900 --> 00:00:43,000
++ 1.2 nH via + 0.45 nH SOT-23 = 7.47 nH TOTAL!
 
 9
-00:03:41,000 --> 00:04:08,000
-Rev A (W=6m, H=18m, 10mm stub): Z0=102.6R, L=7.47 nH -> 292.3 V FAIL!
+00:00:43,100 --> 00:00:48,400
+Drag stub from 10 mm -> 3 mm -> 0 mm on the scope!
 
 10
-00:04:08,300 --> 00:04:30,000
-ECO #1 Trap (W=9m on H=18m): Z0=89.9R, L=6.83 nH -> 268.2 V STILL FAIL!
+00:00:48,500 --> 00:00:53,800
+Watch L*dI/dt collapse from +280.3 V down to +10.1 V!
 
 11
-00:04:30,300 --> 00:04:57,000
-ECO #2 (H=5m, 3mm stub + 2 vias): Z0=48.5R OK, yet 70.9 V STILL > 25 V!
+00:00:53,900 --> 00:00:59,000
+Peak crashes from 292.3 V straight under 25 V max!
 
 12
-00:04:57,300 --> 00:05:22,000
-Rev B PASS (0mm flow-thru DFN + H=5m + 4 vias): 0.27 nH -> 22.1 V PASS!
+00:00:59,100 --> 00:01:03,400
+Zero-stub inline flow-through = 22.1 V clean clamp!
 
 13
-00:05:22,300 --> 00:05:42,500
-100x Split-Caliper: 10mm T-stub = 292 V cannon; flow-thru clamps flat!
+00:01:05,200 --> 00:01:10,400
+400x IPC-TM-650 slice: L2 GND buried 18 mils deep...
 
 14
-00:05:46,000 --> 00:06:22,000
-Rules 1-4: Zero stubs, TVS at connector, H=5m L2 GND, 2-4 stitched vias.
+00:01:10,500 --> 00:01:15,800
+Wide H-field loops lock Z0=102.6 Ohm & 0.582 nH/mm!
 
 15
-00:06:22,300 --> 00:06:58,800
-Rules 5-7: 22-33R damping, <= 0.5 pF cap, verify live in Toolkit Case 10!
+00:01:15,900 --> 00:01:21,200
+Drag L2 GND up to 5 mil -> real copper image cancel!
+
+16
+00:01:21,300 --> 00:01:26,800
+Trace inductance drops 50% (0.582 -> 0.290 nH/mm)!
+
+17
+00:01:26,900 --> 00:01:32,700
+Impedance snaps straight to 48.50 Ohm (-3.0% PASS)!
+
+18
+00:01:34,700 --> 00:01:39,800
+TRAP #1 (50x H-Probe): TVS behind IC -> 30 A crosses board!
+
+19
+00:01:39,900 --> 00:01:45,000
+37.5 A/ns H-field radiates into clocks & MCU resets!
+
+20
+00:01:45,100 --> 00:01:49,200
+Order strictly: Connector -> TVS -> Series R -> PHY!
+
+21
+00:01:49,300 --> 00:01:54,500
+TRAP #2 (200x Slice): 1 lonely 62m GND via = 1.20 nH!
+
+22
+00:01:54,600 --> 00:01:59,600
+Even with 0 mm stub, 1 via adds +45 V spike!
+
+23
+00:01:59,700 --> 00:02:04,200
+Punch 2-4 stitched vias at TVS GND pad (0.12 nH)!
+
+24
+00:02:04,300 --> 00:02:09,500
+TRAP #3 (5000x SEM): 15 pF power TVS slams 5 Gbps eye shut!
+
+25
+00:02:09,600 --> 00:02:14,400
+Pick <= 0.3 pF DFN array for crisp open eyes + 8 kV PASS!
+
+26
+00:02:16,200 --> 00:02:21,500
+ECO #1 (TRAP): W=9m on tall H=18m -> still 6.83 nH!
+
+27
+00:02:21,600 --> 00:02:26,800
+Peak is still 268.2 V -> PHY STILL DIES!
+
+28
+00:02:26,900 --> 00:02:32,200
+ECO #2: Pull L2 GND to H=5m -> 48.50 Ohm & 50% less L/mm!
+
+29
+00:02:32,300 --> 00:02:37,600
+Yet even a 3 mm stub STILL hits 70.9 V (2.8x > 25 V)!
+
+30
+00:02:37,700 --> 00:02:43,000
+Click REV B: 0 mm flow-thru DFN + 4 stitched gold vias!
+
+31
+00:02:43,100 --> 00:02:48,500
+Total L crashes 27.7x (7.47 -> 0.27 nH)!
+
+32
+00:02:48,600 --> 00:02:54,000
+Peak drops 13.2x -> 22.1 V PASS (< 25 V silicon max)!
+
+33
+00:02:54,100 --> 00:02:59,400
+Slide the 100x Split-Caliper across the exact same board!
+
+34
+00:02:59,500 --> 00:03:05,000
+Left: 10 mm T-stub = 292.3 V cannon into your PHY!
+
+35
+00:03:05,100 --> 00:03:11,400
+Right: 0 mm flow-thru DFN + 4 gold vias = 22.1 V flat!
+
+36
+00:03:14,200 --> 00:03:19,500
+Screenshot this EMC table: 0 mm stub · TVS at port edge!
+
+37
+00:03:19,600 --> 00:03:24,800
+5 mil L2 GND · 2-4 stitched vias · <= 0.5 pF DFN cap!
+
+38
+00:03:24,900 --> 00:03:30,500
+Verify your board live in Toolkit 3D Case-10 (?case=10)!
 
