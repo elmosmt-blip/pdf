@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -883,17 +883,48 @@ const CASE_ENRICHMENT = {
   11: {
     title: '0402 / 0201 Chip Tombstoning & IPC-7351B Land Pattern Balance',
     role: 'SMT / NPI Process',
-    standard: 'IPC-7351B · Reflow Wetting',
-    videoStatus: 'companion',
-    localVideoFile: '11_SMTInsider_Tombstoning_Thermal_Relief_9x16.mp4',
+    standard: 'IPC-7351B · SAC305 Reflow',
+    videoStatus: 'reallab',
+    localVideoFile: '11_SMTInsider_Tombstoning_Thermal_Relief_v2_9x16.mp4',
+    videoDurationSec: 356,
     ticket: {
-      symptom: '2–5% of 0402 passives stand upright (tombstone) during convection reflow, forcing costly manual rework.',
-      rootCause: 'Oversized Level M heel fillets + asymmetric thermal mass (direct GND flood on one pad) cause uneven solder melt timing.',
+      symptom: '3.8% of 0402 passives snap 90° upright (tombstone) during SAC305 convection reflow despite 0 Gerber DRC errors.',
+      rootCause: 'Direct solid GND copper flood holds Pad 2 18 °C colder (208 °C vs 226 °C) at 217 °C liquidus while oversized IPC-7351B Level M pads (0.65×0.76 mm, 0.494 mm²) add +74% excess solder wetting torque.',
       criticalFields: [
-        { key: 'densityLevel', label: 'IPC-7351 Density Level', hint: 'Level N (Nominal) or L reduces heel torque vs Level M' },
-        { key: 'fabTolMm', label: 'PCB Fab Tolerance (mm)', hint: 'Tighter fab/placement tolerances keep fillets symmetrical' },
+        { key: 'densityLevel', label: 'IPC-7351B Density Level', hint: 'Level N (Nominal) or L trims Z_max & heel torque vs oversized Level M' },
+        { key: 'fabTolMm', label: 'PCB Fab Tolerance (mm)', hint: 'Tighter 0.08 mm LDI etching shrinks RSS pad allowance' },
+        { key: 'placeTolMm', label: 'SMT Placement Tol (mm)', hint: '0.05 mm modern mounter cuts 0402 pad area -42.5% (0.494 -> 0.284 mm²)' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'Level M + Solid GND Flood (3.8% FAIL)',
+        tSec: 0,
+        chapterTitle: 'Act 1–3 · AOI/217 °C FLIR + 300× IPC-TM-650 Lift + 3 Traps',
+        rationale: 'IPC-7351B Level M (CAPC1008X55M) with loose 0.15/0.10 mm tolerances produces Z_max 1.76 mm and 0.494 mm² pads (+74% paste), while a solid GND flood creates an 18 °C / 1.8 s melt lag across 217 °C liquidus.',
+        useBefore: true,
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Level N Nominal + 4-Spoke Relief (-27% Area)',
+        tSec: 224,
+        chapterTitle: 'Act 4 · ECO #1: IPC-7351B Level N + 5 mil 4-Spoke Relief',
+        rationale: 'Switching to IPC-7351B Level N (CAPC1008X55N) trims Z_max 1.76 -> 1.56 mm and pad area 0.494 -> 0.363 mm² (-26.5%), while adding symmetrical 4-spoke thermal relief collapses delta-T from 18 °C to 2.5 °C.',
+        overrides: { densityLevel: 'N' },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'Level N + 0.08/0.05 Tol + Soak (<50 PPM PASS)',
+        tSec: 244,
+        chapterTitle: 'Act 4 · Rev B + 200× AOI Split-Caliper Proof (-42.5% Area)',
+        rationale: 'Tightening RSS tolerances to 0.08 mm fab / 0.05 mm placement locks Z_max 1.48 mm (-16%), G_min 0.50 mm (+9%), and compact 0.49×0.58 mm pads (0.284 mm², -42.5% area) with 4-spoke relief + 60 s soak -> dT < 1.0 °C, <50 PPM.',
+        useAfter: true,
+      },
+    ],
   },
   10: {
     title: 'IEC 61000-4-2 ESD TVS Diode 10 mm T-Stub Inductance Overshoot',

@@ -1,0 +1,84 @@
+1
+00:00:00,500 --> 00:00:11,500
+Your 0402 footprint passes DRC — yet 3.8% tombstone after reflow!
+
+2
+00:00:11,700 --> 00:00:23,500
+One chip stands 90 deg vertical while its flooded pad lies untouched.
+
+3
+00:00:23,800 --> 00:00:38,500
+217 C FLIR scan: Pad 1 hits 226 C while flooded Pad 2 lags at 208 C!
+
+4
+00:00:38,700 --> 00:00:53,800
+Surface tension snaps the 0.6 mg chip upright in milliseconds!
+
+5
+00:00:55,600 --> 00:01:12,000
+300x IPC-TM-650 polish caught mid-tombstone at 42 degrees!
+
+6
+00:01:12,200 --> 00:01:29,000
+Molten SAC305 wetting torque beats 0.6 mg gravity by over 4.5x!
+
+7
+00:01:29,200 --> 00:01:46,500
+Right copper trunk drains heat -> gray paste spheres stay un-melted!
+
+8
+00:01:46,700 --> 00:02:00,500
+Oversized Level M pads (0.65x0.76 mm) nearly double solder volume!
+
+9
+00:02:02,400 --> 00:02:22,000
+Trap 1: Direct solid GND flood (0 spokes) creates an 18 C melt lag!
+
+10
+00:02:22,500 --> 00:02:42,500
+Trap 2: Level M + loose 0.15/0.10 tol inflates pad area +74%!
+
+11
+00:02:42,800 --> 00:02:56,800
+On 0201 chips, Level M doubles area & squeezes mask dam to 0.10 mm!
+
+12
+00:02:57,000 --> 00:03:10,800
+Trap 3: 20 vs 5 mil trace asymmetry + >2.5 C/s ramp (no soak)!
+
+13
+00:03:12,600 --> 00:03:43,800
+Rev A (Level M + flood): Z_max 1.76 mm, 0.494 mm2, 3.8% FAIL.
+
+14
+00:03:44,200 --> 00:04:03,800
+ECO #1 (Level N + 4-spoke): Z_max 1.56 mm, -27% area, dT 2.5 C.
+
+15
+00:04:04,200 --> 00:04:30,200
+Rev B (Level N + 0.08/0.05 tol): 0.284 mm2 (-42.5%!) -> <50 PPM!
+
+16
+00:04:30,600 --> 00:04:41,500
+200x Caliper: flooded Level M tombstone vs balanced Level N fillets!
+
+17
+00:04:44,600 --> 00:04:52,200
+Save these 7 SMT tombstoning prevention rules before releasing PCBs.
+
+18
+00:04:52,500 --> 00:05:08,000
+Rule 1-2: Use Level N/L (never M) & symmetrical 5 mil 4-spoke reliefs.
+
+19
+00:05:08,300 --> 00:05:26,000
+Rule 3-4: Tighten 0.08/0.05 RSS tol (-42% area) & route on centerline.
+
+20
+00:05:26,300 --> 00:05:40,500
+Rule 5-6: Avoid un-tented vias in pads & hold 60-90s soak (150-190 C).
+
+21
+00:05:40,800 --> 00:05:49,800
+Rule 7: Verify Z_max, G_min & CY live in Toolkit 3D v10 -> CASE-11!
+

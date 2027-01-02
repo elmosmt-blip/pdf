@@ -1,0 +1,86 @@
+{
+  "master_mp4": "SMTInsider_Tombstoning_Thermal_Relief_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_Tombstoning_Thermal_Relief_v2_Shorts_60s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [23.80,  38.50],
+    [55.60,  71.60],
+    [244.20, 258.50],
+    [270.60, 279.60],
+    [351.00, 356.50]
+  ],
+  "plates": [
+    "scenes/tb_v2_s1_tombstone_macro.png",
+    "scenes/tb_v2_s1_tombstone_flir.png",
+    "scenes/tb_v2_s2_reflow_wetting_xsec.png",
+    "scenes/tb_v2_s3_topdown_asym_bad.png",
+    "scenes/tb_v2_s4_topdown_bal_good.png",
+    "scenes/tb_v2_s5_hero_smt_line.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/tb_v2_s1_tombstone_macro.png", "scenes/tb_v2_s1_tombstone_flir.png", 10.0],
+    ["scenes/tb_v2_s3_topdown_asym_bad.png", "scenes/tb_v2_s4_topdown_bal_good.png", 10.0]
+  ],
+  "vo_schedule": [
+    [0.50,   55.00, "audio_v2/vo_01_hook.wav"],
+    [55.60, 121.80, "audio_v2/vo_02_physics.wav"],
+    [122.40,192.00, "audio_v2/vo_03_traps.wav"],
+    [192.60,284.00, "audio_v2/vo_04_fix.wav"],
+    [284.60,351.00, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 55.00,  "act_tag": "ACT 1 · 217C FLIR",   "title": "0 DRC — YET 3.8% TOMBSTONE"},
+    {"t0": 55.00,  "t1": 121.80, "act_tag": "ACT 2 · 300x X-SEC",  "title": "WETTING TORQUE vs GND SINK"},
+    {"t0": 121.80, "t1": 192.00, "act_tag": "ACT 3 · 3 SMT TRAPS", "title": "FLOOD + LEVEL M + NO SOAK"},
+    {"t0": 192.00, "t1": 270.50, "act_tag": "ACT 4 · 3-STEP ECO",  "title": "LEVEL M -> LEVEL N + 4-SPOKE"},
+    {"t0": 270.50, "t1": 284.00, "act_tag": "ACT 4 · 200x PROOF",  "title": "FLOOD vs BALANCED CALIPER"},
+    {"t0": 284.00, "t1": 351.00, "act_tag": "ACT 5 · CHEATSHEET",  "title": "7 TOMBSTONING RULES"},
+    {"t0": 351.00, "t1": 356.50, "act_tag": "OUTRO · CASE-11",     "title": "SMTINSIDER TOOLKIT 3D v10"}
+  ],
+  "captions": [
+    [0.5,   11.5, "Your 0402 footprint passes DRC — yet 3.8% tombstone after reflow!"],
+    [11.7,  23.5, "One chip stands 90 deg vertical while its flooded pad lies untouched."],
+    [23.8,  38.5, "217 C FLIR scan: Pad 1 hits 226 C while flooded Pad 2 lags at 208 C!"],
+    [38.7,  53.8, "Surface tension snaps the 0.6 mg chip upright in milliseconds!"],
+    [55.6,  72.0, "300x IPC-TM-650 polish caught mid-tombstone at 42 degrees!"],
+    [72.2,  89.0, "Molten SAC305 wetting torque beats 0.6 mg gravity by over 4.5x!"],
+    [89.2, 106.5, "Right copper trunk drains heat -> gray paste spheres stay un-melted!"],
+    [106.7,120.5, "Oversized Level M pads (0.65x0.76 mm) nearly double solder volume!"],
+    [122.4,142.0, "Trap 1: Direct solid GND flood (0 spokes) creates an 18 C melt lag!"],
+    [142.5,162.5, "Trap 2: Level M + loose 0.15/0.10 tol inflates pad area +74%!"],
+    [162.8,176.8, "On 0201 chips, Level M doubles area & squeezes mask dam to 0.10 mm!"],
+    [177.0,190.8, "Trap 3: 20 vs 5 mil trace asymmetry + >2.5 C/s ramp (no soak)!"],
+    [192.6,223.8, "Rev A (Level M + flood): Z_max 1.76 mm, 0.494 mm2, 3.8% FAIL."],
+    [224.2,243.8, "ECO #1 (Level N + 4-spoke): Z_max 1.56 mm, -27% area, dT 2.5 C."],
+    [244.2,270.2, "Rev B (Level N + 0.08/0.05 tol): 0.284 mm2 (-42.5%!) -> <50 PPM!"],
+    [270.6,281.5, "200x Caliper: flooded Level M tombstone vs balanced Level N fillets!"],
+    [284.6,292.2, "Save these 7 SMT tombstoning prevention rules before releasing PCBs."],
+    [292.5,308.0, "Rule 1-2: Use Level N/L (never M) & symmetrical 5 mil 4-spoke reliefs."],
+    [308.3,326.0, "Rule 3-4: Tighten 0.08/0.05 RSS tol (-42% area) & route on centerline."],
+    [326.3,340.5, "Rule 5-6: Avoid un-tented vias in pads & hold 60-90s soak (150-190 C)."],
+    [340.8,349.8, "Rule 7: Verify Z_max, G_min & CY live in Toolkit 3D v10 -> CASE-11!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/tb_v2_s3_topdown_asym_bad.png",
+    "plate_right": "scenes/tb_v2_s4_topdown_bal_good.png",
+    "kicker": "REEL #11 · 200x SMT AOI & IPC-7351B",
+    "hero_metric": "-42.5% PAD AREA!",
+    "headline_1": "0402 TOMBSTONING!",
+    "headline_2": "LEVEL M FLOOD vs 4-SPOKE",
+    "badge_left": "REV A: LEVEL M + FLOOD",
+    "badge_right": "REV B: LEVEL N + RELIEF",
+    "accent_col": [255, 76, 98]
+  },
+  "meta": {
+    "title": "0402 / 0201 Chip Tombstoning & IPC-7351B Land Pattern Balance (300x Metallography & 200x AOI Split-Caliper)",
+    "yt_title": "Why 0402 Chips Stand Straight Up in Reflow! (300x Metallography + IPC-7351B Thermal Relief Fix)",
+    "shorts_title": "200x Microscope: Flooded 0402 Tombstone (3.8% FAIL) vs Balanced IPC-7351B Level N (<50 PPM)! #smt #pcbdesign",
+    "hook": "Your 0402 footprint passes every Gerber DRC — yet 3.8% of chips snap vertical to 90 degrees in reflow! A solid copper ground flood holds Pad 2 18 C colder at 217 C liquidus while oversized Level M pads inflate solder area by +74%. Switching to IPC-7351B Level N + tight 0.08/0.05 tolerances + 4-spoke thermal reliefs cuts pad area 42.5% and drops defects under 50 PPM!",
+    "description": "100% photorealistic Real-Lab SMT tombstoning failure analysis (Cinema-Interactive v6.0): AOI macro & pixel-locked 217 C liquidus FLIR scan (border MAD 2.51), 300x IPC-TM-650 polished metallography caught mid-tombstone at 42 degrees showing un-melted paste spheres over a solid GND trunk, live SAC305 reflow liquidus profile scope, 3 classic SMT traps (direct GND flood, Level M oversized pads on 0402/0201, no soak), and verified 3-step IPC-7351B ECO (Z_max 1.76 -> 1.56 -> 1.48 mm; pad area 0.494 -> 0.284 mm^2, -42.5%) synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-11 (?case=11).",
+    "toolkit_module": "IPC-7351B Land Pattern & Courtyard (ext-ipc7351-land-pattern)",
+    "reel_number": 11,
+    "preset_code": "CASE-11 — 0402 / 0201 Chip Tombstoning & IPC-7351B Land Pattern Balance",
+    "hashtags": ["#SMT", "#PCBDesign", "#Tombstoning", "#IPC7351B", "#Reflow", "#DFM", "#PCBA", "#SMTInsider"]
+  }
+}

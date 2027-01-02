@@ -21,7 +21,7 @@
 | **#08** | `08_SMTInsider_HV_Creepage_9x16.mp4` | 58.3 MiB | v1 Legacy (1:48) — TOP #2 v2 UPGRADE | [Open on Drive](https://drive.google.com/file/d/1JdtrIBuxivHgwvwoSvsZ066N-ndfb-Rg/view) |
 | **#09** | `09_SMTInsider_BGA_VIPPO_9x16.mp4` | 55.3 MiB | v1 Legacy (1:52) | [Open on Drive](https://drive.google.com/file/d/1a-IUELZyVPgKDnS2XxMS4iRiMSp5aSdz/view) |
 | **#10** | `10_SMTInsider_ESD_TVS_Stub_9x16.mp4` | 45.1 MiB | v1 Legacy (2:00) | [Open on Drive](https://drive.google.com/file/d/1Om52TJb-p-VGz37hZawA5MsjxqHuOBgf/view) |
-| **#11** | `11_SMTInsider_Tombstoning_Thermal_Relief_9x16.mp4` | 38.4 MiB | v5.4 Studio (2:07) | [Open on Drive](https://drive.google.com/file/d/1lZP9qN9xqPTLv9iypVxp_ip3Pt8UV3JI/view) |
+| **#11** | `11_SMTInsider_Tombstoning_Thermal_Relief_v2_9x16.mp4` | 66.5 MiB | v6.0 Real-Lab v2 (5:56) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1e4KFqRt7KLID3sRCZfMd5nZthMjns8UC/view) |
 | **#12** | `12_SMTInsider_MLCC_DC_Bias_Derating_9x16.mp4` | 43.2 MiB | v5.4 Studio (2:10) | [Open on Drive](https://drive.google.com/file/d/1V1DEMQqaw6rmlNQoobrox2g1NsogIyBo/view) |
 | **#13** | `13_SMTInsider_Crosstalk_3W_vs_3H_9x16.mp4` | 78.0 MiB | v5.6 Studio (2:39) | [Open on Drive](https://drive.google.com/file/d/1b2FR6o7lSY9EmrN5lW0c4vxMqP5OC121/view) |
 | **#14** | `14_SMTInsider_Copper_Roughness_HVLP4_v2_9x16.mp4` | 83.9 MiB | v6.0 Real-Lab v2 (6:46) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/12bjmYjhbynt_y9BgK0I15boUJi6RJJSW/view) |
