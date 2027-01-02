@@ -94,17 +94,18 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
     }
   }
 
-  // Strictly enforce exact approved Real-Lab video set (#07, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24, #25, #26)
+  // Strictly enforce exact approved Real-Lab video set (#07, #14, #15, #16, #17, #18, #19, #20, #21, #22, #23, #24, #25, #26)
   const approvedNums = CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo)
     .map((c) => c.reelNumber)
     .sort((a, b) => a - b);
-  assert.deepEqual(approvedNums, [7, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+  assert.deepEqual(approvedNums, [7, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 });
 
 test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note generator work accurately', () => {
   assert.equal(findReelPreset('24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('CASE-24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('07')?.caseCode, 'CASE-07');
+  assert.equal(findCaseLabItem('14')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('15')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('16')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('17')?.videoStatus, 'reallab');
@@ -112,7 +113,7 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
   assert.equal(findCaseLabItem('22')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('25')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('26')?.videoStatus, 'reallab');
-  assert.equal(findCaseLabItem('14')?.videoStatus, 'queued');
+  assert.equal(findCaseLabItem('13')?.videoStatus, 'queued');
   assert.equal(findCaseLabItem(''), null);
 
   const c24 = findCaseLabItem('24');
@@ -278,7 +279,13 @@ test('Case Lab UI components follow React Rules of Hooks across empty -> active 
     const htmlVid14 = renderToStaticMarkup(
       React.createElement(CaseVideoLabPane, { caseItem: c14, activeStepIndex: 0 })
     );
-    assert.ok(!htmlVid14.includes('<video'));
+    assert.ok(htmlVid14.includes('/media/cases/14_SMTInsider_Copper_Roughness_HVLP4_v2_9x16.mp4'));
+
+    const c13 = findCaseLabItem('13');
+    const htmlVid13 = renderToStaticMarkup(
+      React.createElement(CaseVideoLabPane, { caseItem: c13, activeStepIndex: 0 })
+    );
+    assert.ok(!htmlVid13.includes('<video'));
 
     // Render CaseLabModal
     const htmlModal = renderToStaticMarkup(

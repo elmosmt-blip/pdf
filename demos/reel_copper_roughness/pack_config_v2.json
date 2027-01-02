@@ -1,0 +1,91 @@
+{
+  "master_mp4": "SMTInsider_Copper_Roughness_HVLP4_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_Copper_Roughness_HVLP4_v2_Shorts_60s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [17.00,  33.00],
+    [105.00, 121.00],
+    [293.00, 306.50],
+    [313.10, 322.20],
+    [400.00, 405.50]
+  ],
+  "plates": [
+    "scenes/cu_v2_s1_vna_probe_macro.png",
+    "scenes/cu_v2_s1_vna_rf_attenuation.png",
+    "scenes/cu_v2_s2_sem_std_snowballs.png",
+    "scenes/cu_v2_s4_sem_hvlp4_smooth.png",
+    "scenes/cu_v2_s3_sem_3d_nodules.png",
+    "scenes/cu_v2_s5_hero_28g_backplane.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/cu_v2_s2_sem_std_snowballs.png", "scenes/cu_v2_s4_sem_hvlp4_smooth.png", 10.0]
+  ],
+  "vo_schedule": [
+    [0.50,   46.80, "audio_v2/vo_01_hook.wav"],
+    [47.30, 143.60, "audio_v2/vo_02_physics.wav"],
+    [144.20, 219.00, "audio_v2/vo_03_traps.wav"],
+    [219.60, 328.50, "audio_v2/vo_04_fix.wav"],
+    [329.10, 400.00, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 46.80,  "act_tag": "ACT 1 · 28 GHz VNA",   "title": "CLEAN CAD — DEAD AT 28 GHz"},
+    {"t0": 46.80,  "t1": 105.00, "act_tag": "ACT 2 · 5000x X-SEC",  "title": "0.412 um SKIN vs 2.2 um TEETH"},
+    {"t0": 105.00, "t1": 143.60, "act_tag": "ACT 2 · 10000x SEM",   "title": "HURAY COPPER SNOWBALLS"},
+    {"t0": 143.60, "t1": 219.00, "act_tag": "ACT 3 · 3 SI TRAPS",   "title": "HB 2x CAP + Df+STD + 2 oz"},
+    {"t0": 219.00, "t1": 313.00, "act_tag": "ACT 4 · 3-STEP ECO",   "title": "STD -> RTF -> HVLP4 + Df 0.004"},
+    {"t0": 313.00, "t1": 328.50, "act_tag": "ACT 4 · 5000x PROOF",  "title": "STD vs HVLP4 SPLIT CALIPER"},
+    {"t0": 328.50, "t1": 400.00, "act_tag": "ACT 5 · CHEATSHEET",   "title": "7 COPPER ROUGHNESS RULES"},
+    {"t0": 400.00, "t1": 405.50, "act_tag": "OUTRO · CASE-14",      "title": "SMTINSIDER TOOLKIT 3D v10"}
+  ],
+  "captions": [
+    [0.5,   12.0, "Your 28 GHz channel passes smooth CAD — then loses 15 extra dB on VNA!"],
+    [12.2,  17.0, "Inspect this 8-inch microstrip coupon under a 40 GHz GSG probe launch."],
+    [17.2,  26.8, "Flip on a 28 GHz attenuation scan: signal burns out halfway down!"],
+    [27.0,  37.2, "8-inch S21 crashes to -35.02 dB — nearly triple a 12 dB link budget!"],
+    [37.4,  46.0, "Let's slice this foil at 5,000x magnification and run the Huray math."],
+    [47.3,  59.8, "At 5,000x polish: 28 GHz current ignores 98.8% of a 1 oz trace body."],
+    [60.0,  74.5, "Skin depth shrinks as 1/sqrt(f) -> just 0.412 um at 28 GHz & 42C!"],
+    [74.7,  89.5, "Current hugs the bottom copper interface closest to the return plane."],
+    [89.7, 104.8, "STD ED foil glues to resin via jagged 2.2 um teeth & Huray snowballs!"],
+    [105.1,117.5, "10,000x FE-SEM: 0.412 um current faces 0.95 um snowball mountains!"],
+    [117.7,131.5, "Huray K_SR = 4.34x multiplies smooth 0.63 -> 2.74 dB/in conductor loss!"],
+    [131.7,142.5, "Plus 1.64 dB/in FR-4 loss = 4.38 dB/in -> -35.02 dB across 8 inches!"],
+    [144.2,152.5, "Three high-speed traps cause 28 GHz boards to miss VNA by >10 dB."],
+    [152.7,174.0, "Trap 1: Hammerstad caps at 2x (1.98x vs 4.34x) -> 11.9 dB blind error!"],
+    [174.5,195.8, "Trap 2: Low-Df 0.004 + STD foil still hits -25.19 dB (+203% penalty)!"],
+    [196.2,218.0, "Trap 3: 1 oz -> 2 oz leaves 98.8% bulk dead (-35.0 -> -32.5 dB FAIL)!"],
+    [219.6,242.0, "Rev A (STD 2.2 um, Df 0.016): K_SR 4.34x, 4.38 dB/in, -35.02 dB FAIL."],
+    [242.5,263.8, "ECO #1 (RTF 1.1 um): K_SR 2.63x -> -26.37 dB (+8.65 dB, still FAIL)."],
+    [264.0,292.8, "ECO #2 (HVLP4 0.28 um): K_SR 1.39x -> -20.12 dB (Df now 65% of loss)!"],
+    [293.0,312.8, "Rev B (HVLP4 + Df 0.004): 1.29 dB/in -> -10.30 dB (+24.72 dB PASS)!"],
+    [313.1,326.5, "5,000x Caliper: jagged 2.2 um STD snowballs vs mirror-flat HVLP4!"],
+    [329.1,335.5, "Save these 7 copper roughness rules before releasing 28-56 GHz boards."],
+    [335.8,354.5, "Rule 1-2: Use Huray >10 GHz & specify HVLP2-4 foil (Rq <= 0.30 um)."],
+    [354.8,373.5, "Rule 3-4: Pair HVLP with Df <= 0.004; never use 2 oz for RF loss."],
+    [373.8,390.5, "Rule 5-6: Check both stripline faces & specify smooth oxide-alt prep."],
+    [390.8,399.0, "Rule 7: Decompose Huray loss live in Toolkit 3D v10 -> CASE-14!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/cu_v2_s2_sem_std_snowballs.png",
+    "plate_right": "scenes/cu_v2_s4_sem_hvlp4_smooth.png",
+    "kicker": "REEL #14 · 5000x HURAY COPPER LAB",
+    "hero_metric": "+24.7 dB GAIN!",
+    "headline_1": "DEAD AT 28 GHz!",
+    "headline_2": "STD SNOWBALLS vs HVLP4",
+    "badge_left": "REV A: STD 2.2 um",
+    "badge_right": "REV B: HVLP4 0.28 um",
+    "accent_col": [255, 76, 98]
+  },
+  "meta": {
+    "title": "28 GHz Skin-Effect & Copper Surface Roughness Loss (STD vs HVLP4, 5000x Metallography & 10,000x FE-SEM)",
+    "yt_title": "Why Your 28 GHz PCB Loses 15 Extra dB on Real Hardware! (5000x Huray Copper Snowballs vs HVLP4)",
+    "shorts_title": "5000x Microscope: STD Copper Snowballs (-35 dB) vs Mirror-Flat HVLP4 (-10.3 dB) at 28 GHz! #pcbdesign",
+    "hook": "Your 28 GHz SerDes channel passes smooth-copper simulation — then drops to -35.02 dB across 8 inches on a 40 GHz VNA! At 28 GHz, skin depth collapses to 0.412 um, forcing current through jagged 2.2 um STD anchor teeth & Huray snowballs (K_SR = 4.34x). Switching to HVLP4 (0.28 um) + Df 0.004 recovers +24.72 dB!",
+    "description": "100% photorealistic Real-Lab 28 GHz copper roughness failure analysis (Cinema-Interactive v6.0): 40 GHz GSG micro-probe launch with 28 GHz attenuation overlay, 5000x IPC-TM-650 metallography (2.2 um STD anchor teeth & Huray snowballs vs pixel-locked 0.28 um mirror-flat HVLP4), 10,000x FE-SEM micrograph, live 1-32 GHz VNA S21 decomposition scope, Hammerstad 2x saturation trap, and verified 3-step ECO (-35.02 -> -26.37 -> -20.12 -> -10.30 dB; K_SR 4.34x -> 1.39x) synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-14 (?case=14).",
+    "toolkit_module": "Skin Depth & Roughness Loss (ext-loss-roughness)",
+    "reel_number": 14,
+    "preset_code": "CASE-14 — 28 GHz Skin-Effect & Copper Surface Roughness Loss (STD vs HVLP4)",
+    "hashtags": ["#PCBDesign", "#SignalIntegrity", "#28GHz", "#112GPAM4", "#Huray", "#HVLP4", "#VNA", "#SMTInsider"]
+  }
+}

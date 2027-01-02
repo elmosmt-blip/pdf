@@ -1,0 +1,104 @@
+1
+00:00:00,500 --> 00:00:12,000
+Your 28 GHz channel passes smooth CAD — then loses 15 extra dB on VNA!
+
+2
+00:00:12,200 --> 00:00:17,000
+Inspect this 8-inch microstrip coupon under a 40 GHz GSG probe launch.
+
+3
+00:00:17,200 --> 00:00:26,800
+Flip on a 28 GHz attenuation scan: signal burns out halfway down!
+
+4
+00:00:27,000 --> 00:00:37,200
+8-inch S21 crashes to -35.02 dB — nearly triple a 12 dB link budget!
+
+5
+00:00:37,400 --> 00:00:46,000
+Let's slice this foil at 5,000x magnification and run the Huray math.
+
+6
+00:00:47,300 --> 00:00:59,800
+At 5,000x polish: 28 GHz current ignores 98.8% of a 1 oz trace body.
+
+7
+00:01:00,000 --> 00:01:14,500
+Skin depth shrinks as 1/sqrt(f) -> just 0.412 um at 28 GHz & 42C!
+
+8
+00:01:14,700 --> 00:01:29,500
+Current hugs the bottom copper interface closest to the return plane.
+
+9
+00:01:29,700 --> 00:01:44,800
+STD ED foil glues to resin via jagged 2.2 um teeth & Huray snowballs!
+
+10
+00:01:45,100 --> 00:01:57,500
+10,000x FE-SEM: 0.412 um current faces 0.95 um snowball mountains!
+
+11
+00:01:57,700 --> 00:02:11,500
+Huray K_SR = 4.34x multiplies smooth 0.63 -> 2.74 dB/in conductor loss!
+
+12
+00:02:11,700 --> 00:02:22,500
+Plus 1.64 dB/in FR-4 loss = 4.38 dB/in -> -35.02 dB across 8 inches!
+
+13
+00:02:24,200 --> 00:02:32,500
+Three high-speed traps cause 28 GHz boards to miss VNA by >10 dB.
+
+14
+00:02:32,700 --> 00:02:54,000
+Trap 1: Hammerstad caps at 2x (1.98x vs 4.34x) -> 11.9 dB blind error!
+
+15
+00:02:54,500 --> 00:03:15,800
+Trap 2: Low-Df 0.004 + STD foil still hits -25.19 dB (+203% penalty)!
+
+16
+00:03:16,200 --> 00:03:38,000
+Trap 3: 1 oz -> 2 oz leaves 98.8% bulk dead (-35.0 -> -32.5 dB FAIL)!
+
+17
+00:03:39,600 --> 00:04:02,000
+Rev A (STD 2.2 um, Df 0.016): K_SR 4.34x, 4.38 dB/in, -35.02 dB FAIL.
+
+18
+00:04:02,500 --> 00:04:23,800
+ECO #1 (RTF 1.1 um): K_SR 2.63x -> -26.37 dB (+8.65 dB, still FAIL).
+
+19
+00:04:24,000 --> 00:04:52,800
+ECO #2 (HVLP4 0.28 um): K_SR 1.39x -> -20.12 dB (Df now 65% of loss)!
+
+20
+00:04:53,000 --> 00:05:12,800
+Rev B (HVLP4 + Df 0.004): 1.29 dB/in -> -10.30 dB (+24.72 dB PASS)!
+
+21
+00:05:13,100 --> 00:05:26,500
+5,000x Caliper: jagged 2.2 um STD snowballs vs mirror-flat HVLP4!
+
+22
+00:05:29,100 --> 00:05:35,500
+Save these 7 copper roughness rules before releasing 28-56 GHz boards.
+
+23
+00:05:35,800 --> 00:05:54,500
+Rule 1-2: Use Huray >10 GHz & specify HVLP2-4 foil (Rq <= 0.30 um).
+
+24
+00:05:54,800 --> 00:06:13,500
+Rule 3-4: Pair HVLP with Df <= 0.004; never use 2 oz for RF loss.
+
+25
+00:06:13,800 --> 00:06:30,500
+Rule 5-6: Check both stripline faces & specify smooth oxide-alt prep.
+
+26
+00:06:30,800 --> 00:06:39,000
+Rule 7: Decompose Huray loss live in Toolkit 3D v10 -> CASE-14!
+

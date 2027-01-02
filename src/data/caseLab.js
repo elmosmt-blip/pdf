@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -798,17 +798,56 @@ const CASE_ENRICHMENT = {
     title: '28 GHz Skin-Effect & Copper Surface Roughness Loss (STD vs HVLP4)',
     role: 'Layout / SI-PI',
     standard: 'Huray Snowball Model · IEEE',
-    videoStatus: 'companion',
-    localVideoFile: '14_SMTInsider_Copper_Roughness_HVLP4_9x16.mp4',
+    videoStatus: 'reallab',
+    localVideoFile: '14_SMTInsider_Copper_Roughness_HVLP4_v2_9x16.mp4',
     ticket: {
-      symptom: 'Measured VNA insertion loss at 28 GHz is nearly 2x worse than ideal smooth-conductor simulation.',
-      rootCause: 'At 28 GHz skin depth is 0.39 µm — STD foil teeth (Rq 2.2 µm) force current through rough copper snowballs.',
+      symptom: 'Measured 40 GHz VNA insertion loss on an 8-inch 28 GHz microstrip plunges to -35.02 dB — 11.9 dB worse than Hammerstad-Bekkedahl predicted and nearly triple a 12 dB link budget.',
+      rootCause: 'At 28 GHz & 42 °C skin depth collapses to 0.412 µm (leaving 98.8% of 1 oz copper idle), forcing RF current through jagged 2.2 µm STD anchor teeth & clustered Huray copper snowballs (a = 0.95 µm, SR = 3.4 -> K_SR = 4.34x, α_c = 2.74 dB/in).',
       criticalFields: [
-        { key: 'rqUm', label: 'Copper Roughness Rq (µm)', hint: 'STD 2.2 µm vs RTF 1.0 µm vs HVLP4 0.28 µm' },
-        { key: 'tanD', label: 'Dielectric tanD', hint: 'Pair smooth foil with low-Df laminate' },
-        { key: 'selectedFreqGHz', label: 'Nyquist Frequency (GHz)', hint: 'Higher frequency shrinks skin depth as 1/sqrt(f)' },
+        { key: 'rqUm', label: 'Copper Roughness Rq (µm)', hint: 'STD 2.2 µm vs RTF 1.1 µm vs HVLP4 0.28 µm' },
+        { key: 'huraySurfaceRatio', label: 'Huray Surface Ratio SR', hint: 'STD 3.4 (K_SR 4.34x) -> RTF 2.2 -> HVLP4 1.35 (K_SR 1.39x)' },
+        { key: 'tanD', label: 'Dielectric tanD (Df)', hint: 'Pair smooth HVLP4 foil with low-Df <= 0.004 resin together' },
+        { key: 'roughnessModel', label: 'Roughness Model', hint: 'Always use Huray >10 GHz (Hammerstad saturates at 2x ceiling)' },
       ],
     },
+    ecoSteps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'STD 2.2 µm + FR-4 Df 0.016 (-35.02 dB)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 40 GHz VNA Launch & 5000x STD Snowballs (-35.02 dB)',
+        rationale: 'STD ED foil (Rq 2.2 µm, a 0.95 µm, SR 3.4) drives Huray K_SR = 4.34x at δ = 0.412 µm (α_c = 2.74, α_d = 1.64, α_tot = 4.38 dB/in -> -35.02 dB across 8 inches). Hammerstad saturates at 1.98x and misses by 11.9 dB.',
+        overrides: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Switch to RTF Foil (Rq 1.1 µm)',
+        tSec: 243,
+        chapterTitle: 'Act 4 · ECO #1: RTF Foil (-26.37 dB, Still FAIL)',
+        rationale: 'Reverse-Treated Foil (Rq 1.1 µm, a 0.55 µm, SR 2.2) drops Huray K_SR from 4.34x -> 2.63x and recovers +8.65 dB (-26.37 dB across 8 in), but still exceeds the 12 dB link budget by 14.4 dB.',
+        overrides: { rqUm: 1.1, hurayRadiusUm: 0.55, huraySurfaceRatio: 2.2 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Upgrade to HVLP4 (Rq 0.28 µm)',
+        tSec: 264,
+        chapterTitle: 'Act 4 · ECO #2: HVLP4 Foil (-20.12 dB · Df = 65% Bottleneck)',
+        rationale: 'Hyper Very Low Profile HVLP4 (Rq 0.28 µm, a 0.20 µm, SR 1.35) cuts Huray K_SR 3.1x to 1.39x and drops α_c from 2.74 -> 0.88 dB/in (+14.90 dB gain), exposing standard FR-4 Df 0.016 as 65% of remaining loss.',
+        overrides: { rqUm: 0.28, hurayRadiusUm: 0.2, huraySurfaceRatio: 1.35 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'HVLP4 + Low-Df 0.004 (-10.30 dB PASS)',
+        tSec: 293,
+        chapterTitle: 'Act 4 · Rev B + 5000x Split-Caliper Proof (+24.72 dB Gain)',
+        rationale: 'Pairing HVLP4 (Rq 0.28 µm, K_SR 1.39x) with Low-Df 0.004 laminate cuts α_d 4x (1.64 -> 0.41 dB/in) and total loss 3.4x (4.38 -> 1.29 dB/in), recovering +24.72 dB to -10.30 dB across 8 inches (<= 12 dB budget PASS).',
+        useAfter: true,
+      },
+    ],
   },
   13: {
     title: 'Differential & Parallel Bus Crosstalk: Why 3W Fails Without 3H',
