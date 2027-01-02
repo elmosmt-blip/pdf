@@ -25,7 +25,7 @@
 | **#12** | `12_SMTInsider_MLCC_DC_Bias_Derating_9x16.mp4` | 43.2 MiB | v5.4 Studio (2:10) | [Open on Drive](https://drive.google.com/file/d/1V1DEMQqaw6rmlNQoobrox2g1NsogIyBo/view) |
 | **#13** | `13_SMTInsider_Crosstalk_3W_vs_3H_9x16.mp4` | 78.0 MiB | v5.6 Studio (2:39) | [Open on Drive](https://drive.google.com/file/d/1b2FR6o7lSY9EmrN5lW0c4vxMqP5OC121/view) |
 | **#14** | `14_SMTInsider_Copper_Roughness_HVLP4_9x16.mp4` | 94.7 MiB | v5.6 Studio (2:37) | [Open on Drive](https://drive.google.com/file/d/1H9WjVYeLicZlBAdkgv-qwaJsj_-wPjJu/view) |
-| **#15** | `15_SMTInsider_BGA_Head_in_Pillow_v2_9x16.mp4` | 41.6 MiB | v5.6 PBR v2 (2:39) | [Open on Drive](https://drive.google.com/file/d/15o9yDwWMvZqHgrtN8yDuVlrwUu_IcA6u/view) |
+| **#15** | `15_SMTInsider_BGA_Head_in_Pillow_v3_9x16.mp4` | 66.4 MiB | v6.0 Real-Lab v3 (5:01) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1pi_DmCfAZvJaTT_Tq33beIyhtA2yKNPA/view) |
 | **#16** | `16_SMTInsider_Return_Vias_Backdrill_v2_9x16.mp4` | 87.8 MiB | v6.0 Real-Lab v2 (4:41) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1EhHQSekaKvhSVHYL4t70_hadsNiww7Xc/view) |
 | **#17** | `17_SMTInsider_Fiber_Weave_Skew_PAM4_v2_9x16.mp4` | 62.1 MiB | v6.0 Real-Lab v2 (4:57) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1wmNw26nvYGahy6ODhjZsnEMOATdC02AF/view) |
 | **#18** | `18_SMTInsider_Flex_RigidFlex_Fatigue_v2_9x16.mp4` | 97.9 MiB | Real-Lab Macro v2 (3:03) ★ ACTIVE | [Open on Drive](https://drive.google.com/file/d/1Byh3i9sXX4-sAbN9wObXNutEtULxPTEx/view) |

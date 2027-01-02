@@ -1,0 +1,100 @@
+1
+00:00:00,500 --> 00:00:10,600
+Your 0.5 mm BGA passes 100% of 25C ICT — then fails hot in the field!
+
+2
+00:00:10,800 --> 00:00:17,600
+Switch on a 260C reflow warpage scan: the corner tells the whole story.
+
+3
+00:00:17,800 --> 00:00:26,500
+High Z-CTE curls corner balls off paste: HiP + cracked stacked vias!
+
+4
+00:00:26,700 --> 00:00:34,000
+Let's inspect the 500x cross-section and engineer the 3-step fix.
+
+5
+00:00:35,300 --> 00:00:45,000
+At 500x polish, two IPC failure modes sit directly on top of each other.
+
+6
+00:00:45,200 --> 00:00:56,500
+Killer #1: 260C warpage lifts the molten BGA sphere off its paste pillow.
+
+7
+00:00:56,700 --> 00:01:07,200
+Both surfaces oxidize & fail to coalesce — touching only at 25C!
+
+8
+00:01:07,500 --> 00:01:19,500
+Killer #2: 3 conformal stacked microvias suffer 0.76% Z-strain @ 75 ppm.
+
+9
+00:01:19,700 --> 00:01:31,800
+6x reflows snap the target-pad interface: IPC-WP-023 Risk = 100/100!
+
+10
+00:01:32,100 --> 00:01:40,500
+2D top-down X-ray looks round — 55 deg oblique 3D AXI catches HiP!
+
+11
+00:01:40,700 --> 00:01:48,500
+Every lifted corner ball shows the classic double-peanut silhouette.
+
+12
+00:01:50,100 --> 00:01:55,600
+Three HDI traps cause field returns even after passing factory test.
+
+13
+00:01:55,800 --> 00:02:07,200
+Trap 1: ICT & 2D X-ray miss HiP — only dye-and-pry shows crimson stain!
+
+14
+00:02:07,500 --> 00:02:23,000
+Trap 2: Cu-filling 3-tier stacked vias still fails WP-023 (57/100)!
+
+15
+00:02:23,300 --> 00:02:39,200
+Trap 3: AR 1.20:1 (>1.0 max) starves bottom plating -> instant open!
+
+16
+00:02:40,900 --> 00:02:49,000
+Step through the verified 3-stage ECO inside Toolkit 3D, CASE-15.
+
+17
+00:02:49,200 --> 00:03:04,000
+ECO #1: 2-tier epoxy stacked drops risk to 55.4 — still AMBER WARN.
+
+18
+00:03:04,200 --> 00:03:28,000
+ECO #2: 2-tier staggered Cu-fill slashes risk 4.2x to 23.6 (PASS)!
+
+19
+00:03:28,200 --> 00:03:51,800
+Rev B: low-CTE 40 + 3x N2 reflow -> Z-strain 0.22%, Risk 6.0 (16.7x)!
+
+20
+00:03:52,400 --> 00:04:07,000
+500x Caliper: oxidized HiP + 3-tier crack vs coalesced + staggered Cu!
+
+21
+00:04:09,100 --> 00:04:14,000
+Bookmark these 7 fine-pitch BGA & HDI rules before your next tape-out.
+
+22
+00:04:14,200 --> 00:04:24,500
+Rule 1-2: Never stack 3+ tiers; use 2-tier staggered Cu-filled VIPPO.
+
+23
+00:04:24,700 --> 00:04:34,800
+Rule 3-4: Hold AR <= 0.80:1 and specify low Z-CTE laminate <= 45 ppm/C.
+
+24
+00:04:35,000 --> 00:04:45,200
+Rule 5-6: Limit to <= 3 reflows + mandate 55 deg 3D AXI & IST coupons.
+
+25
+00:04:45,400 --> 00:04:53,800
+Rule 7: Verify WP-023 risk & Z-strain live in Toolkit 3D v10, CASE-15.
+

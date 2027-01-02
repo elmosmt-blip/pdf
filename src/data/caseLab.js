@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -741,18 +741,58 @@ const CASE_ENRICHMENT = {
   15: {
     title: '0.5 mm BGA Head-in-Pillow (HiP) & Stacked Microvia Thermal Stress',
     role: 'SMT / NPI Process',
-    standard: 'IPC-7095 · IPC-WP-023',
-    videoStatus: 'companion',
-    localVideoFile: '15_SMTInsider_BGA_Head_in_Pillow_v2_9x16.mp4',
+    standard: 'IPC-7095 · IPC-WP-023 · IPC-2226A',
+    videoStatus: 'interactive',
+    localVideoFile: '15_SMTInsider_BGA_Head_in_Pillow_v3_9x16.mp4',
     ticket: {
-      symptom: 'Boards pass ICT at room temperature but fail thermal cycling; dye-and-pry reveals corner BGA Head-in-Pillow.',
-      rootCause: 'High Z-CTE laminate (75 ppm/°C) + 3-tier unfilled stacked microvias + 6 reflow excursions warp BGA corners.',
+      symptom: '0.5 mm BGA server boards pass 100% of 25 °C ICT & 2D X-ray yet fail thermally in the field; 55° 3D AXI & dye-and-pry confirm corner Head-in-Pillow + cracked 3-tier stacked microvias (Risk 100/100).',
+      rootCause: 'High Z-CTE laminate (75 ppm/°C, 0.76% Z-strain) + 3-tier conformal stacked microvias + 6x lead-free reflows curl corner BGA balls off oxidized paste while snapping the stacked target-pad interface.',
       criticalFields: [
-        { key: 'laminateCteZppm', label: 'Laminate Z-CTE (ppm/°C)', hint: 'Lower Z-CTE (<=45 ppm/°C) reduces reflow warpage' },
-        { key: 'viaArrangement', label: 'Microvia Architecture', hint: 'Staggered microvias dramatically outperform 3-tier stacked' },
-        { key: 'fillType', label: 'Microvia Fill', hint: 'Copper-Filled (Cu) prevents voiding & solder wicking' },
+        { key: 'viaArrangement', label: 'Microvia Architecture', hint: 'Unstack 3-tier vertical columns into 2-tier Staggered microvias' },
+        { key: 'stackedTiers', label: 'Microvia Tiers', hint: 'Cap vertical build-up at <=2 tiers per IPC-WP-023' },
+        { key: 'fillType', label: 'Microvia Fill', hint: 'Solid Copper-Filled (Cu) VIPPO Type VII prevents resin/void fatigue' },
+        { key: 'laminateCteZppm', label: 'Laminate Z-CTE (ppm/°C)', hint: 'Low Z-CTE filled resin (<=45 ppm/°C) cuts Z-strain 3.5x (0.76% -> 0.22%)' },
+        { key: 'reflowCycles', label: 'Reflow Cycles (260 °C)', hint: 'Cap assembly + rework excursions at <=3 cycles with N2 inerting' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (HiP + 3-Tier Stacked)',
+        tSec: 0,
+        chapterTitle: 'Act 1–2 · 260 °C Corner Warp & 500x Dual-Failure X-Sec',
+        rationale: '0.5 mm BGA on CTE 75 ppm/°C laminate with 3-tier conformal stacked microvias & 6x reflows hits IPC-WP-023 Risk 100.0/100 and 0.76% Z-strain (CRITICAL).',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Drop to 2-Tier Epoxy Stacked',
+        tSec: 169,
+        chapterTitle: 'Act 4 · ECO #1: 2-Tier Epoxy VIPPO (Still AMBER WARN)',
+        rationale: 'Eliminating the 3rd tier and plugging with epoxy drops IPC-WP-023 Risk from 100.0 to 55.4/100 — still AMBER WARN because stacked epoxy interfaces require IST qualification.',
+        patch: { stackedTiers: 2, viaArrangement: 'Stacked', fillType: 'Epoxy-Filled (VIPPO)' },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '2-Tier Staggered Copper-Filled',
+        tSec: 184,
+        chapterTitle: 'Act 4 · ECO #2: Staggered Cu-Filled VIPPO (Risk 23.6)',
+        rationale: 'Unstacking into 2-tier Staggered solid Copper-Filled (Cu) microvias (AR 0.75:1) slashes IPC-WP-023 Risk 4.2x from 100.0 to 23.6/100 (PASS), though CTE 75 still induces 0.76% warpage strain.',
+        patch: { stackedTiers: 2, viaArrangement: 'Staggered', fillType: 'Copper-Filled (Cu)' },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'Low-CTE 40 + 3x N2 Reflow (PASS)',
+        tSec: 208,
+        chapterTitle: 'Act 4 · Rev B + 500x Split-Caliper Proof (Risk 6.0)',
+        rationale: 'Low Z-CTE 40 ppm/°C filled laminate + <=3 reflows with N2 inerting cuts Z-strain 3.5x (0.76% -> 0.22%) and drops IPC-WP-023 Risk 16.7x to 6.0/100 — fully coalesced SAC305 + VIPPO Type VII PASS.',
+        useAfter: true,
+      },
+    ],
   },
   14: {
     title: '28 GHz Skin-Effect & Copper Surface Roughness Loss (STD vs HVLP4)',

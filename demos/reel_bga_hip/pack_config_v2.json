@@ -1,0 +1,92 @@
+{
+  "master_mp4": "SMTInsider_BGA_Head_in_Pillow_v3_9x16.mp4",
+  "pack_subdir": "publish_pack_v3",
+  "shorts_filename": "SMTInsider_BGA_Head_in_Pillow_v3_Shorts_60s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.50,  16.80],
+    [67.50, 84.50],
+    [208.10, 221.60],
+    [232.40, 241.20],
+    [295.00, 300.50]
+  ],
+  "plates": [
+    "scenes/hip_v2_s1_bga_corner.png",
+    "scenes/hip_v2_s1_bga_thermal_warp.png",
+    "scenes/hip_v2_s2_xsec_hip_stacked_fail.png",
+    "scenes/hip_v2_s4_xsec_coalesced_staggered_pass.png",
+    "scenes/hip_v2_s3_xray_oblique_full.png",
+    "scenes/hip_v2_s3_dye_pry_stain.png",
+    "scenes/hip_s5_hero_bga_pcb.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/hip_v2_s1_bga_corner.png", "scenes/hip_v2_s1_bga_thermal_warp.png", 10.0],
+    ["scenes/hip_v2_s2_xsec_hip_stacked_fail.png", "scenes/hip_v2_s4_xsec_coalesced_staggered_pass.png", 12.0]
+  ],
+  "vo_schedule": [
+    [0.50,   34.80, "audio_v2/vo_01_hook.wav"],
+    [35.30, 109.50, "audio_v2/vo_02_physics.wav"],
+    [110.10, 160.30, "audio_v2/vo_03_traps.wav"],
+    [160.90, 248.50, "audio_v2/vo_04_fix.wav"],
+    [249.10, 295.00, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 34.80,  "act_tag": "ACT 1 · 260C WARP",    "title": "PASSES ICT — DIES IN FIELD"},
+    {"t0": 34.80,  "t1": 92.00,  "act_tag": "ACT 2 · 500x X-SEC",   "title": "HiP + 3-TIER STACKED CRACK"},
+    {"t0": 92.00,  "t1": 109.50, "act_tag": "ACT 2 · 3D AXI X-RAY", "title": "55 deg DOUBLE-PEANUT HiP"},
+    {"t0": 109.50, "t1": 160.30, "act_tag": "ACT 3 · 3 HDI TRAPS",  "title": "DYE-AND-PRY + STACKED + AR"},
+    {"t0": 160.30, "t1": 232.30, "act_tag": "ACT 4 · 3-STEP ECO",   "title": "STAGGERED CU + LOW-CTE 40"},
+    {"t0": 232.30, "t1": 248.50, "act_tag": "ACT 4 · 500x PROOF",   "title": "HiP vs COALESCED CALIPER"},
+    {"t0": 248.50, "t1": 295.00, "act_tag": "ACT 5 · CHEATSHEET",   "title": "7 BGA & HDI RULES"},
+    {"t0": 295.00, "t1": 300.50, "act_tag": "OUTRO · CASE-15",      "title": "SMTINSIDER TOOLKIT 3D v10"}
+  ],
+  "captions": [
+    [0.5,   10.6, "Your 0.5 mm BGA passes 100% of 25C ICT — then fails hot in the field!"],
+    [10.8,  17.6, "Switch on a 260C reflow warpage scan: the corner tells the whole story."],
+    [17.8,  26.5, "High Z-CTE curls corner balls off paste: HiP + cracked stacked vias!"],
+    [26.7,  34.0, "Let's inspect the 500x cross-section and engineer the 3-step fix."],
+    [35.3,  45.0, "At 500x polish, two IPC failure modes sit directly on top of each other."],
+    [45.2,  56.5, "Killer #1: 260C warpage lifts the molten BGA sphere off its paste pillow."],
+    [56.7,  67.2, "Both surfaces oxidize & fail to coalesce — touching only at 25C!"],
+    [67.5,  79.5, "Killer #2: 3 conformal stacked microvias suffer 0.76% Z-strain @ 75 ppm."],
+    [79.7,  91.8, "6x reflows snap the target-pad interface: IPC-WP-023 Risk = 100/100!"],
+    [92.1, 100.5, "2D top-down X-ray looks round — 55 deg oblique 3D AXI catches HiP!"],
+    [100.7,108.5, "Every lifted corner ball shows the classic double-peanut silhouette."],
+    [110.1,115.6, "Three HDI traps cause field returns even after passing factory test."],
+    [115.8,127.2, "Trap 1: ICT & 2D X-ray miss HiP — only dye-and-pry shows crimson stain!"],
+    [127.5,143.0, "Trap 2: Cu-filling 3-tier stacked vias still fails WP-023 (57/100)!"],
+    [143.3,159.2, "Trap 3: AR 1.20:1 (>1.0 max) starves bottom plating -> instant open!"],
+    [160.9,169.0, "Step through the verified 3-stage ECO inside Toolkit 3D, CASE-15."],
+    [169.2,184.0, "ECO #1: 2-tier epoxy stacked drops risk to 55.4 — still AMBER WARN."],
+    [184.2,208.0, "ECO #2: 2-tier staggered Cu-fill slashes risk 4.2x to 23.6 (PASS)!"],
+    [208.2,231.8, "Rev B: low-CTE 40 + 3x N2 reflow -> Z-strain 0.22%, Risk 6.0 (16.7x)!"],
+    [232.4,247.0, "500x Caliper: oxidized HiP + 3-tier crack vs coalesced + staggered Cu!"],
+    [249.1,254.0, "Bookmark these 7 fine-pitch BGA & HDI rules before your next tape-out."],
+    [254.2,264.5, "Rule 1-2: Never stack 3+ tiers; use 2-tier staggered Cu-filled VIPPO."],
+    [264.7,274.8, "Rule 3-4: Hold AR <= 0.80:1 and specify low Z-CTE laminate <= 45 ppm/C."],
+    [275.0,285.2, "Rule 5-6: Limit to <= 3 reflows + mandate 55 deg 3D AXI & IST coupons."],
+    [285.4,293.8, "Rule 7: Verify WP-023 risk & Z-strain live in Toolkit 3D v10, CASE-15."]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/hip_v2_s2_xsec_hip_stacked_fail.png",
+    "plate_right": "scenes/hip_v2_s4_xsec_coalesced_staggered_pass.png",
+    "kicker": "REEL #15 · 500x IPC-TM-650 BGA LAB",
+    "hero_metric": "16.7x RISK DROP!",
+    "headline_1": "PASSES ICT — DIES HOT!",
+    "headline_2": "HiP + 3-TIER STACKED FIX",
+    "badge_left": "REV A: HiP + 3-TIER",
+    "badge_right": "REV B: STAGGERED CU",
+    "accent_col": [255, 76, 98]
+  },
+  "meta": {
+    "title": "0.5 mm BGA Head-in-Pillow (HiP) & Stacked Microvia Thermal Stress (500x Metallography, 3D AXI & Dye-and-Pry)",
+    "yt_title": "Why 0.5 mm BGAs Pass 100% ICT — Then Die in the Field! (500x HiP + Stacked Microvia Crack)",
+    "shorts_title": "500x Microscope: BGA Head-in-Pillow & 3-Tier Stacked Microvia Crack vs Staggered Cu Fix! #pcbdesign",
+    "hook": "Your 0.5 mm BGA server board passes 100% of room-temperature ICT — then fails intermittently the moment it heats up in the field! Under 500x IPC-TM-650 metallography, 55-degree oblique 3D AXI X-ray, and red dye-and-pry, high Z-CTE (75 ppm/C) warpage lifts corner balls into Head-in-Pillow opens while snapping 3-tier stacked microvias (IPC-WP-023 Risk 100/100).",
+    "description": "100% photorealistic Real-Lab BGA Head-in-Pillow & HDI Microvia failure analysis (Cinema-Interactive v6.0): pixel-locked 260C reflow corner warpage overlay, 500x IPC-TM-650 dual-defect cross-section (oxidized Head-in-Pillow + 3-tier conformal stacked microvia crack vs fully coalesced SAC305 + 2-tier staggered copper-filled VIPPO), 55-degree oblique 3D AXI X-ray, IPC-TM-650 2.4.53 red dye-and-pry, live IPC-WP-023 reliability curves, and verified 3-step ECO (Risk 100 -> 55.4 -> 23.6 -> 6.0; Z-strain 0.76% -> 0.22%) synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-15 (?case=15).",
+    "toolkit_module": "HDI Microvia & Fine-Pitch BGA Designer (ext-hdi-bga)",
+    "reel_number": 15,
+    "preset_code": "CASE-15 — 0.5 mm BGA Head-in-Pillow (HiP) & Stacked Microvia Thermal Stress",
+    "hashtags": ["#PCBDesign", "#SMT", "#BGA", "#HeadInPillow", "#HDI", "#Microvia", "#FailureAnalysis", "#SMTInsider"]
+  }
+}
