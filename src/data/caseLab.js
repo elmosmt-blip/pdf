@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -1093,17 +1093,47 @@ const CASE_ENRICHMENT = {
   1: {
     title: '4-Layer Stackup SIG-GND-GND-SIG Prepreg Coupling & Impedance',
     role: 'Layout / SI-PI',
-    standard: 'IPC-2141A · 4L Stackup',
-    videoStatus: 'companion',
-    localVideoFile: '01_SMTInsider_PCB_Stackup_SIPI_9x16.mp4',
+    standard: 'IPC-2141A · 4L 62 mil Stackup',
+    videoStatus: 'interactive',
+    localVideoFile: '01_v2_SMTInsider_PCB_Stackup_SIPI_v2_9x16.mp4',
     ticket: {
-      symptom: 'Outer-layer 100 Ω differential traces require impractical 12+ mil widths and radiate excessive fringe fields.',
-      rootCause: 'Thick 16 mil outer prepreg puts the L2 reference plane too far away; 4.8 mil thin prepreg restores tight coupling.',
+      symptom: '0 CAD DRC errors on 1.6 mm 4-layer board, yet 7.6 mil 100 Ω pairs measure 135.2 Ω (+35%, RL 16.5 dB) on TDR and fail CISPR 32 EMI.',
+      rootCause: 'Generic 16.0 mil equidistant prepreg (SIG-GND-PWR-SIG) demands 20.17 mil traces (> 0.5 mm BGA pitch), widens 3H crosstalk 11x, and chops L3 PWR return path.',
       criticalFields: [
-        { key: 'prepregHeightMils', label: 'Outer Prepreg H (mil)', hint: 'Use 3.5–5.0 mil thin prepreg to L2 solid GND' },
-        { key: 'targetImpedance', label: 'Target Zdiff (Ω)', hint: '100 Ω (PCIe/Eth) or 90 Ω (USB)' },
+        { key: 'prepregHeightMils', label: 'Outer Prepreg H (mil)', hint: 'Specify 3.5–5.0 mil thin symmetric outer prepreg to solid L2/L3 GND' },
+        { key: 'spacingMils', label: 'Diff Pair Spacing S (mil)', hint: '7 mil edge-to-edge coupling with 7.64 mil width hits 100.0 Ω' },
+        { key: 'targetImpedance', label: 'Target Zdiff (Ω)', hint: '100 Ω (PCIe / Ethernet / LVDS) or 90 Ω (USB)' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: '16.0 mil Equidistant (FAIL)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 135.2 Ω TDR Mismatch & 16 mil EMI Fringe',
+        rationale: 'Generic 16.0 mil prepreg (SIG-GND-PWR-SIG, S=10 mil) demands W = 20.17 mil (> 0.5 mm BGA pitch!) or jumps 7.6 mil traces to 135.2 Ω (+35%) with 48 mil 3H crosstalk.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: '8.0 mil Symmetric Prepreg',
+        tSec: 214,
+        chapterTitle: 'Act 4 · ECO #1: 8.0 mil Symmetric Prepreg + 40.4 mil Core',
+        rationale: 'Halving outer prepreg to symmetric 8.0 mil (S=7 mil) cuts 100 Ω diff width by -45% (20.17 -> 11.01 mil), lowers fixed-trace TDR to 116.6 Ω, and keeps 0% warp skew.',
+        patch: { prepregHeightMils: 8.0, spacingMils: 7 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '4.8 mil SIG-GND-GND-SIG (PASS)',
+        tSec: 232,
+        chapterTitle: 'Act 4 · Rev B: 4.8 mil Symmetric SIG-GND-GND-SIG & 200× Caliper',
+        rationale: 'Symmetric 4.8 mil outer prepregs + rigid 48.2 mil core + solid L2/L3 GND slashes 100 Ω width by -62% to 7.64 mil (3σ ±7.2% PASS), cuts crosstalk 11×, and locks Warp LOW (0% skew).',
+        useAfter: true,
+      },
+    ],
   },
 };
 

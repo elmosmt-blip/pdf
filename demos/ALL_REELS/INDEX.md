@@ -11,7 +11,7 @@
 
 | # | Master File | Size | Quality Tier / Audit Status | Google Drive Link |
 |---|---|---:|---|---|
-| **#01** | `01_SMTInsider_PCB_Stackup_SIPI_9x16.mp4` | 65.4 MiB | v1 Legacy (2:01) | [Open on Drive](https://drive.google.com/file/d/1TuYCR8wR4TuF2fk1zat27bHifyHNdQlh/view) |
+| **#01** | `01_v2_SMTInsider_PCB_Stackup_SIPI_v2_9x16.mp4` | 66.5 MiB | v6.0 Real-Lab v2 (5:56) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1NjTL_s4clSi5Rm4hnY37tcQONcmYsoT7/view) |
 | **#02** | `02_SMTInsider_Return_Path_EMI_9x16.mp4` | 57.9 MiB | v1 Legacy (1:33) | [Open on Drive](https://drive.google.com/file/d/1dCXhKTPWKOHCrYgUehrcdjbK0L3H9W5H/view) |
 | **#03** | `03_SMTInsider_Via_Stubs_Backdrilling_9x16.mp4` | 15.3 MiB | v1 Legacy 2D (1:01) — TOP #1 v2 UPGRADE | [Open on Drive](https://drive.google.com/file/d/1Ox37aasQw2DmZz-jE4uPYTHZLf0voRfF/view) |
 | **#04** | `04_SMTInsider_DiffPair_Skew_9x16.mp4` | 64.2 MiB | v1 Legacy (1:44) | [Open on Drive](https://drive.google.com/file/d/1CwLiYRnW0O66obB_feGuj1vv5qt9VP6R/view) |

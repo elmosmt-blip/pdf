@@ -1,0 +1,76 @@
+1
+00:00:00,500 --> 00:00:11,500
+Your 4-layer 1.6 mm PCB passes every CAD DRC with 7.6 mil pairs...
+
+2
+00:00:11,700 --> 00:00:16,400
+Then you probe it on a TDR & near-field EMI loop — and it fails!
+
+3
+00:00:16,600 --> 00:00:35,500
+100 Ohm pairs read 135.2 Ohm (+35%, RL 16.5 dB) & radiate EMI!
+
+4
+00:00:35,800 --> 00:00:52,400
+Generic 16 mil prepreg needs 20.17 mil traces — wider than a BGA!
+
+5
+00:00:54,100 --> 00:01:12,500
+200x IPC-TM-650 polish: SI & EMI depend on L1-to-L2 height H!
+
+6
+00:01:12,800 --> 00:01:32,500
+16 mil equidistant prepreg forces 20 mil diff & 32.8 mil 50R SE!
+
+7
+00:01:32,800 --> 00:01:52,500
+Tripling H (4.8 -> 16 mil) widens 3H to 48 mil — 11x crosstalk!
+
+8
+00:01:54,600 --> 00:02:17,500
+Trap 1: Ordering generic 4L defaults to thick 16-20 mil prepreg!
+
+9
+00:02:18,000 --> 00:02:40,800
+Trap 2: Split L3 PWR breaks L4 return & 48 mil core = ~0 PDN C!
+
+10
+00:02:41,200 --> 00:03:00,300
+Trap 3: 4.8 vs 16 mil asymmetry = HIGH warp -> cracked BGAs!
+
+11
+00:03:02,100 --> 00:03:33,600
+Rev A (16 mil S-G-P-S): W=20.17 mil or fixed Z=135.2 Ohm FAIL.
+
+12
+00:03:34,000 --> 00:03:51,600
+ECO #1 (8.0 mil symmetric): W drops -45% to 11.01 mil (116.6R).
+
+13
+00:03:52,000 --> 00:04:27,800
+Rev B (4.8 mil SIG-GND-GND-SIG): W=7.64 mil (-62%!), Warp LOW!
+
+14
+00:04:28,100 --> 00:04:41,800
+200x Caliper: 16 mil split L3 vs symmetric 4.8 mil SIG-GND-GND-SIG!
+
+15
+00:04:44,100 --> 00:04:49,200
+Save these 7 4-layer stackup rules before sending Gerbers to fab.
+
+16
+00:04:49,500 --> 00:05:06,000
+Rule 1-2: Specify 3.5-5.0 mil outer prepreg & SIG-GND-GND-SIG.
+
+17
+00:05:06,300 --> 00:05:22,800
+Rule 3-4: Stitch L2/L3 GND at swaps & mirror layers (bow <=0.75%).
+
+18
+00:05:23,100 --> 00:05:38,800
+Rule 5-6: Audit 3-sigma Z0 & pour local PWR on L1/L4 (no split L3).
+
+19
+00:05:39,100 --> 00:05:48,800
+Rule 7: Synthesize W, plies & warp live in Toolkit 3D v10 -> CASE-01!
+
