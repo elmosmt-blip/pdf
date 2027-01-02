@@ -1,0 +1,80 @@
+1
+00:00:00,500 --> 00:00:13,000
+3W spacing passes CAD DRC — yet 360 mV ghost spikes hit the victim trace!
+
+2
+00:00:13,300 --> 00:00:23,400
+10 GHz probes catch false triggers slamming straight into your eye!
+
+3
+00:00:23,700 --> 00:00:41,500
+Near-field scan: E-fields ignore trace width — they scale with height H!
+
+4
+00:00:41,800 --> 00:00:59,000
+5m trace, 10m gap on H=12m = 0.83H -> 11% energy blasts sideways!
+
+5
+00:01:01,100 --> 00:01:21,500
+200x IPC-TM-650 polish: neighbor is 10m away, GND is 12m down!
+
+6
+00:01:21,800 --> 00:01:45,000
+NEXT saturates at L_sat = 0.52 in -> 356 mV (-19.3 dB) on 4 in bus!
+
+7
+00:01:45,300 --> 00:02:17,400
+Microstrip air+FR4 makes k_L > k_C -> FEXT climbs linearly to 369 mV!
+
+8
+00:02:19,600 --> 00:02:43,500
+Trap 1: XTALK scales as 1/(1+(S/H)^2) — 3W on H=12m fails at 10.8%!
+
+9
+00:02:43,800 --> 00:03:07,800
+Trap 2: Outer microstrip FEXT grows with length L — Stripline = 0 mV!
+
+10
+00:03:08,100 --> 00:03:37,300
+Trap 3: Un-stitched guard trace = lam/2 antenna (+3 to +6 dB worse)!
+
+11
+00:03:39,600 --> 00:04:00,700
+Rev A (W=5, S=10, H=12 -> 0.83H): 356 mV NEXT, 369 mV FEXT, 151R FAIL!
+
+12
+00:04:01,000 --> 00:04:20,900
+ECO #1 (S=18 on H=12 -> 1.5H): +80% width burned, 195 mV & 168R FAIL!
+
+13
+00:04:21,200 --> 00:04:41,300
+ECO #2 (H=4.5m, same S=10m -> 2.2H): 4x quieter (94 mV) & 95.2R PASS!
+
+14
+00:04:41,600 --> 00:04:59,300
+Rev B (H=4.5m, S=18m = 4.0H): 17 mV (-45.7 dB, 21x drop) & 99.8R PASS!
+
+15
+00:04:59,600 --> 00:05:10,200
+200x Caliper: 12 mil leaks sideways; 4.5 mil locks fields to GND!
+
+16
+00:05:12,100 --> 00:05:17,200
+Save these 7 copper-clad crosstalk rules before layout release!
+
+17
+00:05:17,500 --> 00:05:36,500
+Rule 1-2: Enforce 3H-4H gap & shrink prepreg H FIRST (~4x drop)!
+
+18
+00:05:36,800 --> 00:05:55,500
+Rule 3-4: Route long buses on Stripline (0 FEXT) & control slew rate!
+
+19
+00:05:55,800 --> 00:06:11,500
+Rule 5-6: Stitch guard vias <= lam/10 (or 4H gap) & match 100R Zdiff!
+
+20
+00:06:11,800 --> 00:06:20,800
+Rule 7: Verify NEXT, FEXT, L_sat & Zdiff live in Toolkit 3D -> CASE-13!
+

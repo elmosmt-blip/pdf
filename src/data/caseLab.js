@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -853,17 +853,55 @@ const CASE_ENRICHMENT = {
     title: 'Differential & Parallel Bus Crosstalk: Why 3W Fails Without 3H',
     role: 'Layout / SI-PI',
     standard: 'IPC-2141A · Coupled Lines',
-    videoStatus: 'companion',
-    localVideoFile: '13_SMTInsider_Crosstalk_3W_vs_3H_9x16.mp4',
+    videoStatus: 'interactive',
+    localVideoFile: '13_v2_SMTInsider_Crosstalk_3W_vs_3H_v2_9x16.mp4',
     ticket: {
-      symptom: 'High-speed bus passes 3W spacing DRC yet suffers >10% NEXT crosstalk glitches and eye closure.',
-      rootCause: 'Tall 12 mil dielectric height H spreads fringe E-fields laterally — crosstalk scales with S/H, not S/W.',
+      symptom: '3.3V high-speed 4" bus passes 3W spacing DRC with 0 errors yet blasts 355.9 mV NEXT (-19.3 dB) & 368.9 mV FEXT (-19.0 dB) onto victim lines.',
+      rootCause: 'Tall 12 mil dielectric height H spreads fringe E-fields laterally (S/H = 0.83H — neighbor is closer than GND!); inhomogeneous microstrip air+FR4 makes kL > kC so FEXT grows linearly with length.',
       criticalFields: [
-        { key: 'heightMils', label: 'Dielectric Height H (mil)', hint: 'Thin prepreg (4–5 mil) tightly traps fringe fields' },
-        { key: 'spacingMils', label: 'Trace Spacing S (mil)', hint: 'Maintain S >= 3H between unrelated aggressor/victim' },
-        { key: 'widthMils', label: 'Trace Width W (mil)', hint: 'Re-tune W to maintain target 100 Ω Zdiff' },
+        { key: 'heightMils', label: 'Dielectric Height H (mil)', hint: 'Shrink prepreg H FIRST (12 -> 4.5 mil cuts XTALK ~4x before adding 1 mil of gap)' },
+        { key: 'spacingMils', label: 'Trace Spacing S (mil)', hint: 'Enforce S >= 3H–4H edge-to-edge (18 mil = 4.0H on 4.5 mil prepreg)' },
+        { key: 'widthMils', label: 'Trace Width W (mil)', hint: 'Re-tune W (5 -> 7.5 mil) to hit bullseye 99.8 Ω Zdiff (-0.2%)' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: '3W on H=12m (0.83H FAIL)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 356 mV NEXT & 369 mV FEXT + Near-Field Scan',
+        rationale: 'W=5 mil, S=10 mil (3W rule) on tall H=12 mil gives S/H = 0.83H -> NEXT 355.9 mV (10.8%), FEXT 368.9 mV (11.2%), Zdiff 151.2 Ω (+51.2%) FAIL.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Widen Gap S=18m on H=12m',
+        tSec: 241,
+        chapterTitle: 'Act 4 · ECO #1: Widen Gap Alone (+80% Width, Still FAIL!)',
+        rationale: 'Widening gap S=10->18 mil on the same tall 12 mil stackup wastes 80% routing width yet only reaches 1.5H -> NEXT 187.6 mV, FEXT 194.5 mV, Zdiff worsens to 167.9 Ω FAIL.',
+        patch: { spacingMils: 18 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Shrink H=4.5m (Same S=10m)',
+        tSec: 261,
+        chapterTitle: 'Act 4 · ECO #2: Crush H=12->4.5 mil First (3.8x Drop!)',
+        rationale: 'Shrinking dielectric height H=12->4.5 mil (W=7.5 mil) WITHOUT widening the tight 10 mil gap jumps to 2.22H -> NEXT plunges 3.8x to 93.8 mV, FEXT 101.9 mV, Zdiff snaps to 95.2 Ω PASS.',
+        patch: { heightMils: 4.5, widthMils: 7.5, spacingMils: 10 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'H=4.5m + S=18m (4.0H PASS)',
+        tSec: 282,
+        chapterTitle: 'Act 4 · Rev B: 4.0H Gap (21x Quieter, 99.8 Ω) & 200x Caliper',
+        rationale: 'Combining 4.5 mil prepreg with 18 mil (4.0H) spacing collapses NEXT 21x to 17.0 mV (-45.7 dB), FEXT 20x to 18.5 mV, and nails 99.77 Ω Zdiff (-0.23% bullseye)!',
+        useAfter: true,
+      },
+    ],
   },
   12: {
     title: 'MLCC Class-II X5R/X7R DC Bias Capacitance Derating (-80% Loss)',

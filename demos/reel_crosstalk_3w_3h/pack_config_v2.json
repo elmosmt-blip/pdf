@@ -1,0 +1,85 @@
+{
+  "master_mp4": "SMTInsider_Crosstalk_3W_vs_3H_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_Crosstalk_3W_vs_3H_v2_Shorts_60s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [23.50,  35.50],
+    [70.00,  82.00],
+    [194.00, 206.00],
+    [281.50, 293.50],
+    [299.50, 311.50]
+  ],
+  "plates": [
+    "scenes_v2/xt_v2_s1_bus_macro.png",
+    "scenes_v2/xt_v2_s1_bus_efield.png",
+    "scenes_v2/xt_v2_s2_xsec_tall_12mil.png",
+    "scenes_v2/xt_v2_s3_guard_trap.png",
+    "scenes_v2/xt_v2_s4_xsec_thin_4p5mil.png",
+    "scenes_v2/xt_v2_s5_hero_bus.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes_v2/xt_v2_s1_bus_macro.png", "scenes_v2/xt_v2_s1_bus_efield.png", 10.0],
+    ["scenes_v2/xt_v2_s2_xsec_tall_12mil.png", "scenes_v2/xt_v2_s4_xsec_thin_4p5mil.png", 10.0]
+  ],
+  "vo_schedule": [
+    [0.50,   60.50, "audio_v2/vo_01_hook.wav"],
+    [61.10, 139.00, "audio_v2/vo_02_physics.wav"],
+    [139.60,219.00, "audio_v2/vo_03_traps.wav"],
+    [219.60,311.50, "audio_v2/vo_04_fix.wav"],
+    [312.10,382.50, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 60.50,  "act_tag": "ACT 1 · 10G PROBE",   "title": "GREEN 3W DRC — 369 mV XTALK"},
+    {"t0": 60.50,  "t1": 139.00, "act_tag": "ACT 2 · 200x X-SEC",  "title": "NEIGHBOR CLOSER THAN GROUND"},
+    {"t0": 139.00, "t1": 219.00, "act_tag": "ACT 3 · 3 TRAPS",     "title": "3W MYTH + FEXT + GUARD TRAP"},
+    {"t0": 219.00, "t1": 299.50, "act_tag": "ACT 4 · 4-STEP ECO",  "title": "H 12->4.5m + 4H -> 21x DROP"},
+    {"t0": 299.50, "t1": 311.50, "act_tag": "ACT 4 · 200x PROOF",  "title": "12m 0.83H vs 4.5m 4.0H"},
+    {"t0": 311.50, "t1": 382.50, "act_tag": "ACT 5 · CHEATSHEET",  "title": "7 COPPER-CLAD XTALK RULES"},
+    {"t0": 382.50, "t1": 388.00, "act_tag": "OUTRO · CASE-13",     "title": "SMTINSIDER TOOLKIT 3D v10"}
+  ],
+  "captions": [
+    [0.5,   13.0, "3W spacing passes CAD DRC — yet 360 mV ghost spikes hit the victim trace!"],
+    [13.3,  23.4, "10 GHz probes catch false triggers slamming straight into your eye!"],
+    [23.7,  41.5, "Near-field scan: E-fields ignore trace width — they scale with height H!"],
+    [41.8,  59.0, "5m trace, 10m gap on H=12m = 0.83H -> 11% energy blasts sideways!"],
+    [61.1,  81.5, "200x IPC-TM-650 polish: neighbor is 10m away, GND is 12m down!"],
+    [81.8, 105.0, "NEXT saturates at L_sat = 0.52 in -> 356 mV (-19.3 dB) on 4 in bus!"],
+    [105.3, 137.4, "Microstrip air+FR4 makes k_L > k_C -> FEXT climbs linearly to 369 mV!"],
+    [139.6, 163.5, "Trap 1: XTALK scales as 1/(1+(S/H)^2) — 3W on H=12m fails at 10.8%!"],
+    [163.8, 187.8, "Trap 2: Outer microstrip FEXT grows with length L — Stripline = 0 mV!"],
+    [188.1, 217.3, "Trap 3: Un-stitched guard trace = lam/2 antenna (+3 to +6 dB worse)!"],
+    [219.6, 240.7, "Rev A (W=5, S=10, H=12 -> 0.83H): 356 mV NEXT, 369 mV FEXT, 151R FAIL!"],
+    [241.0, 260.9, "ECO #1 (S=18 on H=12 -> 1.5H): +80% width burned, 195 mV & 168R FAIL!"],
+    [261.2, 281.3, "ECO #2 (H=4.5m, same S=10m -> 2.2H): 4x quieter (94 mV) & 95.2R PASS!"],
+    [281.6, 299.3, "Rev B (H=4.5m, S=18m = 4.0H): 17 mV (-45.7 dB, 21x drop) & 99.8R PASS!"],
+    [299.6, 310.2, "200x Caliper: 12 mil leaks sideways; 4.5 mil locks fields to GND!"],
+    [312.1, 317.2, "Save these 7 copper-clad crosstalk rules before layout release!"],
+    [317.5, 336.5, "Rule 1-2: Enforce 3H-4H gap & shrink prepreg H FIRST (~4x drop)!"],
+    [336.8, 355.5, "Rule 3-4: Route long buses on Stripline (0 FEXT) & control slew rate!"],
+    [355.8, 371.5, "Rule 5-6: Stitch guard vias <= lam/10 (or 4H gap) & match 100R Zdiff!"],
+    [371.8, 380.8, "Rule 7: Verify NEXT, FEXT, L_sat & Zdiff live in Toolkit 3D -> CASE-13!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes_v2/xt_v2_s2_xsec_tall_12mil.png",
+    "plate_right": "scenes_v2/xt_v2_s4_xsec_thin_4p5mil.png",
+    "kicker": "REEL #13 · 200x CROSSTALK PHYSICS",
+    "hero_metric": "21x QUIETER!",
+    "headline_1": "3W FAILS WITHOUT 3H!",
+    "headline_2": "H=12m (369 mV) vs H=4.5m + 4H (18 mV)",
+    "badge_left": "REV A: 3W ON H=12m",
+    "badge_right": "REV B: 4H ON H=4.5m",
+    "accent_col": [34, 236, 152]
+  },
+  "meta": {
+    "title": "PCB Crosstalk 3W vs 3H: Why Dielectric Height H Controls NEXT & FEXT (200x Metallography, Guard Trace Trap & Split-Caliper)",
+    "yt_title": "Why the 3W PCB Crosstalk Rule Fails Without 3H (200x Cross-Section Proof: 369 mV -> 18 mV!)",
+    "shorts_title": "200x Microscope: Why 3W Spacing Fails (369 mV Crosstalk!) & How 4.5 mil Prepreg + 4H Cuts Noise 21x! #pcbdesign",
+    "hook": "Your 3.3V bus passes the 3W spacing rule with 0 DRC errors — yet 356 mV NEXT and 369 mV FEXT slam straight into the victim trace! Shrinking dielectric height H from 12 to 4.5 mil first and opening spacing to 4H slashes crosstalk 21x (-45.7 dB) and locks Zdiff at 99.8 Ohm!",
+    "description": "100% photorealistic Real-Lab high-speed PCB crosstalk physics (Cinema-Interactive v6.0): 10 GHz active probe bench macro & pixel-locked near-field E-field scan (border MAD 0.03), 200x IPC-TM-650 brightfield metallography comparing tall 12 mil dielectric (0.83H FAIL) vs pixel-locked thin 4.5 mil prepreg + 4.0H gap (border MAD 0.00), live 10 GHz NEXT & FEXT vs length L scope (L_sat = 0.52 in), un-stitched guard trace lambda/2 antenna autopsy, 4-step verified ECO (355.9 -> 187.6 -> 93.8 -> 17.0 mV NEXT, Zdiff 151.2 -> 99.8 Ohm), and 200x split-caliper synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-13 (?case=13).",
+    "toolkit_module": "Differential Pairs & Crosstalk Calculator (differential-pairs)",
+    "reel_number": 13,
+    "preset_code": "CASE-13 — Differential & Parallel Bus Crosstalk: Why 3W Fails Without 3H",
+    "hashtags": ["#PCBDesign", "#SignalIntegrity", "#Crosstalk", "#HighSpeedPCB", "#IPC2141A", "#HardwareEngineering", "#SMTInsider"]
+  }
+}
