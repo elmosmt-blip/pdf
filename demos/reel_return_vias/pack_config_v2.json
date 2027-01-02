@@ -1,0 +1,95 @@
+{
+  "master_mp4": "SMTInsider_Return_Vias_Backdrill_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_Return_Vias_Backdrill_v2_Shorts_60s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.50,  15.60],
+    [68.80, 86.20],
+    [198.50, 212.50],
+    [214.10, 222.80],
+    [275.50, 281.00]
+  ],
+  "plates": [
+    "scenes/rv_s1_emi_pcb.png",
+    "scenes/rv_s1_emi_nearfield_glow.png",
+    "scenes/rv_s2_bare_via_top.png",
+    "scenes/rv_s4_stitched_via_top.png",
+    "scenes/rv_s4_quad_coax_top.png",
+    "scenes/rv_s2_xsec_stub_55mil.png",
+    "scenes/rv_s4_xsec_backdrill_8mil.png",
+    "scenes/rv_s5_hero_backplane.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/rv_s1_emi_pcb.png",        "scenes/rv_s1_emi_nearfield_glow.png",  10.0],
+    ["scenes/rv_s2_bare_via_top.png",   "scenes/rv_s4_stitched_via_top.png",    10.0],
+    ["scenes/rv_s2_bare_via_top.png",   "scenes/rv_s4_quad_coax_top.png",       10.0],
+    ["scenes/rv_s2_xsec_stub_55mil.png","scenes/rv_s4_xsec_backdrill_8mil.png", 14.0]
+  ],
+  "vo_schedule": [
+    [0.50,   34.00, "audio_v2/vo_01_hook.wav"],
+    [34.50, 105.50, "audio_v2/vo_02_physics.wav"],
+    [106.10, 149.50, "audio_v2/vo_03_traps.wav"],
+    [150.10, 230.00, "audio_v2/vo_04_fix.wav"],
+    [230.60, 275.50, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 34.00,  "act_tag": "ACT 1 · H-FIELD SCAN", "title": "LONE VIA = DIPOLE ANTENNA"},
+    {"t0": 34.00,  "t1": 89.50,  "act_tag": "ACT 2 · 200x X-SEC",   "title": "1.76 nH LOOP + 55 MIL STUB"},
+    {"t0": 89.50,  "t1": 105.50, "act_tag": "ACT 2 · LAMBDA/20",    "title": "20.6 MIL COAX HARD LIMIT"},
+    {"t0": 105.50, "t1": 149.50, "act_tag": "ACT 3 · 3 VIA TRAPS",  "title": "3 BACKPLANE VIA KILLERS"},
+    {"t0": 149.50, "t1": 214.00, "act_tag": "ACT 4 · 3-STEP ECO",   "title": "4 COAX VIAS + 8 MIL BACKDRILL"},
+    {"t0": 214.00, "t1": 230.00, "act_tag": "ACT 4 · PROOF",        "title": "200x STUB vs BACKDRILL CALIPER"},
+    {"t0": 230.00, "t1": 275.50, "act_tag": "ACT 5 · CHEATSHEET",   "title": "7 HIGH-SPEED VIA RULES"},
+    {"t0": 275.50, "t1": 281.00, "act_tag": "OUTRO · CASE-16",      "title": "SMTINSIDER TOOLKIT 3D v10"}
+  ],
+  "captions": [
+    [0.5,   8.8,  "Your 50-ohm SerDes trace looks spotless until it drops through a lone signal via."],
+    [9.1,  15.6,  "Switch on a 14 GHz near-field scanner: the board erupts like a dipole antenna!"],
+    [15.8, 25.0,  "Displacement current launches a cavity mode: +77.6 OHM inductive wall."],
+    [25.2, 33.2,  "Let's slice the 12-layer backplane at 200x and engineer the 3-step coaxial fix."],
+    [34.5, 44.5,  "Slice this 93 mil 12-layer backplane at 200x: two 14 GHz killers jump off the scope."],
+    [44.8, 56.2,  "Killer #1: signal drops L1 -> L4, forcing return current from GND plane L2 to L5."],
+    [56.5, 68.5,  "Zero nearby stitching vias -> L_ret = 1.76 nH (+77.6 OHM inductive impedance spike)."],
+    [68.8, 79.5,  "Killer #2: 55 mils of unused copper barrel stub hangs all the way down to Layer 12."],
+    [79.8, 89.2,  "Quarter-wave stub notch hits 26.2 GHz — carving a -24 dB hole in your S21 response!"],
+    [89.6, 97.5,  "At 14 GHz in Er=4.2 FR-4, guided wavelength shrinks to just 411 mils."],
+    [97.8, 104.8, "Any return via farther than 20.6 mils violates the strict LAMBDA/20 coaxial limit!"],
+    [106.1, 114.2, "Three real-world via traps routinely sink high-speed backplanes."],
+    [114.4, 122.4, "Trap 1: lone GND via @ 120 mil (2.9x L/10) -> 0.73 nH & +32.3 OHM."],
+    [122.6, 136.0, "Trap 2: 4 coax vias, NO backdrill -> 55 mil stub notches @ 26.2 GHz."],
+    [136.2, 148.5, "Trap 3: tight antipad (<38 mil) -> 18 mil bit shorts GND planes!"],
+    [150.1, 158.3, "Step through the verified 3-stage ECO inside PCB Engineering Toolkit 3D, CASE-16."],
+    [158.5, 178.8, "ECO #1: 2 GND vias @ 30 mil -> L_ret drops 5.9x to 0.30 nH, still WARN (>20.6 mil)."],
+    [179.0, 198.4, "ECO #2: 4 coax GND vias @ 20 mil (<=L/20) -> 9.8x drop to 0.18 nH; stub still WARN."],
+    [198.6, 213.6, "Rev B: add 8 mil backdrill (AP 38 mil) -> f_stub rockets 6.9x to 180 GHz! 0 WARNINGS!"],
+    [214.1, 228.5, "200x IPC-TM-650 Caliper: 55 mil hanging stub (FAIL) vs 8 mil backdrilled coax (PASS)."],
+    [230.6, 235.4, "Bookmark these 7 high-speed signal via rules before your next backplane release."],
+    [235.6, 246.3, "Rule 1-2: Always pair signal vias with GND vias inside LAMBDA/20 (20 mil @ 14 GHz)."],
+    [246.5, 257.5, "Rule 3-4: Use 2-4 coaxial GND vias; backdrill any stub with f_q < 2.5x f_op."],
+    [257.7, 266.8, "Rule 5-6: Hold residual stub <= 8-10 mil; size antipad >= backdrill bit + 20 mil."],
+    [267.0, 274.5, "Rule 7: Verify loop inductance & backdrill depth live in Toolkit 3D v10.0, CASE-16."]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/rv_s2_xsec_stub_55mil.png",
+    "plate_right": "scenes/rv_s4_xsec_backdrill_8mil.png",
+    "kicker": "REEL #16 · 200x IPC-TM-650 VIA LAB",
+    "hero_metric": "9.8x L_ret DROP!",
+    "headline_1": "VIA STUB KILLS 14 GHz!",
+    "headline_2": "4 COAX GND + 8 MIL BACKDRILL",
+    "badge_left": "REV A: 55 MIL STUB",
+    "badge_right": "REV B: 8 MIL BACKDRILL",
+    "accent_col": [255, 76, 98]
+  },
+  "meta": {
+    "title": "High-Speed Signal Via Layer Transition Without GND Return Vias (200x Backdrill & 4-Via Coaxial Fix)",
+    "yt_title": "Why ONE Lone Signal Via Destroys 14 GHz SerDes! (200x Backdrill Cross-Section + 9.8x Fix)",
+    "shorts_title": "200x PCB Cross-Section: 55 mil Via Stub vs 8 mil Backdrill + 4 Coax GND Vias! #pcbdesign",
+    "hook": "Your 50-ohm 14 GHz SerDes trace looks spotless in CAD until it drops through a single layer-transition via with zero nearby ground return vias. Switch on a 14 GHz near-field RF scanner and the board erupts like a dipole antenna (+77.6 OHM inductive wall + 26.2 GHz quarter-wave stub notch).",
+    "description": "100% photorealistic Real-Lab Signal Via Return Path & Backdrilling failure analysis (Cinema-Interactive v6.0): pixel-locked 14 GHz near-field H-field cavity scan, 200x IPC-TM-650 12-layer metallographic cross-section comparing a hanging 55 mil copper via stub (26.2 GHz notch) vs controlled-depth 8 mil CNC backdrill + 4 coaxial GND return vias (180 GHz), live VNA S21 insertion loss curves, and verified 3-step ECO (1.76 -> 0.30 -> 0.18 nH; 26.2 -> 180 GHz; 0 warnings PASS) synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-16 (?case=16).",
+    "toolkit_module": "Signal Via Stitching & Backdrill Designer (ext-via-stitching)",
+    "reel_number": 16,
+    "preset_code": "CASE-16 — High-Speed Signal Via Layer Transition Without GND Return Vias",
+    "hashtags": ["#PCBDesign", "#SignalIntegrity", "#SerDes", "#PCIeGen5", "#Backdrilling", "#EMC", "#SMTInsider"]
+  }
+}

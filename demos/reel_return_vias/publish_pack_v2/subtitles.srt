@@ -1,0 +1,100 @@
+1
+00:00:00,500 --> 00:00:08,800
+Your 50-ohm SerDes trace looks spotless until it drops through a lone signal via.
+
+2
+00:00:09,100 --> 00:00:15,600
+Switch on a 14 GHz near-field scanner: the board erupts like a dipole antenna!
+
+3
+00:00:15,800 --> 00:00:25,000
+Displacement current launches a cavity mode: +77.6 OHM inductive wall.
+
+4
+00:00:25,200 --> 00:00:33,200
+Let's slice the 12-layer backplane at 200x and engineer the 3-step coaxial fix.
+
+5
+00:00:34,500 --> 00:00:44,500
+Slice this 93 mil 12-layer backplane at 200x: two 14 GHz killers jump off the scope.
+
+6
+00:00:44,800 --> 00:00:56,200
+Killer #1: signal drops L1 -> L4, forcing return current from GND plane L2 to L5.
+
+7
+00:00:56,500 --> 00:01:08,500
+Zero nearby stitching vias -> L_ret = 1.76 nH (+77.6 OHM inductive impedance spike).
+
+8
+00:01:08,800 --> 00:01:19,500
+Killer #2: 55 mils of unused copper barrel stub hangs all the way down to Layer 12.
+
+9
+00:01:19,800 --> 00:01:29,200
+Quarter-wave stub notch hits 26.2 GHz — carving a -24 dB hole in your S21 response!
+
+10
+00:01:29,600 --> 00:01:37,500
+At 14 GHz in Er=4.2 FR-4, guided wavelength shrinks to just 411 mils.
+
+11
+00:01:37,800 --> 00:01:44,800
+Any return via farther than 20.6 mils violates the strict LAMBDA/20 coaxial limit!
+
+12
+00:01:46,100 --> 00:01:54,200
+Three real-world via traps routinely sink high-speed backplanes.
+
+13
+00:01:54,400 --> 00:02:02,400
+Trap 1: lone GND via @ 120 mil (2.9x L/10) -> 0.73 nH & +32.3 OHM.
+
+14
+00:02:02,600 --> 00:02:16,000
+Trap 2: 4 coax vias, NO backdrill -> 55 mil stub notches @ 26.2 GHz.
+
+15
+00:02:16,200 --> 00:02:28,500
+Trap 3: tight antipad (<38 mil) -> 18 mil bit shorts GND planes!
+
+16
+00:02:30,100 --> 00:02:38,300
+Step through the verified 3-stage ECO inside PCB Engineering Toolkit 3D, CASE-16.
+
+17
+00:02:38,500 --> 00:02:58,800
+ECO #1: 2 GND vias @ 30 mil -> L_ret drops 5.9x to 0.30 nH, still WARN (>20.6 mil).
+
+18
+00:02:59,000 --> 00:03:18,400
+ECO #2: 4 coax GND vias @ 20 mil (<=L/20) -> 9.8x drop to 0.18 nH; stub still WARN.
+
+19
+00:03:18,600 --> 00:03:33,600
+Rev B: add 8 mil backdrill (AP 38 mil) -> f_stub rockets 6.9x to 180 GHz! 0 WARNINGS!
+
+20
+00:03:34,100 --> 00:03:48,500
+200x IPC-TM-650 Caliper: 55 mil hanging stub (FAIL) vs 8 mil backdrilled coax (PASS).
+
+21
+00:03:50,600 --> 00:03:55,400
+Bookmark these 7 high-speed signal via rules before your next backplane release.
+
+22
+00:03:55,600 --> 00:04:06,300
+Rule 1-2: Always pair signal vias with GND vias inside LAMBDA/20 (20 mil @ 14 GHz).
+
+23
+00:04:06,500 --> 00:04:17,500
+Rule 3-4: Use 2-4 coaxial GND vias; backdrill any stub with f_q < 2.5x f_op.
+
+24
+00:04:17,700 --> 00:04:26,800
+Rule 5-6: Hold residual stub <= 8-10 mil; size antipad >= backdrill bit + 20 mil.
+
+25
+00:04:27,000 --> 00:04:34,500
+Rule 7: Verify loop inductance & backdrill depth live in Toolkit 3D v10.0, CASE-16.
+

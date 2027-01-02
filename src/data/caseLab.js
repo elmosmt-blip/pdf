@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -686,18 +686,57 @@ const CASE_ENRICHMENT = {
   16: {
     title: 'High-Speed Signal Via Layer Transition Without GND Return Vias',
     role: 'Layout / SI-PI',
-    standard: 'High-Speed SI · Via Cavity Mode',
-    videoStatus: 'companion',
-    localVideoFile: '16_SMTInsider_Signal_Via_Return_Vias_9x16.mp4',
+    standard: 'IPC-TM-650 · 14 GHz Via Coax & Backdrill',
+    videoStatus: 'reallab',
+    localVideoFile: '16_SMTInsider_Return_Vias_Backdrill_v2_9x16.mp4',
     ticket: {
-      symptom: '14 GHz transition shows -4 dB return-loss spike and cross-coupling across adjacent parallel planes.',
-      rootCause: 'Zero coaxial GND stitching vias force return current to excite parallel-plate cavity mode + 55 mil stub.',
+      symptom: '14 GHz SerDes transition erupts on near-field RF scan (+77.6 Ω inductive wall, 1.76 nH loop) and carves a -24 dB S21 notch at 26.2 GHz.',
+      rootCause: 'Zero local GND stitching vias force return current across parallel planes while a 55 mil unused copper barrel stub below Layer 4 acts as a quarter-wave resonator.',
       criticalFields: [
-        { key: 'stitchCount', label: 'GND Return Via Count', hint: 'Place 2–4 symmetrical return vias next to signal via' },
-        { key: 'stitchRadiusMils', label: 'Return Via Distance (mil)', hint: 'Keep <=30–40 mil from signal transition via' },
-        { key: 'backdrillEnabled', label: 'Backdrill Stub', hint: 'Remove unused stub length on deep layers' },
+        { key: 'stitchCount', label: 'GND Return Via Count', hint: 'Place 2–4 symmetrical return vias to form a coaxial cage' },
+        { key: 'stitchRadiusMils', label: 'Return Via Distance (mil)', hint: 'Hold <= λ/20 (20.6 mil @ 14 GHz in Er=4.2 FR-4)' },
+        { key: 'backdrillEnabled', label: 'Controlled-Depth Backdrill', hint: 'Drill away unused barrel stub down to <=8 mil residual' },
+        { key: 'antiPadMils', label: 'Plane Anti-Pad Dia (mil)', hint: 'Size >= backdrill bit + 20 mil (38 mil min for 18 mil bit)' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (0 GND · 55 mil Stub)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 14 GHz H-Field Scan & 200× Stub X-Sec (1.76 nH FAIL)',
+        rationale: 'Lone 8 mil signal via with 0 GND vias and a 55 mil stub yields 1.76 nH return inductance (+77.6 Ω bump) and a 26.2 GHz quarter-wave notch.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: '2 GND Vias @ 30 mil (No BD)',
+        tSec: 158,
+        chapterTitle: 'Act 4 · ECO #1: 2 Symmetric Return Vias @ 30 mil (0.30 nH WARN)',
+        rationale: 'Adding 2 symmetric GND vias at 30 mil slashes loop inductance 5.9x (1.76 -> 0.30 nH), yet still warns above λ/20 (20.6 mil) with stub intact.',
+        patch: { stitchCount: 2, stitchRadiusMils: 30, backdrillEnabled: false },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: '4 Coax GND @ 20 mil (<=λ/20)',
+        tSec: 179,
+        chapterTitle: 'Act 4 · ECO #2: 4-Via Coaxial Cage @ 20 mil (0.18 nH, Stub WARN)',
+        rationale: 'Tightening 4 coaxial GND vias to 20 mil satisfies strict λ/20 and cuts L_ret 9.8x to 0.18 nH (+8.1 Ω); only the 55 mil stub remains amber WARN.',
+        patch: { stitchCount: 4, stitchRadiusMils: 20, backdrillEnabled: false },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '4 Coax @ 20 mil + 8 mil Backdrill (PASS)',
+        tSec: 199,
+        chapterTitle: 'Act 4 · Rev B: Controlled-Depth Backdrill + 200× Caliper (180 GHz PASS)',
+        rationale: 'Backdrilling the 55 mil stub to 8 mil with a 38 mil antipad rockets stub resonance 6.9x from 26.2 to 180.0 GHz — 0 warnings, green PRE-CHECK OK.',
+        useAfter: true,
+      },
+    ],
   },
   15: {
     title: '0.5 mm BGA Head-in-Pillow (HiP) & Stacked Microvia Thermal Stress',
