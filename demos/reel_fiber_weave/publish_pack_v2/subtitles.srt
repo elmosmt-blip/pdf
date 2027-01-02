@@ -1,0 +1,68 @@
+1
+00:00:00,400 --> 00:00:16,300
+0.000 mil CAD match — yet 32G PCIe Gen5 fails!
+
+2
+00:00:16,400 --> 00:00:29,400
+Backlit X-ray: P rides glass, N rides resin (+123.5 ps)!
+
+3
+00:00:29,500 --> 00:00:38,200
+Why 1080 E-glass shuts eyes & the 3-step fix!
+
+4
+00:00:39,000 --> 00:00:54,000
+500x X-sec: E-glass Dk 6.1 vs epoxy resin Dk 3.1!
+
+5
+00:00:54,100 --> 00:01:06,900
+v = c/sqrt(Dk): P slows on glass, N races on resin!
+
+6
+00:01:07,000 --> 00:01:19,800
+dDk = 0.74 -> 15.44 ps/in skew & Scd21 mode spike!
+
+7
+00:01:20,100 --> 00:01:37,900
+200x top: 10.0 mil pair = 0.47x of 21.3 mil yarn!
+
+8
+00:01:38,000 --> 00:01:52,200
+Half-pitch lock -> 123.5 ps (395% UI) eye collapse!
+
+9
+00:01:53,000 --> 00:02:12,400
+TRAP #1 (200x): Coarse 7628 glass -> 167.0 ps FAIL!
+
+10
+00:02:12,500 --> 00:02:30,900
+TRAP #2 (200x): Half-pitch lock -> 96% field DSE risk!
+
+11
+00:02:31,000 --> 00:02:41,600
+TRAP #3 (500x): Single-ply window aligns pure resin!
+
+12
+00:02:42,400 --> 00:03:15,500
+ECO #1: 2-ply 1080 @ 10 deg -> 6.72 ps (AMBER WARN)!
+
+13
+00:03:15,600 --> 00:03:34,300
+ECO #2: Spread 1067 @ 10 deg -> 1.43 ps (GREEN PASS)!
+
+14
+00:03:34,400 --> 00:03:51,700
+REV B: 2-ply 1067 @ 10 deg -> 0.97 ps (127x DROP)!
+
+15
+00:03:51,900 --> 00:04:05,900
+500x Caliper: 1080 lump (123.5 ps) -> 2x1067 (0.97 ps)!
+
+16
+00:04:06,700 --> 00:04:34,900
+Spread 1067/1078 · 2-ply · 10 deg zig-zag · <=4 ps!
+
+17
+00:04:35,000 --> 00:04:50,600
+Audit your exact weave in Toolkit 3D v10 — CASE-17!
+

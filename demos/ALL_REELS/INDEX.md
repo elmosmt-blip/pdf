@@ -27,7 +27,7 @@
 | **#14** | `14_SMTInsider_Copper_Roughness_HVLP4_9x16.mp4` | 94.7 MiB | v5.6 Studio (2:37) | [Open on Drive](https://drive.google.com/file/d/1H9WjVYeLicZlBAdkgv-qwaJsj_-wPjJu/view) |
 | **#15** | `15_SMTInsider_BGA_Head_in_Pillow_v2_9x16.mp4` | 41.6 MiB | v5.6 PBR v2 (2:39) | [Open on Drive](https://drive.google.com/file/d/15o9yDwWMvZqHgrtN8yDuVlrwUu_IcA6u/view) |
 | **#16** | `16_SMTInsider_Signal_Via_Return_Vias_9x16.mp4` | 52.5 MiB | v5.6 PBR (3:03) | [Open on Drive](https://drive.google.com/file/d/1Rmyf5oRJsj-X0P3QqvBQokSZwtfNML9K/view) |
-| **#17** | `17_SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4` | 67.7 MiB | v5.6 PBR (3:00) | [Open on Drive](https://drive.google.com/file/d/1eBXWRzpAgDB5uJ00VeXU7bjV8uQfilzD/view) |
+| **#17** | `17_SMTInsider_Fiber_Weave_Skew_PAM4_v2_9x16.mp4` | 62.1 MiB | v6.0 Real-Lab v2 (4:57) ★ LOCKED | [Open on Drive](https://drive.google.com/file/d/1wmNw26nvYGahy6ODhjZsnEMOATdC02AF/view) |
 | **#18** | `18_SMTInsider_Flex_RigidFlex_Fatigue_v2_9x16.mp4` | 97.9 MiB | Real-Lab Macro v2 (3:03) ★ ACTIVE | [Open on Drive](https://drive.google.com/file/d/1Byh3i9sXX4-sAbN9wObXNutEtULxPTEx/view) |
 | **#19** | `19_SMTInsider_PCB_Z_CTE_Tg_Via_Cracking_9x16.mp4` | 93.0 MiB | Real-Lab Metallography (4:05) ★ ACTIVE | [Open on Drive](https://drive.google.com/file/d/1UJUC6Y23N9RvxGxHC7QKi2wFoTEEDEif/view) |
 | **#20** | `20_SMTInsider_SMT_Stencil_Area_Ratio_3D_SPI_9x16.mp4` | 88.5 MiB | Real-Lab SEM/SPI (4:08) ★ ACTIVE | [Open on Drive](https://drive.google.com/file/d/1dOesZtSGSww41YvAJbgI6FZVu6Hvay-E/view) |

@@ -1,0 +1,84 @@
+{
+  "master_mp4": "SMTInsider_Fiber_Weave_Skew_PAM4_v2_9x16.mp4",
+  "pack_subdir": "publish_pack_v2",
+  "shorts_filename": "SMTInsider_Fiber_Weave_Skew_PAM4_v2_Shorts_60s.mp4",
+  "shorts_xfade_sec": 0.45,
+  "shorts_segments": [
+    [0.00,   25.00],
+    [66.80,  79.80],
+    [231.90, 245.90],
+    [290.80, 296.60]
+  ],
+  "plates": [
+    "scenes/fw_s1_serdes_pcb.png",
+    "scenes/fw_s1_serdes_xray_1080.png",
+    "scenes/fw_s2_xsec_1080_skew.png",
+    "scenes/fw_s2_xsec_1067_spread.png",
+    "scenes/fw_s3_trap1_7628_macro.png",
+    "scenes/fw_s4_weave_1080_top.png",
+    "scenes/fw_s4_weave_1080_zigzag.png",
+    "scenes/fw_s4_weave_1067_zigzag.png"
+  ],
+  "pixel_lock_pairs": [
+    ["scenes/fw_s1_serdes_pcb.png",      "scenes/fw_s1_serdes_xray_1080.png",   10.0],
+    ["scenes/fw_s2_xsec_1080_skew.png",  "scenes/fw_s2_xsec_1067_spread.png",   10.0],
+    ["scenes/fw_s4_weave_1080_top.png",  "scenes/fw_s4_weave_1080_zigzag.png",  16.0]
+  ],
+  "vo_schedule": [
+    [0.40,   38.40,  "audio_v2/vo_01_hook.wav"],
+    [39.00,  112.40, "audio_v2/vo_02_physics.wav"],
+    [113.00, 161.80, "audio_v2/vo_03_traps.wav"],
+    [162.40, 246.10, "audio_v2/vo_04_fix.wav"],
+    [246.70, 290.80, "audio_v2/vo_05_rule.wav"]
+  ],
+  "shots": [
+    {"t0": 0.00,   "t1": 38.40,  "act_tag": "ACT 1 · X-RAY FAIL",  "title": "0.000 mil MATCH — DEAD EYE!"},
+    {"t0": 38.40,  "t1": 80.00,  "act_tag": "ACT 2 · 500x X-SEC",  "title": "GLASS Dk 6.1 vs RESIN Dk 3.1"},
+    {"t0": 80.00,  "t1": 112.40, "act_tag": "ACT 2 · 200x LOCK",   "title": "HALF-PITCH WEAVE RESONANCE"},
+    {"t0": 112.40, "t1": 161.80, "act_tag": "ACT 3 · 3 TRAPS",     "title": "3 DEADLY FIBER-WEAVE TRAPS"},
+    {"t0": 161.80, "t1": 231.90, "act_tag": "ACT 4 · 3 ECOs",      "title": "10 deg + 2-PLY SPREAD 1067"},
+    {"t0": 231.90, "t1": 246.10, "act_tag": "ACT 4 · PROOF",       "title": "500x REAL X-SEC CALIPER"},
+    {"t0": 246.10, "t1": 290.80, "act_tag": "ACT 5 · CHEATSHEET",  "title": "7 FIBER-WEAVE DESIGN RULES"}
+  ],
+  "captions": [
+    [0.40,   16.30,  "0.000 mil CAD match — yet 32G PCIe Gen5 fails!"],
+    [16.40,  29.40,  "Backlit X-ray: P rides glass, N rides resin (+123.5 ps)!"],
+    [29.50,  38.20,  "Why 1080 E-glass shuts eyes & the 3-step fix!"],
+    [39.00,  54.00,  "500x X-sec: E-glass Dk 6.1 vs epoxy resin Dk 3.1!"],
+    [54.10,  66.90,  "v = c/sqrt(Dk): P slows on glass, N races on resin!"],
+    [67.00,  79.80,  "dDk = 0.74 -> 15.44 ps/in skew & Scd21 mode spike!"],
+    [80.10,  97.90,  "200x top: 10.0 mil pair = 0.47x of 21.3 mil yarn!"],
+    [98.00,  112.20, "Half-pitch lock -> 123.5 ps (395% UI) eye collapse!"],
+    [113.00, 132.40, "TRAP #1 (200x): Coarse 7628 glass -> 167.0 ps FAIL!"],
+    [132.50, 150.90, "TRAP #2 (200x): Half-pitch lock -> 96% field DSE risk!"],
+    [151.00, 161.60, "TRAP #3 (500x): Single-ply window aligns pure resin!"],
+    [162.40, 195.50, "ECO #1: 2-ply 1080 @ 10 deg -> 6.72 ps (AMBER WARN)!"],
+    [195.60, 214.30, "ECO #2: Spread 1067 @ 10 deg -> 1.43 ps (GREEN PASS)!"],
+    [214.40, 231.70, "REV B: 2-ply 1067 @ 10 deg -> 0.97 ps (127x DROP)!"],
+    [231.90, 245.90, "500x Caliper: 1080 lump (123.5 ps) -> 2x1067 (0.97 ps)!"],
+    [246.70, 274.90, "Spread 1067/1078 · 2-ply · 10 deg zig-zag · <=4 ps!"],
+    [275.00, 290.60, "Audit your exact weave in Toolkit 3D v10 — CASE-17!"]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes/fw_s2_xsec_1080_skew.png",
+    "plate_right": "scenes/fw_s2_xsec_1067_spread.png",
+    "kicker": "REEL #17 · IPC-4101 FIBER-WEAVE LAB",
+    "hero_metric": "123 -> 0.97 ps!",
+    "headline_1": "GLASS WEAVE KILLS 32G!",
+    "headline_2": "2x1067 SPREAD + 10 deg PASS",
+    "badge_left": "REV A: 1080 LUMP",
+    "badge_right": "REV B: 2x1067 SPREAD",
+    "accent_col": [255, 76, 94]
+  },
+  "meta": {
+    "title": "1080 E-Glass Fiber Weave Intra-Pair Skew on PCIe Gen5 / PAM4 (500x X-Sec, 200x Weave & 2x1067 Fix)",
+    "yt_title": "Why 0.000 mil Length-Matched PCIe Gen5 Pairs Still Fail! (500x Glass Weave Skew -> 127x Fix)",
+    "shorts_title": "500x Microscope: Why 1080 Glass Weave Kills 32G PCIe Gen5 Eyes (123 -> 0.97 ps!) #pcbdesign",
+    "hook": "Your 32 GT/s PCIe Gen5 differential pair passed every CAD length-matching check down to 0.000 mils — yet 3 out of 16 lanes fail link training at random! Peel back the solder mask under 500x metallography and 200x backlit optics: coarse 1080 E-glass puts P on glass (Dk 6.1) and N on epoxy resin (Dk 3.1), injecting 123.53 ps of skew (395% UI) over 8 inches.",
+    "description": "100% photorealistic Real-Lab Fiber-Weave Skew failure analysis (Cinema-Interactive v6.0): pixel-locked backlit SerDes X-ray reveal, 500x IPC-TM-650 metallographic cross-section morph (coarse 1080 lump vs uniform 2-ply spread 1067 glass) paired with a live 32 GT/s PCIe Gen5 eye & Scd21 mode-conversion bench, 200x half-pitch resonance detector (10.0 vs 21.3 mil), and verified 3-step ECO (123.5 -> 6.72 -> 1.43 -> 0.97 ps) synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-17 (?case=17).",
+    "toolkit_module": "Fiber Weave Skew Designer (ext-fiber-weave)",
+    "reel_number": 17,
+    "preset_code": "CASE-17 — 1080 E-Glass Fiber Weave Intra-Pair Skew",
+    "hashtags": ["#PCBDesign", "#SignalIntegrity", "#PCIeGen5", "#PAM4", "#SerDes", "#FiberWeave", "#SMTInsider"]
+  }
+}

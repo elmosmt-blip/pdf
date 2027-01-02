@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([7, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -632,17 +632,56 @@ const CASE_ENRICHMENT = {
     title: '1080 E-Glass Fiber Weave Intra-Pair Skew on PCIe Gen5 / PAM4',
     role: 'Layout / SI-PI',
     standard: 'IPC-4101 · PCIe Gen5 / 112G',
-    videoStatus: 'companion',
-    localVideoFile: '17_SMTInsider_Fiber_Weave_Skew_PAM4_9x16.mp4',
+    videoStatus: 'reallab',
+    localVideoFile: '17_SMTInsider_Fiber_Weave_Skew_PAM4_v2_9x16.mp4',
     ticket: {
-      symptom: 'Random link training drops on identical channels: intra-pair skew >12 ps converts diff signal to CM noise.',
-      rootCause: '0° parallel routing over open-window 1080 glass puts P over glass yarn (Dk 6.1) and N over resin pocket (Dk 3.1).',
+      symptom: 'Random link training drops on 0.000 mil CAD length-matched PCIe Gen5 channels: 123.5 ps intra-pair skew (395% UI) slams the 32 GT/s eye shut.',
+      rootCause: '0° parallel routing over 1-ply open-window 1080 E-glass hits half-pitch resonance (10.0 vs 21.3 mil), putting P over glass yarn (Dk 6.1) and N over resin (Dk 3.1).',
       criticalFields: [
-        { key: 'glassStyle', label: 'Prepreg Glass Weave', hint: 'Open 1080 vs mechanically spread 1067 / 1078' },
+        { key: 'glassStyle', label: 'Prepreg Glass Weave', hint: 'Open 1080 vs mechanically spread 1067 / 1078 / NE-1078' },
         { key: 'routeAngleDeg', label: 'Zig-Zag / Rotation (°)', hint: '8–12° routing averages glass & resin equally' },
+        { key: 'plyCount', label: 'Prepreg Ply Count', hint: '2-ply cancels open resin window alignment' },
         { key: 'traceLengthIn', label: 'Channel Length (in)', hint: 'Skew accumulates linearly with parallel length' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'As-Built (1x1080 @ 0°)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · Backlit X-Ray & 500× 1080 Lump (123.5 ps FAIL)',
+        rationale: '1-ply open 1080 E-glass @ 0° locks 10.0 mil pair pitch onto half yarn pitch (21.3 mil), injecting 123.53 ps skew (395% UI, 96% DSE risk).',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: '2-Ply 1080 @ 10° Zig-Zag',
+        tSec: 169,
+        chapterTitle: 'Act 4 · ECO #1: 2x1080 @ 10° Zig-Zag (6.72 ps WARN)',
+        rationale: 'Adding 10° zig-zag (3.1 mm legs) + 2-ply drops skew 18x to 6.72 ps, yet still flashes amber WARN above the 4.0 ps PCIe Gen5 target.',
+        patch: { routeAngleDeg: 10, plyCount: 2 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Spread 1067 @ 10° (1-Ply)',
+        tSec: 196,
+        chapterTitle: 'Act 4 · ECO #2: Mechanically Spread 1067 (1.43 ps PASS)',
+        rationale: 'Mechanically spread 1067 glass flattens bundles to close resin voids (dDk 0.107), dropping skew to 1.43 ps inside green PASS margin.',
+        patch: { glassStyle: '1067', routeAngleDeg: 10, plyCount: 1 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '2-Ply Spread 1067 @ 10° (PASS)',
+        tSec: 214,
+        chapterTitle: 'Act 4 · Rev B: 2x1067 Spread + 10° -> 0.97 ps (127x Drop)',
+        rationale: '2-ply spread 1067 prepreg + 10° zig-zag achieves 0.97 ps worst-case skew (3.1% UI, dDk 0.073, 0% DSE risk) — a 127x reduction.',
+        useAfter: true,
+      },
+    ],
   },
   16: {
     title: 'High-Speed Signal Via Layer Transition Without GND Return Vias',
