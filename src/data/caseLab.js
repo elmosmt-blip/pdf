@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -1007,16 +1007,56 @@ const CASE_ENRICHMENT = {
     title: 'IEC 61000-4-2 ESD TVS Diode 10 mm T-Stub Inductance Overshoot',
     role: 'EMC & HV Safety',
     standard: 'IEC 61000-4-2 · L*dI/dt',
-    videoStatus: 'companion',
-    localVideoFile: '10_SMTInsider_ESD_TVS_Stub_9x16.mp4',
+    videoStatus: 'reallab',
+    localVideoFile: '10_SMTInsider_ESD_TVS_Stub_v2_9x16.mp4',
+    videoDurationSec: 424,
     ticket: {
-      symptom: 'Protected PHY IC still dies during 8 kV contact ESD strike even though a 5V TVS diode is on the schematic.',
-      rootCause: '30 A / 0.8 ns ESD rise time across a 10 mm T-stub + tall return adds +300 V L*dI/dt clamping overshoot.',
+      symptom: 'USB-C PHY IC dies instantly during 8 kV IEC 61000-4-2 contact ESD testing (292.3 V peak = 11.7× over 25 V silicon max) even though a 5V TVS diode sits on the schematic.',
+      rootCause: '30 A / 0.8 ns strike (37.5 A/ns) across a 10 mm T-stub (W=6 mil, H=18 mil -> 0.582 nH/mm, 5.82 nH) + 1 lonely GND via (1.20 nH) + SOT-23 package (0.45 nH) = 7.47 nH -> +280.3 V L*dI/dt blast before the 12 V TVS clamps.',
       criticalFields: [
-        { key: 'heightMils', label: 'Return Plane Height (mil)', hint: 'Keep GND return tight beneath flow-through TVS pad' },
-        { key: 'widthMils', label: 'Trace Width (mil)', hint: 'Match 50 Ω impedance with zero stub branching' },
+        { key: 'heightMils', label: 'Return Plane Height H (mil)', hint: 'Drop L1-to-L2 GND height from 18 mil to 5 mil to slash trace L/mm by 50% (0.582 -> 0.290 nH/mm)' },
+        { key: 'widthMils', label: 'Trace Width W (mil)', hint: 'Match 50 Ω impedance (W=9 mil, H=5 mil -> 48.50 Ω, -3.0%) with zero T-stub branching' },
+        { key: 'freqMHz', label: 'Transient Bandwidth (MHz)', hint: '0.8 ns IEC 61000-4-2 edge carries >1000 MHz harmonic energy' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'W=6m, H=18m, 10mm T-Stub (292.3 V FAIL)',
+        tSec: 0,
+        chapterTitle: 'Act 1–3 · 8 kV Arc Macro + 100× T-Stub + 5000× SEM Crater & 3 Traps',
+        rationale: 'Rev A (W=6 mil, H=18 mil, 10 mm T-stub + 1 long GND via + SOT-23) gives Z0 = 102.58 Ω (+105.2% FAIL), 0.582 nH/mm (14.79 nH/in), L_tot = 7.47 nH -> +280.3 V L*dI/dt -> 292.3 V peak blasts straight through 25 V PHY silicon.',
+        useBefore: true,
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'W=9m on H=18m (268.2 V — STILL FAIL!)',
+        tSec: 248,
+        chapterTitle: 'Act 4 · ECO #1 Trap: Widening Trace on Tall H=18 mil Still Fails',
+        rationale: 'Widening trace to W=9 mil while keeping tall H=18 mil dielectric only trims L/mm from 0.582 to 0.518 nH/mm (Z0 = 89.94 Ω, +79.9%); L_tot = 6.83 nH still fires 268.2 V into the PHY.',
+        patch: { widthMils: 9, heightMils: 18 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'H=5m L2 GND + 3mm Stub (48.5 Ω, 70.9 V WARN)',
+        tSec: 270,
+        chapterTitle: 'Act 4 · ECO #2: Thin 5 mil L2 GND Halves L/mm (3 mm Stub Still >25 V)',
+        rationale: 'Bringing solid L2 GND up to H=5 mil cuts trace inductance 50% to 0.290 nH/mm (7.37 nH/in) and nails 50 Ω impedance (48.50 Ω, -3.0%), yet even a short 3 mm stub + 2 vias (1.57 nH) still spikes to 70.9 V (>25 V max).',
+        patch: { widthMils: 9, heightMils: 5 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: '0mm Flow-Thru DFN + 4 GND Vias (22.1 V PASS)',
+        tSec: 297,
+        chapterTitle: 'Act 4 · Rev B + 100× Split-Caliper (292.3 V -> 22.1 V, -13.2×)',
+        rationale: 'Zero-stub inline flow-through DFN TVS right on the W=9 mil / H=5 mil 48.50 Ω line + 4 adjacent stitched GND vias slashes total inductance 27.7× (7.47 -> 0.27 nH) and drops clamping peak 13.2× to 22.1 V (< 25 V PASS).',
+        useAfter: true,
+      },
+    ],
   },
   9: {
     title: '0.5 mm BGA Open Via-in-Pad Solder Wicking vs Type VII VIPPO',

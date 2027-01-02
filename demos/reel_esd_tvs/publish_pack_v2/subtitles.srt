@@ -1,0 +1,60 @@
+1
+00:00:00,500 --> 00:00:14,000
+5V ESD TVS on schematic — yet 8 kV contact strike kills your PHY instantly!
+
+2
+00:00:14,300 --> 00:00:34,000
+30 A in 0.8 ns = 37.5 A/ns slamming across a 10 mm T-stub (7.47 nH)!
+
+3
+00:00:34,300 --> 00:00:59,500
+L*dI/dt adds +280.3 V -> 292.3 V blasts straight through 25 V silicon!
+
+4
+00:01:03,000 --> 00:01:36,000
+100x macro: 6m trace @ H=18m has 0.582 nH/mm -> 10mm stub = 5.82 nH!
+
+5
+00:01:36,300 --> 00:02:21,000
+Add 1.2 nH via + 0.45 nH SOT-23 = 7.47 nH -> +280.3 V before TVS clamps!
+
+6
+00:02:24,000 --> 00:02:49,000
+5000x SEM crater! Trap 1: Connector FIRST -> TVS SECOND -> PHY LAST!
+
+7
+00:02:49,300 --> 00:03:15,000
+Trap 2: Single skinny GND via adds 1.2 nH (+45 V) even with 0 mm stub!
+
+8
+00:03:15,300 --> 00:03:38,300
+Trap 3: 15 pF power TVS destroys 5 Gbps USB eyes -> use <= 0.3 pF DFN!
+
+9
+00:03:41,000 --> 00:04:08,000
+Rev A (W=6m, H=18m, 10mm stub): Z0=102.6R, L=7.47 nH -> 292.3 V FAIL!
+
+10
+00:04:08,300 --> 00:04:30,000
+ECO #1 Trap (W=9m on H=18m): Z0=89.9R, L=6.83 nH -> 268.2 V STILL FAIL!
+
+11
+00:04:30,300 --> 00:04:57,000
+ECO #2 (H=5m, 3mm stub + 2 vias): Z0=48.5R OK, yet 70.9 V STILL > 25 V!
+
+12
+00:04:57,300 --> 00:05:22,000
+Rev B PASS (0mm flow-thru DFN + H=5m + 4 vias): 0.27 nH -> 22.1 V PASS!
+
+13
+00:05:22,300 --> 00:05:42,500
+100x Split-Caliper: 10mm T-stub = 292 V cannon; flow-thru clamps flat!
+
+14
+00:05:46,000 --> 00:06:22,000
+Rules 1-4: Zero stubs, TVS at connector, H=5m L2 GND, 2-4 stitched vias.
+
+15
+00:06:22,300 --> 00:06:58,800
+Rules 5-7: 22-33R damping, <= 0.5 pF cap, verify live in Toolkit Case 10!
+

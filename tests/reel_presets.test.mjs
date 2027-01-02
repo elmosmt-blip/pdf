@@ -94,11 +94,11 @@ test('Case Lab: every ECO step (Rev A -> ECO #1..#N -> Rev B) executes cleanly a
     }
   }
 
-  // Strictly enforce exact approved Real-Lab video set (20/26 — Wave 1 100% + Wave 2 #03, #13, #12!)
+  // Strictly enforce exact approved Real-Lab video set (21/26 — Wave 1 100% + Wave 2 #03, #13, #12, #10!)
   const approvedNums = CASE_LAB_ITEMS.filter((c) => c.hasApprovedVideo)
     .map((c) => c.reelNumber)
     .sort((a, b) => a - b);
-  assert.deepEqual(approvedNums, [1, 3, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+  assert.deepEqual(approvedNums, [1, 3, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 });
 
 test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note generator work accurately', () => {
@@ -106,6 +106,7 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
   assert.equal(findCaseLabItem('CASE-24')?.id, 'reel-24-swiss-cheese');
   assert.equal(findCaseLabItem('01')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('03')?.videoStatus, 'reallab');
+  assert.equal(findCaseLabItem('10')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('12')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('13')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('07')?.caseCode, 'CASE-07');
@@ -119,7 +120,7 @@ test('Case Lab deep links (?case= / ?reel=), Parameter Deltas & ECO Review Note 
   assert.equal(findCaseLabItem('22')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('25')?.videoStatus, 'reallab');
   assert.equal(findCaseLabItem('26')?.videoStatus, 'reallab');
-  assert.equal(findCaseLabItem('10')?.videoStatus, 'queued');
+  assert.equal(findCaseLabItem('09')?.videoStatus, 'queued');
   assert.equal(findCaseLabItem(''), null);
 
   const c24 = findCaseLabItem('24');
@@ -303,7 +304,13 @@ test('Case Lab UI components follow React Rules of Hooks across empty -> active 
     const htmlVid10 = renderToStaticMarkup(
       React.createElement(CaseVideoLabPane, { caseItem: c10, activeStepIndex: 0 })
     );
-    assert.ok(!htmlVid10.includes('<video'));
+    assert.ok(htmlVid10.includes('/media/cases/10_SMTInsider_ESD_TVS_Stub_v2_9x16.mp4'));
+
+    const c09 = findCaseLabItem('9');
+    const htmlVid09 = renderToStaticMarkup(
+      React.createElement(CaseVideoLabPane, { caseItem: c09, activeStepIndex: 0 })
+    );
+    assert.ok(!htmlVid09.includes('<video'));
 
     // Render CaseLabModal
     const htmlModal = renderToStaticMarkup(
