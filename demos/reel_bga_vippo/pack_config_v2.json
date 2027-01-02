@@ -1,0 +1,374 @@
+{
+  "reel_id": "09",
+  "slug": "SMTInsider_BGA_VIPPO_v2",
+  "master_mp4": "SMTInsider_BGA_VIPPO_v2_9x16.mp4",
+  "out_dir": "publish_pack_v2",
+  "shorts_mp4": "publish_pack_v2/SMTInsider_BGA_VIPPO_v2_Shorts_60s.mp4",
+  "shots": [
+    {
+      "t0": 0.0,
+      "act_tag": "ACT 1 \u00b7 X-RAY VOID",
+      "title": "Cold-Open: 100% AOI Pass vs 160 kV X-Ray 38% Void Shock"
+    },
+    {
+      "t0": 19.5,
+      "act_tag": "ACT 2 \u00b7 400x WICKING",
+      "title": "400x IPC-TM-650 Solder Wicking Bench (Open -> Epoxy -> Type VII Cu)"
+    },
+    {
+      "t0": 60.5,
+      "act_tag": "ACT 2 \u00b7 500x AR/CTE",
+      "title": "500x Stacked Microvia AR 1.10 -> 0.75 Staggered Compression"
+    },
+    {
+      "t0": 93.5,
+      "act_tag": "ACT 3 \u00b7 3 TRAPS",
+      "title": "3-Tab Forensic Turret: Dogbone / Epoxy Dimple / 3000x SEM Crack"
+    },
+    {
+      "t0": 137.0,
+      "act_tag": "ACT 4 \u00b7 3-STEP ECO",
+      "title": "Live 3-Step Real-Hardware ECO Bench (Risk 100 -> 72 -> 17.5 -> 7.1)"
+    },
+    {
+      "t0": 178.5,
+      "act_tag": "ACT 4 \u00b7 CALIPER",
+      "title": "400x Pixel-Locked Split-Caliper Proof (38% Void vs 3% Solid)"
+    },
+    {
+      "t0": 196.5,
+      "act_tag": "ACT 5 \u00b7 CHEATSHEET",
+      "title": "BGA VIPPO DFM Cheatsheet & Toolkit 3D Case-09"
+    },
+    {
+      "t0": 218.5,
+      "act_tag": "OUTRO \u00b7 SMTINSIDER",
+      "title": "Golden Sonar Outro"
+    }
+  ],
+  "plates": [
+    "scenes_v2/vippo_s1_bga_macro.png",
+    "scenes_v2/vippo_s2a_xsec_wicked.png",
+    "scenes_v2/vippo_s2a_xsec_cufilled.png",
+    "scenes_v2/vippo_s2b_ar_tall.png",
+    "scenes_v2/vippo_s2b_ar_cu_stacked.png",
+    "scenes_v2/vippo_s2b_ar_staggered.png",
+    "scenes_v2/vippo_s3a_dogbone_top.png",
+    "scenes_v2/vippo_s3b_epoxy_dimple.png",
+    "scenes_v2/vippo_s3c_sem_crack.png"
+  ],
+  "pixel_lock_pairs": [
+    [
+      "scenes_v2/vippo_s2a_xsec_wicked.png",
+      "scenes_v2/vippo_s2a_xsec_cufilled.png",
+      10.0
+    ],
+    [
+      "scenes_v2/vippo_s2b_ar_tall.png",
+      "scenes_v2/vippo_s2b_ar_cu_stacked.png",
+      10.0
+    ]
+  ],
+  "vo_schedule": [
+    [
+      0.4,
+      19.5,
+      "audio_v2/vo_01_hook.wav"
+    ],
+    [
+      20.2,
+      60.5,
+      "audio_v2/vo_02a_wick.wav"
+    ],
+    [
+      61.2,
+      93.5,
+      "audio_v2/vo_02b_ar.wav"
+    ],
+    [
+      94.2,
+      137.0,
+      "audio_v2/vo_03_traps.wav"
+    ],
+    [
+      137.7,
+      196.5,
+      "audio_v2/vo_04_eco.wav"
+    ],
+    [
+      197.2,
+      218.5,
+      "audio_v2/vo_05_rule.wav"
+    ]
+  ],
+  "captions": [
+    [
+      0.4,
+      4.8,
+      "100% AOI optical pass \u2014 yet 38% of your 0.5 mm BGA balls are hollow!"
+    ],
+    [
+      4.8,
+      9.6,
+      "Flip to 160 kV X-ray and watch the central void map light up!"
+    ],
+    [
+      9.6,
+      14.2,
+      "An open microvia inside the pad just drank your molten solder..."
+    ],
+    [
+      14.2,
+      18.6,
+      "Straight down the hollow barrel at 260C reflow!"
+    ],
+    [
+      20.2,
+      25.0,
+      "Put that bad joint under a 400x IPC-TM-650 microscope..."
+    ],
+    [
+      25.0,
+      29.8,
+      "Capillary pressure pulls liquid SAC305 straight down the hollow via!"
+    ],
+    [
+      29.8,
+      34.8,
+      "38% of ball volume vanishes -> collapsed hollow crater!"
+    ],
+    [
+      34.8,
+      39.5,
+      "Smashes past the 25% IPC-A-610 void limit!"
+    ],
+    [
+      39.5,
+      44.5,
+      "Drag the barrel-fill slider live: Open -> Epoxy -> Type VII Cu!"
+    ],
+    [
+      44.5,
+      49.5,
+      "Cheap epoxy still leaves a -32 um dimple -> 19% flux voids..."
+    ],
+    [
+      49.5,
+      54.5,
+      "Solid Cu-filled Type VII VIPPO seals the barrel flat (< 3 um)!"
+    ],
+    [
+      54.5,
+      59.5,
+      "Restores full 226 um ball standoff -> drops voids below 3%!"
+    ],
+    [
+      61.2,
+      66.0,
+      "Stopping solder wicking is only HALF the battle..."
+    ],
+    [
+      66.0,
+      71.0,
+      "500x slice: 0.11 mm dielectric pushes stacked AR to 1.10:1!"
+    ],
+    [
+      71.0,
+      76.2,
+      "65 ppm/C Z-CTE expansion rips a crack across the target pad!"
+    ],
+    [
+      76.2,
+      81.2,
+      "Drag AR down to 0.75:1 and physically stagger both tiers!"
+    ],
+    [
+      81.2,
+      86.5,
+      "Watch both Cu-filled microvias compress & stagger live..."
+    ],
+    [
+      86.5,
+      91.8,
+      "IPC-WP-023 thermal fatigue risk plummets: 100 -> 7.1/100!"
+    ],
+    [
+      94.2,
+      98.8,
+      "Rotate the forensic turret through 3 hidden BGA VIPPO traps!"
+    ],
+    [
+      98.8,
+      103.5,
+      "TRAP #1 (100x Optical): Dogbone fanout on 0.50 mm pitch..."
+    ],
+    [
+      103.5,
+      108.0,
+      "Only 0.104 mm clearance -> razor mask slivers & solder bridges!"
+    ],
+    [
+      108.0,
+      112.8,
+      "TRAP #2 (400x X-Sec): Cheap non-planarized epoxy plug..."
+    ],
+    [
+      112.8,
+      117.6,
+      "Shrinkage leaves a -32 um concave dimple trapping flux gas!"
+    ],
+    [
+      117.6,
+      122.4,
+      "19% interfacial voids right along the BGA solder pad!"
+    ],
+    [
+      122.4,
+      127.0,
+      "TRAP #3 (3000x SEM): Stacked microvia weak-interface crack!"
+    ],
+    [
+      127.0,
+      131.6,
+      "6x 260C lead-free reflow fractures the target pad copper..."
+    ],
+    [
+      131.6,
+      136.0,
+      "Passes room-temp ICT, then goes OPEN HOT in the field!"
+    ],
+    [
+      137.7,
+      142.5,
+      "Click through the 3-step ECO bench in Toolkit 3D Case-09..."
+    ],
+    [
+      142.5,
+      147.2,
+      "ECO #1 (Trap): Cheap epoxy plug on stacked AR 0.96:1..."
+    ],
+    [
+      147.2,
+      151.8,
+      "Still Risk 72.2/100 -> HIGH weak-interface alert!"
+    ],
+    [
+      151.8,
+      156.8,
+      "ECO #2: Solid Cu-fill + thin 0.075 mm diel -> AR 0.75:1!"
+    ],
+    [
+      156.8,
+      161.8,
+      "Risk drops to 17.5, but stacked tiers still concentrate stress!"
+    ],
+    [
+      161.8,
+      166.8,
+      "REV B: Staggered Type VII Cu-VIPPO + 45 ppm low-CTE laminate!"
+    ],
+    [
+      166.8,
+      172.0,
+      "IPC-WP-023 risk drops 14.1x -> 7.1/100 LOW RISK PASS!"
+    ],
+    [
+      172.0,
+      177.2,
+      "6-Layer 2+N+2 Type III HDI qualified for 0.50 mm BGA!"
+    ],
+    [
+      179.0,
+      184.0,
+      "Drag the 400x split caliper across both real cross-sections..."
+    ],
+    [
+      184.0,
+      189.2,
+      "Left: Open barrel = 38% hollow crater & collapsed ball!"
+    ],
+    [
+      189.2,
+      194.5,
+      "Right: Solid Type VII Cu cap = 3% voids, full 226 um ball!"
+    ],
+    [
+      197.2,
+      202.2,
+      "Screenshot this BGA VIPPO DFM cheatsheet before Gerber release!"
+    ],
+    [
+      202.2,
+      207.2,
+      "Mandate IPC-4761 Type VII Cu-fill with <= 5 um planar cap!"
+    ],
+    [
+      207.2,
+      212.2,
+      "Keep laser AR <= 0.80:1 and stagger your multi-tier vias!"
+    ],
+    [
+      212.2,
+      217.2,
+      "Verify your own BGA fanout live in Toolkit 3D Case-09 (?case=9)!"
+    ]
+  ],
+  "shorts_segments": [
+    [
+      0.0,
+      15.0
+    ],
+    [
+      22.0,
+      34.0
+    ],
+    [
+      76.0,
+      89.0
+    ],
+    [
+      179.0,
+      192.0
+    ],
+    [
+      215.5,
+      224.0
+    ]
+  ],
+  "thumbnail": {
+    "plate_left": "scenes_v2/vippo_s2a_xsec_wicked.png",
+    "plate_right": "scenes_v2/vippo_s2a_xsec_cufilled.png",
+    "kicker": "REEL #09 \u00b7 0.5 mm BGA VIPPO",
+    "hero_metric": "38% -> 3%!",
+    "headline_1": "HOLLOW BGA SOLDER BALLS!",
+    "headline_2": "OPEN VIA-IN-PAD vs TYPE VII Cu-VIPPO (-14.1x RISK)",
+    "badge_left": "REV A: OPEN VIA (38% VOID)",
+    "badge_right": "REV B: TYPE VII Cu (3% VOID)",
+    "accent_col": [
+      38,
+      226,
+      150
+    ]
+  },
+  "meta": {
+    "title": "0.5 mm BGA Open Via-in-Pad Solder Wicking vs IPC-4761 Type VII VIPPO (Interactive Real-Lab 3:44 Edition)",
+    "yt_title": "100% AOI Pass, 38% Hollow BGA Voids! Open Via-in-Pad vs IPC-4761 Type VII Cu-VIPPO (400x & 3000x SEM)",
+    "shorts_title": "Why Open Via-in-Pad Drains Your 0.5 mm BGA Solder Ball & How Type VII Cu-VIPPO Cuts Risk 14x! #pcbdesign",
+    "hook": "100% optical AOI pass \u2014 yet 38% of your 0.50 mm BGA solder balls are hollow craters! Watch real 160 kV X-ray, 400x/500x IPC-TM-650 metallography, and 3000x SEM failure analysis reveal how Staggered IPC-4761 Type VII Cu-Filled VIPPO cuts voiding from 38% to 3% and IPC-WP-023 thermal fatigue risk 14.1x (100 -> 7.1/100)!",
+    "description": "Tight 3:44 high-density Cinema-Interactive v6.0 Real-Lab SMT/HDI forensics (10 photorealistic lab plates, 0% 2D cartoons, 2 pixel-locked cross-section pairs): Cold-Open 160 kV X-ray void map + live cursor toggle & 2.2x loupe, 400x solder-wicking slider bench (Open -> Epoxy Dimple -> Type VII Cu), live moving 500x microvia AR compression & stagger engine (AR 1.10 -> 0.75:1), 3-tab forensic turret (100x dogbone bridge -> 400x -32 um epoxy dimple -> 3000x SEM IPC-WP-023 crack), 3-step real-hardware ECO bench, 400x split-caliper, and DFM cheatsheet synced 1:1 to PCB Engineering Toolkit 3D v10.0 CASE-09 (?case=9).",
+    "toolkit_module": "HDI Microvia & Fine-Pitch BGA Fanout (ext-hdi-bga)",
+    "reel_number": 9,
+    "preset_code": "CASE-09 \u2014 0.5 mm BGA Open Via-in-Pad Solder Wicking vs Type VII VIPPO",
+    "hashtags": [
+      "#PCBDesign",
+      "#BGA",
+      "#VIPPO",
+      "#HDI",
+      "#IPC4761",
+      "#IPCWP023",
+      "#SMT",
+      "#FailureAnalysis",
+      "#SMTInsider"
+    ]
+  }
+}

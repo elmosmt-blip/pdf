@@ -1,0 +1,168 @@
+1
+00:00:00,400 --> 00:00:04,800
+100% AOI optical pass — yet 38% of your 0.5 mm BGA balls are hollow!
+
+2
+00:00:04,800 --> 00:00:09,600
+Flip to 160 kV X-ray and watch the central void map light up!
+
+3
+00:00:09,600 --> 00:00:14,200
+An open microvia inside the pad just drank your molten solder...
+
+4
+00:00:14,200 --> 00:00:18,600
+Straight down the hollow barrel at 260C reflow!
+
+5
+00:00:20,200 --> 00:00:25,000
+Put that bad joint under a 400x IPC-TM-650 microscope...
+
+6
+00:00:25,000 --> 00:00:29,800
+Capillary pressure pulls liquid SAC305 straight down the hollow via!
+
+7
+00:00:29,800 --> 00:00:34,800
+38% of ball volume vanishes -> collapsed hollow crater!
+
+8
+00:00:34,800 --> 00:00:39,500
+Smashes past the 25% IPC-A-610 void limit!
+
+9
+00:00:39,500 --> 00:00:44,500
+Drag the barrel-fill slider live: Open -> Epoxy -> Type VII Cu!
+
+10
+00:00:44,500 --> 00:00:49,500
+Cheap epoxy still leaves a -32 um dimple -> 19% flux voids...
+
+11
+00:00:49,500 --> 00:00:54,500
+Solid Cu-filled Type VII VIPPO seals the barrel flat (< 3 um)!
+
+12
+00:00:54,500 --> 00:00:59,500
+Restores full 226 um ball standoff -> drops voids below 3%!
+
+13
+00:01:01,200 --> 00:01:06,000
+Stopping solder wicking is only HALF the battle...
+
+14
+00:01:06,000 --> 00:01:11,000
+500x slice: 0.11 mm dielectric pushes stacked AR to 1.10:1!
+
+15
+00:01:11,000 --> 00:01:16,200
+65 ppm/C Z-CTE expansion rips a crack across the target pad!
+
+16
+00:01:16,200 --> 00:01:21,200
+Drag AR down to 0.75:1 and physically stagger both tiers!
+
+17
+00:01:21,200 --> 00:01:26,500
+Watch both Cu-filled microvias compress & stagger live...
+
+18
+00:01:26,500 --> 00:01:31,800
+IPC-WP-023 thermal fatigue risk plummets: 100 -> 7.1/100!
+
+19
+00:01:34,200 --> 00:01:38,800
+Rotate the forensic turret through 3 hidden BGA VIPPO traps!
+
+20
+00:01:38,800 --> 00:01:43,500
+TRAP #1 (100x Optical): Dogbone fanout on 0.50 mm pitch...
+
+21
+00:01:43,500 --> 00:01:48,000
+Only 0.104 mm clearance -> razor mask slivers & solder bridges!
+
+22
+00:01:48,000 --> 00:01:52,800
+TRAP #2 (400x X-Sec): Cheap non-planarized epoxy plug...
+
+23
+00:01:52,800 --> 00:01:57,600
+Shrinkage leaves a -32 um concave dimple trapping flux gas!
+
+24
+00:01:57,600 --> 00:02:02,400
+19% interfacial voids right along the BGA solder pad!
+
+25
+00:02:02,400 --> 00:02:07,000
+TRAP #3 (3000x SEM): Stacked microvia weak-interface crack!
+
+26
+00:02:07,000 --> 00:02:11,600
+6x 260C lead-free reflow fractures the target pad copper...
+
+27
+00:02:11,600 --> 00:02:16,000
+Passes room-temp ICT, then goes OPEN HOT in the field!
+
+28
+00:02:17,700 --> 00:02:22,500
+Click through the 3-step ECO bench in Toolkit 3D Case-09...
+
+29
+00:02:22,500 --> 00:02:27,200
+ECO #1 (Trap): Cheap epoxy plug on stacked AR 0.96:1...
+
+30
+00:02:27,200 --> 00:02:31,800
+Still Risk 72.2/100 -> HIGH weak-interface alert!
+
+31
+00:02:31,800 --> 00:02:36,800
+ECO #2: Solid Cu-fill + thin 0.075 mm diel -> AR 0.75:1!
+
+32
+00:02:36,800 --> 00:02:41,800
+Risk drops to 17.5, but stacked tiers still concentrate stress!
+
+33
+00:02:41,800 --> 00:02:46,800
+REV B: Staggered Type VII Cu-VIPPO + 45 ppm low-CTE laminate!
+
+34
+00:02:46,800 --> 00:02:52,000
+IPC-WP-023 risk drops 14.1x -> 7.1/100 LOW RISK PASS!
+
+35
+00:02:52,000 --> 00:02:57,200
+6-Layer 2+N+2 Type III HDI qualified for 0.50 mm BGA!
+
+36
+00:02:59,000 --> 00:03:04,000
+Drag the 400x split caliper across both real cross-sections...
+
+37
+00:03:04,000 --> 00:03:09,200
+Left: Open barrel = 38% hollow crater & collapsed ball!
+
+38
+00:03:09,200 --> 00:03:14,500
+Right: Solid Type VII Cu cap = 3% voids, full 226 um ball!
+
+39
+00:03:17,200 --> 00:03:22,200
+Screenshot this BGA VIPPO DFM cheatsheet before Gerber release!
+
+40
+00:03:22,200 --> 00:03:27,200
+Mandate IPC-4761 Type VII Cu-fill with <= 5 um planar cap!
+
+41
+00:03:27,200 --> 00:03:32,200
+Keep laser AR <= 0.80:1 and stagger your multi-tier vias!
+
+42
+00:03:32,200 --> 00:03:37,200
+Verify your own BGA fanout live in Toolkit 3D Case-09 (?case=9)!
+

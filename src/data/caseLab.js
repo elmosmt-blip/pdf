@@ -37,7 +37,7 @@ export const CASE_ROLES = [
  * inside the Toolkit Video Lab. Legacy v1 & 2D-canvas reels stay excluded until their v2 Real-Lab
  * remake while their full interactive 3D + ECO + A/B Diff workflows remain active.
  */
-export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
+export const APPROVED_REALLAB_VIDEO_REELS = new Set([1, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]);
 
 export const VIDEO_STATUS_META = {
   reallab: {
@@ -1061,17 +1061,58 @@ const CASE_ENRICHMENT = {
   9: {
     title: '0.5 mm BGA Open Via-in-Pad Solder Wicking vs Type VII VIPPO',
     role: 'SMT / NPI Process',
-    standard: 'IPC-4761 Type VII · IPC-2226A',
-    videoStatus: 'companion',
-    localVideoFile: '09_SMTInsider_BGA_VIPPO_9x16.mp4',
+    standard: 'IPC-4761 Type VII · IPC-2226A · IPC-WP-023',
+    videoStatus: 'reallab',
+    localVideoFile: '09_SMTInsider_BGA_VIPPO_v2_9x16.mp4',
+    videoDurationSec: 224,
     ticket: {
-      symptom: 'X-ray shows >40% BGA ball voiding and starved open joints directly above pad vias.',
-      rootCause: 'Unfilled via-in-pad wicks molten solder down the barrel during reflow; requires Type VII Cu-filled & capped VIPPO.',
+      symptom: '100% optical AOI pass, yet 160 kV X-ray reveals 38% hollow BGA solder balls (>25% IPC-A-610 max) and intermittent hot opens after 6× 260 °C reflow.',
+      rootCause: 'Open unfilled microvias inside 0.26 mm BGA pads wick liquid SAC305 down the hollow barrel, while tall AR 1.10:1 stacked microvias crack at the target pad interface (IPC-WP-023 Risk 100/100).',
       criticalFields: [
-        { key: 'fillType', label: 'Via Fill Process', hint: 'Specify IPC-4761 Type VII Copper-Filled & Planarized' },
-        { key: 'viaArrangement', label: 'Stacking Strategy', hint: 'Staggered microvias reduce barrel stress' },
+        { key: 'fillType', label: 'Via Fill Process', hint: 'Mandate IPC-4761 Type VII Electrolytic Cu-Fill & <= 5 um Planarized Cap' },
+        { key: 'viaArrangement', label: 'Stacking Strategy', hint: 'Staggered 1-tier microvias slash IPC-WP-023 thermal fatigue risk 14.1x' },
+        { key: 'buildupDielMm', label: 'Build-Up Dielectric (mm)', hint: 'Hold <= 0.075 mm so laser Aspect Ratio stays <= 0.80:1 (AR 0.75:1)' },
+        { key: 'laminateCteZppm', label: 'Laminate Z-CTE (ppm/°C)', hint: 'Low-CTE 45 ppm laminate cuts Z-axis strain in half (0.61% -> 0.30%)' },
       ],
     },
+    steps: [
+      {
+        id: 'rev-a',
+        tag: 'Rev A',
+        label: 'Open Stacked AR 1.10 (38% Void · Risk 100)',
+        tSec: 0,
+        chapterTitle: 'Act 1 · 100% AOI Pass — 38% Hollow BGA X-Ray Shock',
+        rationale: 'Unfilled 0.10 mm via-in-pad on 0.11 mm dielectric (AR 1.10:1, 3-tier stacked, CTE 65 ppm) wicks 38% solder down the barrel and hits IPC-WP-023 Risk 100.0/100 FAIL.',
+        patch: {},
+      },
+      {
+        id: 'eco-1',
+        tag: 'ECO #1',
+        label: 'Cheap Epoxy Plug Stacked (Risk 72.2 FAIL)',
+        tSec: 137,
+        chapterTitle: 'Act 4 · ECO #1 Trap: Epoxy Plug -32 um Dimple + Stacked Risk 72.2',
+        rationale: 'Non-planarized epoxy plug shrinks into a -32 um concave dimple (trapping 19% flux voids) and stacked AR 0.96:1 still carries IPC-WP-023 Risk 72.2/100 HIGH ALERT.',
+        patch: { microviaDiamMm: 0.12, microviaPadMm: 0.24, buildupDielMm: 0.115, fillType: 'Epoxy-Filled', viaArrangement: 'Stacked', stackedTiers: 2, laminateCteZppm: 65, reflowCycles: 6 },
+      },
+      {
+        id: 'eco-2',
+        tag: 'ECO #2',
+        label: 'Cu-Filled AR 0.75 Stacked (Risk 17.5 WARN)',
+        tSec: 151,
+        chapterTitle: 'Act 4 · ECO #2: Solid Cu-Fill + 0.075 mm Diel (Still 2-Tier Stacked)',
+        rationale: 'Electrolytic Cu-fill with thin 0.075 mm dielectric (AR 0.75:1) stops wicking (<4% voids) and drops risk to 17.5/100, yet 2-tier stacked pads still concentrate thermal stress.',
+        patch: { microviaDiamMm: 0.10, microviaPadMm: 0.22, buildupDielMm: 0.075, fillType: 'Copper-Filled (Cu)', viaArrangement: 'Stacked', stackedTiers: 2, laminateCteZppm: 55, reflowCycles: 3 },
+      },
+      {
+        id: 'rev-b',
+        tag: 'Rev B',
+        label: 'Staggered Type VII Cu-VIPPO (3% Void · Risk 7.1)',
+        tSec: 164,
+        chapterTitle: 'Act 4 · Rev B + 400x Split-Caliper (38% -> 3% Void · -14.1x Risk)',
+        rationale: 'Staggered IPC-4761 Type VII Cu-filled & planarized (<3 um cap) VIPPO with 0.075 mm dielectric (AR 0.75:1) and 45 ppm low-CTE laminate cuts voiding to 3% and WP-023 Risk 14.1x to 7.1/100 PASS.',
+        useAfter: true,
+      },
+    ],
   },
   8: {
     title: '400 Vrms High-Voltage Creepage Breakdown & Milled Air Slots',
